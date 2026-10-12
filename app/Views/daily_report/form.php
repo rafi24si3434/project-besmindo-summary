@@ -212,7 +212,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
 
             <!-- KOLOM KIRI (8 COL): FORMULIR PADAT 2 BARIS + TOMBOL AKSI BESAR -->
             <div class="lg:col-span-8 p-5 sm:p-6 lg:wf-div-r flex flex-col justify-between">
-                <form action="<?= isset($report) ? base_url('daily-report/update/' . $report['id']) : base_url('daily-report/simpan') ?>" method="POST" class="space-y-4">
+                <form action="<?= isset($report) ? base_url('daily-report/update/' . $report['id']) : base_url('daily-report/simpan') ?>" method="POST" class="space-y-4" data-autosave="well_form_<?= $bRigId ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="rig_id" value="<?= $bRigId ?>">
                     <input type="hidden" name="bulan" value="<?= $bBulan ?>">

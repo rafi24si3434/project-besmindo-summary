@@ -52,12 +52,18 @@ class Auth extends BaseController
 
         $isDefaultPassword = password_verify('admin123', $user['password']);
 
+        $now = time();
         session()->set([
-            'is_logged_in'        => true,
-            'user_id'             => $user['id'],
-            'username'            => $user['username'],
-            'nama'                => $user['nama'],
-            'is_default_password' => $isDefaultPassword,
+            'is_logged_in'            => true,
+            'user_id'                 => $user['id'],
+            'username'                => $user['username'],
+            'nama'                    => $user['nama'],
+            'is_default_password'     => $isDefaultPassword,
+            'session_ua_hash'         => md5((string)$this->request->getHeaderLine('User-Agent')),
+            'last_activity'           => $now,
+            'session_created_at'      => $now,
+            'session_rotated_at'      => $now,
+            'session_user_checked_at' => $now,
         ]);
 
         ActivityLogModel::record(

@@ -2733,81 +2733,9 @@ $nextNoWellAuto = $maxWellNo + 1;
             return;
         }
 
-        if (grandTotal <= 0) {
-            let proceedZero = false;
-            if (window.Swal) {
-                const resZero = await Swal.fire({
-                    icon: 'warning',
-                    title: 'Jam Operasi 0.00 Jam?',
-                    text: `Total jam operasi untuk tanggal ${formatShortIndoDate(curDateStr)} adalah 0.00 Jam. Apakah Anda yakin ingin menyelesaikan pekerjaan sumur ini dengan catatan 0 jam hari ini?`,
-                    showCancelButton: true,
-                    confirmButtonText: 'Ya, Lanjutkan',
-                    cancelButtonText: 'Periksa Kembali',
-                    confirmButtonColor: '#f59e0b',
-                    cancelButtonColor: '#64748b'
-                });
-                proceedZero = resZero.isConfirmed;
-            } else {
-                proceedZero = confirm(`Perhatian: Total jam operasi yang Anda input untuk tanggal ${formatShortIndoDate(curDateStr)} adalah 0.00 Jam.\n\nApakah Anda yakin ingin menyelesaikan pekerjaan sumur ini dengan catatan 0 jam hari ini?`);
-            }
-            if (!proceedZero) return;
-        }
-
         const opt = sel.options[sel.selectedIndex];
         const wellNo  = opt.getAttribute('data-nowell') || '';
-        const wellLok = opt.getAttribute('data-lokasi') || '';
         const params  = computeSmartNextWellParams();
-
-        // SweetAlert2 Confirmation Pop-Up dengan Animasi Ceklis
-        if (window.Swal) {
-            const swalRes = await Swal.fire({
-                icon: 'success',
-                title: `Selesaikan Well #${wellNo} &amp; Buat Well #${params.nextNo}?`,
-                html: `
-                    <div style="text-align: left; font-size: 13px; line-height: 1.6; padding: 4px 6px;">
-                        <div style="display: grid; grid-template-columns: 120px 1fr; gap: 6px; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; margin-bottom: 12px; font-size: 12px;">
-                            <span style="opacity: 0.7;">Lokasi Sumur:</span>
-                            <span style="font-weight: 700;">${wellLok || 'Tanpa Lokasi'}</span>
-                            <span style="opacity: 0.7;">Tanggal Selesai:</span>
-                            <span style="font-weight: 700;">${formatShortIndoDate(curDateStr)} (${curDateStr})</span>
-                            <span style="opacity: 0.7;">Jam Hari Ini:</span>
-                            <span style="font-weight: 700;">${grandTotal.toFixed(2)} Jam (MIRU: ${miru.toFixed(2)}j, OPS: ${ops.toFixed(2)}j, DT: ${dtSum.toFixed(2)}j)</span>
-                            <span style="opacity: 0.7;">Status Akhir:</span>
-                            <span style="font-weight: 800; color: #10b981;">JOB COMPLETED</span>
-                        </div>
-                        <div style="font-size: 11.5px; opacity: 0.9; padding: 8px 12px; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.25);">
-                            <i class="fa-solid fa-arrow-right" style="color: #10b981; margin-right: 4px;"></i>
-                            Setelah disimpan, sumur otomatis ditandai <b>SELESAI</b> dan sistem akan langsung membuka formulir pendaftaran <b>Well #${params.nextNo}</b>.
-                        </div>
-                    </div>
-                `,
-                showCancelButton: true,
-                confirmButtonText: `<i class="fa-solid fa-flag-checkered"></i> Ya, Selesaikan &amp; Lanjut Well #${params.nextNo}`,
-                cancelButtonText: 'Batal / Periksa Kembali',
-                confirmButtonColor: '#059669',
-                cancelButtonColor: '#475569',
-                reverseButtons: true,
-                focusConfirm: true
-            });
-
-            if (!swalRes.isConfirmed) {
-                return;
-            }
-        } else {
-            const confirmMsg =
-                `KONFIRMASI PENYELESAIAN SUMUR\n` +
-                `=========================================\n\n` +
-                `Apakah Anda yakin ingin menyelesaikan Well #${wellNo}${wellLok ? ' (' + wellLok + ')' : ''}?\n\n` +
-                `• Tanggal Selesai    : ${formatShortIndoDate(curDateStr)} (${curDateStr})\n` +
-                `• Total Jam Hari Ini : ${grandTotal.toFixed(2)} Jam (MIRU: ${miru.toFixed(2)}j, OPS: ${ops.toFixed(2)}j, DT: ${dtSum.toFixed(2)}j)\n` +
-                `• Status Akhir       : JOB COMPLETED\n\n` +
-                `Setelah disimpan, status sumur otomatis menjadi JOB COMPLETED dan sistem langsung mengarahkan Anda ke form pendaftaran Well #${params.nextNo}.\n\n` +
-                `Klik OK untuk Menyimpan & Melanjutkan, atau Batal untuk memeriksa kembali.`;
-
-            if (!confirm(confirmMsg)) {
-                return;
-            }
-        }
 
         const form = document.getElementById('formDailyLog');
         const actionInput = document.getElementById('inputAfterSaveAction');
@@ -2818,7 +2746,7 @@ $nextNoWellAuto = $maxWellNo + 1;
 
         if (!form) return;
 
-        // LANGSUNG SAJA: Set data penyelesaian sumur & rute ke penambahan well baru
+        // LANGSUNG SAJA: Set data penyelesaian sumur & rute ke penambahan well baru tanpa konfirmasi
         if (actionInput) actionInput.value = 'goto_tambah_sumur';
         if (selesaikanInput) selesaikanInput.value = '1';
         if (statusJobInput) statusJobInput.value = 'JOB COMPLETED';

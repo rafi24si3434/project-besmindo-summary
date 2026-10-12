@@ -87,7 +87,7 @@
                     <div>
                         <span class="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400">01 // REALISASI PENDAPATAN KONTRAK</span>
                         <div class="mt-2 flex items-baseline gap-2.5">
-                            <h4 class="text-3xl sm:text-4xl font-extrabold text-white font-num tracking-tight">
+                            <h4 class="text-3xl sm:text-4xl font-extrabold text-white font-num tracking-tight cursor-pointer" data-counter="<?= (float)$totalRevenueActual ?>" data-format="currency" title="Klik untuk beralih format ringkas / penuh">
                                 Rp <?= number_format($totalRevenueActual / 1_000_000_000, 2, ',', '.') ?> <span class="text-base font-semibold text-slate-400">Miliar</span>
                             </h4>
                         </div>
@@ -119,7 +119,7 @@
                         <i class="fa-solid fa-gauge-high text-xs text-blue-400"></i>
                     </div>
                     <div class="mt-3">
-                        <h4 class="text-3xl font-extrabold text-white font-num tracking-tight"><?= number_format($avgUtil, 1, ',', '.') ?><span class="text-base text-slate-400 font-semibold">%</span></h4>
+                        <h4 class="text-3xl font-extrabold text-white font-num tracking-tight" data-counter="<?= round((float)$avgUtil, 2) ?>" data-format="percent"><?= number_format($avgUtil, 1, ',', '.') ?><span class="text-base text-slate-400 font-semibold">%</span></h4>
                         <p class="text-[11px] text-slate-500 mt-1">Rasio Jam OPS / Kalender</p>
                     </div>
                 </div>
@@ -133,7 +133,7 @@
                         <i class="fa-solid fa-bore-hole text-xs text-slate-400"></i>
                     </div>
                     <div class="mt-3">
-                        <h4 class="text-3xl font-extrabold text-white font-num tracking-tight"><?= number_format($totalWellJob, 0, ',', '.') ?></h4>
+                        <h4 class="text-3xl font-extrabold text-white font-num tracking-tight" data-counter="<?= (int)$totalWellJob ?>" data-format="int"><?= number_format($totalWellJob, 0, ',', '.') ?></h4>
                         <p class="text-[11px] text-slate-500 mt-1">Sumur Selesai &amp; Moving</p>
                     </div>
                 </div>
@@ -150,11 +150,11 @@
                 <div class="grid grid-cols-2 gap-3 pt-2.5">
                     <div>
                         <span class="text-[10px] font-mono text-slate-500 block">JAM OPERASI (OPS)</span>
-                        <span class="text-xl font-bold text-emerald-400 font-num"><?= number_format($totalOps, 0, ',', '.') ?><small class="text-xs text-slate-500 ml-0.5">j</small></span>
+                        <span class="text-xl font-bold text-emerald-400 font-num cursor-pointer" data-counter="<?= (float)$totalOps ?>" data-format="hours" title="Klik untuk beralih rasio"><?= number_format($totalOps, 0, ',', '.') ?><small class="text-xs text-slate-500 ml-0.5">j</small></span>
                     </div>
                     <div>
                         <span class="text-[10px] font-mono text-slate-500 block">JAM MOBILISASI (MIRU)</span>
-                        <span class="text-xl font-bold text-slate-200 font-num"><?= number_format($totalMiru, 0, ',', '.') ?><small class="text-xs text-slate-500 ml-0.5">j</small></span>
+                        <span class="text-xl font-bold text-slate-200 font-num cursor-pointer" data-counter="<?= (float)$totalMiru ?>" data-format="hours" title="Klik untuk beralih rasio"><?= number_format($totalMiru, 0, ',', '.') ?><small class="text-xs text-slate-500 ml-0.5">j</small></span>
                     </div>
                 </div>
             </div>
@@ -283,7 +283,7 @@
         </div>
 
         <div class="overflow-x-auto custom-scrollbar">
-            <table class="w-full text-left">
+            <table class="w-full text-left simor-fleet-table" data-fleet-table="dashboard">
                 <thead class="bg-slate-950 text-slate-300 font-bold uppercase text-[10px] border-b border-slate-700 tracking-wider">
                     <tr>
                         <th class="py-2.5 px-4">Nama Rig</th>
@@ -307,7 +307,7 @@
                     <tr class="hover:bg-slate-750/60 transition">
                         <td class="py-2 px-4 font-bold text-white flex items-center gap-2 text-xs">
                             <span class="w-2.5 h-2.5 rounded-full <?= $uti > 75 ? 'bg-emerald-400' : ($uti > 40 ? 'bg-amber-400' : 'bg-slate-500') ?>"></span>
-                            <span><?= esc($s['kode']) ?></span>
+                            <span class="simor-copyable cursor-pointer hover:text-sky-400 transition" data-copy="<?= esc($s['kode']) ?>" title="Klik untuk salin kode rig"><?= esc($s['kode']) ?></span>
                         </td>
                         <td class="py-2 px-2 text-center font-num text-[13px] font-bold">
                             <span class="<?= $rel >= 90 ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($rel, 1) ?>%</span>

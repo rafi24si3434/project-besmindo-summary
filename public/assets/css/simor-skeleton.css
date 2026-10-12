@@ -1,0 +1,307 @@
+/**
+ * SIMOR BMS — HIGH-PERFORMANCE SKELETON LOADING & NETWORK TELEMETRY SYSTEM
+ * PT. Besmindo Materi Sewatama
+ * 
+ * Provides:
+ * 1. Shimmering Skeleton primitives (Cards, Tables, Charts, Badges)
+ * 2. Instant Global Transition Screen Overlay
+ * 3. Top Laser Velocity Progress Bar
+ * 4. Realtime Network Latency & Offline HUD Banner
+ */
+
+:root {
+    --sk-bg-base: rgba(255, 255, 255, 0.05);
+    --sk-bg-shine: rgba(255, 255, 255, 0.11);
+    --sk-card-bg: #0c111c;
+    --sk-card-border: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="light"], html:not(.dark) {
+    --sk-bg-base: #e9eef5;
+    --sk-bg-shine: #f8fafc;
+    --sk-card-bg: #ffffff;
+    --sk-card-border: #e2e8f0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   1. TOP VELOCITY LASER PROGRESS BAR (Turbo-Style)
+   ══════════════════════════════════════════════════════════════════════ */
+#simorGlobalProgressBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, #0284c7 0%, #38bdf8 50%, #10b981 100%);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.8), 0 0 20px rgba(16, 185, 129, 0.4);
+    z-index: 999999;
+    pointer-events: none;
+    opacity: 0;
+    transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+
+#simorGlobalProgressBar.is-active {
+    opacity: 1;
+}
+
+#simorGlobalProgressBar.is-done {
+    width: 100% !important;
+    opacity: 0;
+    transition: width 0.18s ease-out, opacity 0.25s ease-out 0.15s;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   2. SHIMMER ANIMATION & BASE SKELETON STYLES
+   ══════════════════════════════════════════════════════════════════════ */
+@keyframes simorShimmerWave {
+    0% {
+        background-position: -200% 0;
+    }
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.simor-skeleton-anim {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(
+        90deg,
+        var(--sk-bg-base) 25%,
+        var(--sk-bg-shine) 50%,
+        var(--sk-bg-base) 75%
+    ) !important;
+    background-size: 200% 100% !important;
+    animation: simorShimmerWave 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+    border-color: transparent !important;
+    color: transparent !important;
+    user-select: none !important;
+    pointer-events: none !important;
+}
+
+/* Primitives */
+.sk-line {
+    display: inline-block;
+    height: 12px;
+    border-radius: 6px;
+    width: 100%;
+}
+.sk-line-sm { height: 9px; border-radius: 5px; }
+.sk-line-lg { height: 18px; border-radius: 8px; }
+.sk-line-xl { height: 28px; border-radius: 10px; }
+
+.sk-pill {
+    display: inline-block;
+    height: 22px;
+    border-radius: 9999px;
+    width: 70px;
+}
+
+.sk-circle {
+    display: inline-block;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+.sk-circle-sm { width: 24px; height: 24px; }
+.sk-circle-lg { width: 48px; height: 48px; }
+
+.sk-rect {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   3. SKELETON PRESETS (Bento Card, Table Rows, Charts)
+   ══════════════════════════════════════════════════════════════════════ */
+.sk-card {
+    background: var(--sk-card-bg);
+    border: 1px solid var(--sk-card-border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.sk-table-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--sk-card-border);
+}
+
+.sk-chart-box {
+    width: 100%;
+    height: 240px;
+    border-radius: 14px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   4. FULL-PAGE SKELETON OVERLAY (Instant Transisi Halaman / Sinyal Lambat)
+   ══════════════════════════════════════════════════════════════════════ */
+#simorGlobalSkeleton {
+    position: fixed;
+    top: 60px;
+    left: 256px;
+    right: 0;
+    bottom: 0;
+    background: rgba(9, 11, 16, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 45;
+    padding: 1.5rem;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+
+:root[data-theme="light"] #simorGlobalSkeleton,
+html:not(.dark) #simorGlobalSkeleton {
+    background: rgba(248, 250, 252, 0.88);
+}
+
+/* Responsive adjustment when sidebar minimized or mobile */
+aside.w-16 ~ div #simorGlobalSkeleton,
+#mainSidebar.w-16 ~ * #simorGlobalSkeleton {
+    left: 64px;
+}
+
+@media (max-width: 1024px) {
+    #simorGlobalSkeleton {
+        left: 0 !important;
+    }
+}
+
+#simorGlobalSkeleton.is-active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Slow Network Warning Badge inside Skeleton */
+.sk-slow-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #f59e0b;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.25rem;
+    animation: skSlowPulse 2s ease-in-out infinite;
+}
+
+@keyframes skSlowPulse {
+    0%, 100% { opacity: 0.85; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.02); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   5. REALTIME NETWORK HUD BANNER & RADAR PILL (Sinyal Lemah / Offline)
+   ══════════════════════════════════════════════════════════════════════ */
+#simorNetworkHUD {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+    font-family: 'Geist', -apple-system, sans-serif;
+}
+
+.simor-network-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 12px 36px -6px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    transform: translateY(20px) scale(0.95);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.simor-network-pill.is-visible {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+/* Status: Sinyal Lemah / Ngeleg (Warning Amber) */
+.simor-network-pill.is-slow {
+    background: #1a1407;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+}
+:root[data-theme="light"] .simor-network-pill.is-slow {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #b45309;
+}
+
+/* Status: Offline / Terputus (Danger Rose) */
+.simor-network-pill.is-offline {
+    background: #1c0b11;
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    color: #fda4af;
+}
+:root[data-theme="light"] .simor-network-pill.is-offline {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #e11d48;
+}
+
+/* Status: Sinyal Pulih Normal (Success Emerald) */
+.simor-network-pill.is-online {
+    background: #081813;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+}
+:root[data-theme="light"] .simor-network-pill.is-online {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #059669;
+}
+
+.network-radar-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background-color: currentColor;
+    flex-shrink: 0;
+}
+.network-radar-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: 0.5;
+    animation: radarPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes radarPing {
+    0% { transform: scale(0.8); opacity: 0.8; }
+    75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .simor-skeleton-anim { animation: none !important; }
+    .network-radar-dot::after { animation: none !important; }
+    .sk-slow-badge { animation: none !important; }
+}

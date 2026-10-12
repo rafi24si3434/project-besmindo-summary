@@ -4,6 +4,9 @@ namespace Config;
 
 use CodeIgniter\Config\Filters as BaseFilters;
 use App\Filters\AuthFilter;
+use App\Filters\SecurityFirewallFilter;
+use App\Filters\RateLimiterFilter;
+use App\Filters\SecurityHeadersFilter;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
 use CodeIgniter\Filters\DebugToolbar;
@@ -26,16 +29,19 @@ class Filters extends BaseFilters
      * or [filter_name => [classname1, classname2, ...]]
      */
     public array $aliases = [
-        'csrf'          => CSRF::class,
-        'toolbar'       => DebugToolbar::class,
-        'honeypot'      => Honeypot::class,
-        'invalidchars'  => InvalidChars::class,
-        'secureheaders' => SecureHeaders::class,
-        'cors'          => Cors::class,
-        'forcehttps'    => ForceHTTPS::class,
-        'pagecache'     => PageCache::class,
-        'performance'   => PerformanceMetrics::class,
-        'auth'          => AuthFilter::class,
+        'csrf'            => CSRF::class,
+        'toolbar'         => DebugToolbar::class,
+        'honeypot'        => Honeypot::class,
+        'invalidchars'    => InvalidChars::class,
+        'secureheaders'   => SecureHeaders::class,
+        'securityheaders' => SecurityHeadersFilter::class,
+        'firewall'        => SecurityFirewallFilter::class,
+        'ratelimit'       => RateLimiterFilter::class,
+        'cors'            => Cors::class,
+        'forcehttps'      => ForceHTTPS::class,
+        'pagecache'       => PageCache::class,
+        'performance'     => PerformanceMetrics::class,
+        'auth'            => AuthFilter::class,
     ];
 
     /**
@@ -77,10 +83,12 @@ class Filters extends BaseFilters
             // 'honeypot',
             'csrf',
             'invalidchars',
+            'firewall',        // SIMOR Web Application Firewall (SQLi, XSS, Path Traversal, RCE protection)
+            'ratelimit',       // SIMOR Intelligent Rate Limiter & Anti-Brute-Force
         ],
         'after' => [
             // 'honeypot',
-            'secureheaders',
+            'securityheaders', // Enterprise OWASP Secure Headers & Fingerprint Masking
         ],
     ];
 

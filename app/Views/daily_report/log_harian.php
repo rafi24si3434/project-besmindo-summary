@@ -1238,44 +1238,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                     </div>
                 </div>
 
-                <!-- ─── STRATEGIC COMPLETION & TRANSITION BAR (SAAT SELESAI INPUT / HARI TERAKHIR SUMUR) ─── -->
-                <div id="wellCompleteNextBanner" class="hidden lh-surface-card p-4 sm:p-5 border-l-4 border-l-emerald-500 space-y-3 transition-all duration-300">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-                        <div class="flex items-start gap-3.5 min-w-0">
-                            <div class="w-10 h-10 rounded-xl lh-badge-emerald flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-flag-checkered text-base text-emerald-500"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                        Fase Selesai
-                                    </span>
-                                    <h4 class="text-sm font-black lh-text-title tracking-tight" id="nextWellBannerTitle">
-                                        Jadwal Sumur Aktif Selesai — Siap Pindah ke Sumur Berikutnya?
-                                    </h4>
-                                </div>
-                                <p class="text-xs lh-text-sec mt-1" id="nextWellBannerDesc">
-                                    Seluruh log harian pada jadwal sumur ini telah tercatat. Klik tombol di kanan untuk menyimpan catatan hari ini dan langsung membuat <strong>Well #<?= $nextNoWellAuto ?></strong>.
-                                </p>
-                            </div>
-                        </div>
 
-                        <!-- Action Buttons di Akhir Input -->
-                        <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <button type="button" onclick="submitLogAndOpenNewWell()"
-                                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/25 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
-                                title="Simpan catatan hari ini, selesaikan status sumur (JOB COMPLETED), lalu buka form pendaftaran sumur berikutnya">
-                                <i class="fa-solid fa-flag-checkered text-xs"></i>
-                                <span>Simpan &amp; Selesaikan Sumur (Lanjut Buat Well Job #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span>) →</span>
-                            </button>
-                            <a href="<?= $tambahSumurUrl ?>"
-                                class="lh-preset-btn !py-2.5 !px-3.5 !text-xs !border-emerald-500/40 hover:!border-emerald-500"
-                                title="Buka form pendaftaran sumur baru tanpa menyimpan log">
-                                <span>Buka Form Well Job #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span> ↗</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <!-- ══════════════════════════════════════════════════════════════════

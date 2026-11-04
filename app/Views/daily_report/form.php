@@ -184,7 +184,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-sm sm:text-base font-extrabold wf-title tracking-tight">
-                        <?= isset($report) ? "Edit Pekerjaan Sumur #{$report['no_well']}" : "Pendaftaran Pekerjaan Sumur Baru (Well #{$targetWellNo})" ?>
+                        <?= isset($report) ? "Edit Pekerjaan Sumur (Well Job #{$report['no_well']})" : "Pendaftaran Well Job Baru (Well Job #{$targetWellNo})" ?>
                     </h2>
                     <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-500 text-xs font-mono font-bold">
                         <?= esc($rig['kode']) ?>
@@ -444,9 +444,9 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
 
                             <?php if (!isset($report)): ?>
                             <button type="submit" onclick="document.getElementById('redirect_action').value='log_harian'"
-                                class="wf-btn-primary">
+                                class="wf-btn-primary min-h-[48px] h-12 !px-5 text-xs sm:text-sm font-extrabold">
                                 <i class="fa-solid fa-check-circle"></i>
-                                <span>SIMPAN &amp; LANGSUNG ISI LOG HARIAN (WELL #<?= $targetWellNo ?>)</span>
+                                <span>SIMPAN &amp; LANGSUNG ISI LOG HARIAN (WELL JOB #<?= $targetWellNo ?>)</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
                             <?php endif; ?>
@@ -523,7 +523,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
 
                 <div class="pt-3 mt-3 wf-div-t text-[11px] wf-muted leading-snug">
                     <i class="fa-solid fa-bolt text-sky-500 mr-1"></i>
-                    Klik <strong>Simpan &amp; Langsung Isi Log Harian</strong> untuk otomatis beralih ke pengisian jam MIRU &amp; Operasi Well #<?= $targetWellNo ?>.
+                    Klik <strong>Simpan &amp; Langsung Isi Log Harian</strong> untuk otomatis beralih ke pengisian jam MIRU &amp; Operasi Well Job #<?= $targetWellNo ?>.
                 </div>
             </div>
 

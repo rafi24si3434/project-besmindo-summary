@@ -30,9 +30,9 @@
             <!-- Action Buttons (Ukuran Besar & Teks Jelas) -->
             <div class="flex flex-wrap items-center gap-2.5">
                 <a href="<?= base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}") ?>" 
-                   class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm shadow-md transition flex items-center gap-2">
+                   class="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-blue-950/40 border border-blue-400/30 transition flex items-center gap-2">
                     <i class="fa-solid fa-plus-circle text-sm"></i>
-                    <span>+ Tambah Sumur Baru</span>
+                    <span>+ Tambah Well Job Baru</span>
                 </a>
                 <a href="<?= base_url('daily-report/log-harian/' . $rigId . '/' . $bulan . '/' . $tahun) ?>"
                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md transition flex items-center gap-2">
@@ -578,9 +578,9 @@
                                     </div>
                                     <p class="text-base font-bold text-slate-400">Belum ada pekerjaan sumur untuk periode ini</p>
                                     <p class="text-xs text-slate-500">Klik tombol di bawah untuk mendaftarkan pekerjaan sumur baru.</p>
-                                    <a href="<?= base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}") ?>" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-md transition">
+                                    <a href="<?= base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}") ?>" class="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-950/40 border border-blue-400/30 transition">
                                         <i class="fa-solid fa-plus text-xs"></i>
-                                        <span>+ Tambah Sumur Pertama</span>
+                                        <span>+ Tambah Well Job Pertama</span>
                                     </a>
                                 </div>
                             </td>
@@ -1163,7 +1163,7 @@
                         <?php if (empty($reports)): ?>
                         <tr>
                             <td colspan="23" class="py-10 text-center font-bold text-slate-500">
-                                Belum ada data sumur (Well) pada periode <?= $bulanList[$bulan] ?? '' ?> <?= $tahun ?>. Klik "+ Tambah Sumur Baru" di atas untuk memulai.
+                                Belum ada data sumur (Well) pada periode <?= $bulanList[$bulan] ?? '' ?> <?= $tahun ?>. Klik "+ Tambah Well Job Baru" di atas untuk memulai.
                             </td>
                         </tr>
                         <?php else: ?>

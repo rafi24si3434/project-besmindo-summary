@@ -607,9 +607,9 @@ $nextNoWellAuto = $maxWellNo + 1;
                     <?php endfor; ?>
                 </select>
 
-                <a href="<?= $tambahSumurUrl ?>" class="lh-preset-btn !py-1.5 !px-3 !border-sky-500/40">
-                    <i class="fa-solid fa-plus text-sky-400"></i>
-                    <span>Tambah Sumur (Well #<?= $nextNoWellAuto ?>)</span>
+                <a href="<?= $tambahSumurUrl ?>" class="h-11 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow-md shadow-sky-950/40 border border-sky-400/40 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                    <span>Tambah Well Job #<?= $nextNoWellAuto ?></span>
                 </a>
 
                 <a href="<?= base_url("daily-report/{$rigId}/{$bulan}/{$tahun}") ?>" class="lh-preset-btn !py-1 !px-2.5">
@@ -643,7 +643,7 @@ $nextNoWellAuto = $maxWellNo + 1;
         </div>
         <a href="<?= $tambahSumurUrl ?>" class="lh-btn-new-well shrink-0">
             <span class="lh-btn-new-well-icon"><i class="fa-solid fa-plus"></i></span>
-            <span class="text-xs sm:text-sm font-extrabold">Buat Sumur Pertama (Well #1)</span>
+            <span class="text-xs sm:text-sm font-extrabold">Tambah Well Job Pertama (Well #1)</span>
             <i class="fa-solid fa-arrow-right text-xs"></i>
         </a>
     </div>
@@ -681,24 +681,24 @@ $nextNoWellAuto = $maxWellNo + 1;
                                     <span id="wellScheduleNotice" class="inline-flex items-center text-[11px] lh-text-muted"></span>
                                 </div>
                                 <p class="text-[11px] lh-text-muted mt-0.5">
-                                    Selesai mengisi jadwal sumur ini? Klik tombol <strong>Tambah Sumur Baru (Well #<?= $nextNoWellAuto ?>)</strong> di kanan.
+                                    Selesai mengisi jadwal sumur ini? Klik tombol <strong>Tambah Well Job Baru (Well #<?= $nextNoWellAuto ?>)</strong> di kanan.
                                 </p>
                             </div>
                         </div>
 
                         <!-- Prominent Tactile CTA Button -> Direct to /daily-report/tambah -->
                         <a href="<?= $tambahSumurUrl ?>"
-                            class="lh-btn-new-well shrink-0 !py-2.5 !px-4"
-                            title="Buka halaman pendaftaran Sumur Baru (Well #<?= $nextNoWellAuto ?>)">
+                            class="lh-btn-new-well shrink-0 min-h-[48px] h-12 !px-4"
+                            title="Buka halaman pendaftaran Well Job Baru (Well #<?= $nextNoWellAuto ?>)">
                             <span class="lh-btn-new-well-icon">
                                 <i class="fa-solid fa-plus"></i>
                             </span>
                             <span class="flex flex-col text-left leading-tight pr-1">
                                 <span class="text-xs sm:text-[13px] font-extrabold tracking-tight">
-                                    Tambah Sumur Baru (Well #<?= $nextNoWellAuto ?>)
+                                    Tambah Well Job Baru (Well #<?= $nextNoWellAuto ?>)
                                 </span>
                                 <span class="text-[10px] text-sky-100/90 font-medium">
-                                    Lanjut ke sumur berikutnya →
+                                    Lanjut ke well job berikutnya →
                                 </span>
                             </span>
                         </a>
@@ -1148,12 +1148,12 @@ $nextNoWellAuto = $maxWellNo + 1;
                                 class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/25 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
                                 title="Simpan catatan hari ini, selesaikan status sumur (JOB COMPLETED), lalu buka form pendaftaran sumur berikutnya">
                                 <i class="fa-solid fa-flag-checkered text-xs"></i>
-                                <span>Simpan &amp; Selesaikan Sumur (Lanjut Buat Well #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span>) →</span>
+                                <span>Simpan &amp; Selesaikan Sumur (Lanjut Buat Well Job #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span>) →</span>
                             </button>
                             <a href="<?= $tambahSumurUrl ?>"
                                 class="lh-preset-btn !py-2.5 !px-3.5 !text-xs !border-emerald-500/40 hover:!border-emerald-500"
                                 title="Buka form pendaftaran sumur baru tanpa menyimpan log">
-                                <span>Buka Form Well #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span> ↗</span>
+                                <span>Buka Form Well Job #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span> ↗</span>
                             </a>
                         </div>
                     </div>
@@ -1244,10 +1244,10 @@ $nextNoWellAuto = $maxWellNo + 1;
 
                         <button type="button" id="btnSaveAndNewWell" <?= empty($wells) ? 'disabled' : '' ?>
                             onclick="submitLogAndOpenNewWell()"
-                            class="lh-btn-save-next"
-                            title="Simpan catatan hari ini, selesaikan status sumur (JOB COMPLETED), lalu otomatis buka formulir pembuatan Sumur Baru (Well berikutnya)">
+                            class="lh-btn-save-next min-h-[44px] h-11"
+                            title="Simpan catatan hari ini, selesaikan status sumur (JOB COMPLETED), lalu otomatis buka formulir pendaftaran Well Job Baru (Well berikutnya)">
                             <i class="fa-solid fa-flag-checkered text-xs"></i>
-                            <span id="labelBtnSaveNext">Simpan &amp; Lanjut Buat Well #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span></span>
+                            <span id="labelBtnSaveNext">Simpan &amp; Lanjut Buat Well Job #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span></span>
                         </button>
 
                         <button type="button" onclick="resetFormToDefault()"
@@ -1271,9 +1271,9 @@ $nextNoWellAuto = $maxWellNo + 1;
                             </p>
                         </div>
                         <a href="<?= $tambahSumurUrl ?>"
-                            class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 shadow-sm">
-                            <i class="fa-solid fa-plus text-[10px]"></i>
-                            <span>Tambah Well #<?= $nextNoWellAuto ?></span>
+                            class="h-10 sm:h-11 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-md border border-sky-400/40 transition flex items-center gap-2 shrink-0">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span>Tambah Well Job #<?= $nextNoWellAuto ?></span>
                         </a>
                     </div>
 
@@ -1316,7 +1316,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                         <?php endforeach; ?>
                         <?php else: ?>
                         <div id="emptyWellsSidebarText" class="text-center py-5 text-xs lh-text-muted">
-                            Belum ada sumur terdaftar di bulan ini. Klik <strong>Tambah Well #1</strong> di atas.
+                            Belum ada sumur terdaftar di bulan ini. Klik <strong>Tambah Well Job #1</strong> di atas.
                         </div>
                         <?php endif; ?>
                     </div>
@@ -2264,7 +2264,7 @@ $nextNoWellAuto = $maxWellNo + 1;
             }
 
             if (labelBtnSaveNext) {
-                labelBtnSaveNext.innerHTML = `Simpan &amp; Selesaikan Well #${wNo} → Buat Well #<span class="js-next-well-num">${params.nextNo}</span>`;
+                labelBtnSaveNext.innerHTML = `Simpan &amp; Selesaikan Well #${wNo} → Buat Well Job #<span class="js-next-well-num">${params.nextNo}</span>`;
             }
 
             if (btnSaveNew) {
@@ -2278,7 +2278,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                 sidebarNotice.classList.add('hidden');
             }
             if (labelBtnSaveNext) {
-                labelBtnSaveNext.innerHTML = `Simpan &amp; Selesaikan Sumur (Lanjut Buat Well #<span class="js-next-well-num">${params.nextNo}</span>)`;
+                labelBtnSaveNext.innerHTML = `Simpan &amp; Selesaikan Sumur (Lanjut Buat Well Job #<span class="js-next-well-num">${params.nextNo}</span>)`;
             }
             if (btnSaveNew) {
                 btnSaveNew.classList.remove('is-highlighted');
@@ -2755,7 +2755,7 @@ $nextNoWellAuto = $maxWellNo + 1;
         // Tampilkan status loading langsung pada tombol utama
         if (btnSaveNew) {
             btnSaveNew.disabled = true;
-            btnSaveNew.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i> <span>Menyimpan &amp; Menyelesaikan Well #${wellNo} → Lanjut Buat Well #${params.nextNo}...</span>`;
+            btnSaveNew.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i> <span>Menyimpan &amp; Menyelesaikan Well #${wellNo} → Lanjut Buat Well Job #${params.nextNo}...</span>`;
         }
 
         // Submit form langsung secara native tanpa modal perantara

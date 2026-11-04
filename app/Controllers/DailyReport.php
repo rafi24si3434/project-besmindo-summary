@@ -220,8 +220,8 @@ class DailyReport extends BaseController
         }
 
         $data = [
-            'title'          => "Tambah Sumur - {$rig['kode']}",
-            'page_title'     => "Pencatatan Pekerjaan Sumur Baru: {$rig['kode']}",
+            'title'          => "Tambah Well Job - {$rig['kode']}",
+            'page_title'     => "Pendaftaran Well Job Baru: {$rig['kode']}",
             'page_subtitle'  => "Input rincian operasi sumur, jadwal tanggal mulai/selesai, dan lokasi",
             'rig'            => $rig,
             'rigId'          => $rigId,
@@ -405,8 +405,8 @@ class DailyReport extends BaseController
         }
 
         $data = [
-            'title'         => "Edit Sumur #{$report['no_well']} - {$rig['kode']}",
-            'page_title'    => "Edit Pekerjaan Sumur #{$report['no_well']}: {$rig['kode']}",
+            'title'         => "Edit Well Job #{$report['no_well']} - {$rig['kode']}",
+            'page_title'    => "Edit Pekerjaan Well Job #{$report['no_well']}: {$rig['kode']}",
             'page_subtitle' => "Perbarui identitas lokasi, jarak, dan rentang tanggal pengerjaan sumur",
             'rig'           => $rig,
             'report'        => $report,
@@ -961,7 +961,7 @@ class DailyReport extends BaseController
             $namaLokasi = $lokasi['nama_lokasi'] ?? ('Sumur #' . $well['no_well']);
             $finalStatus = $statusToSet ?? 'JOB COMPLETED';
             return redirect()->to(base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}"))
-                ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " ({$totalHrs} Jam) berhasil disimpan dan Sumur #{$well['no_well']} ({$namaLokasi}) resmi diselesaikan ({$finalStatus})! Silakan daftarkan Sumur Baru (Well berikutnya) di bawah ini.");
+                ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " ({$totalHrs} Jam) berhasil disimpan dan Sumur #{$well['no_well']} ({$namaLokasi}) resmi diselesaikan ({$finalStatus})! Silakan daftarkan Well Job Baru (Well berikutnya) di bawah ini.");
         }
 
         $queryExtra = '';
@@ -1302,7 +1302,7 @@ class DailyReport extends BaseController
         $lokasi = $this->lokasiModel->find($well['lokasi_id'] ?? 0);
         $namaLokasi = $lokasi['nama_lokasi'] ?? ('Sumur #' . $well['no_well']);
         return redirect()->to(base_url("daily-report/tambah/{$well['rig_id']}/{$well['bulan']}/{$well['tahun']}"))
-            ->with('success', "Pekerjaan Sumur #{$well['no_well']} ({$namaLokasi}) berhasil diselesaikan ({$statusJob}) pada tanggal " . date('d/m/Y', strtotime($tglSelesai)) . "! Silakan daftarkan Sumur Baru (Well berikutnya) di bawah ini.");
+            ->with('success', "Pekerjaan Sumur #{$well['no_well']} ({$namaLokasi}) berhasil diselesaikan ({$statusJob}) pada tanggal " . date('d/m/Y', strtotime($tglSelesai)) . "! Silakan daftarkan Well Job Baru (Well berikutnya) di bawah ini.");
     }
 
     private function getReportMeta(int $rigId, int $bulan, int $tahun): array

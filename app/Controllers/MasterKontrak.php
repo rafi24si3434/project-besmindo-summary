@@ -43,17 +43,37 @@ class MasterKontrak extends BaseController
         $detailedPos = $this->bobotModel->getDetailedPosList();
         $bobotMap    = $this->bobotModel->getBobotMap();
 
+        $allHistory  = $this->kontrakHistoryModel->getAllHistory();
+
+        // Peta rig yang sedang aktif di kontrak tertentu
+        $activeAssignments = $this->kontrakRigModel->db->table('kontrak_rig kr')
+            ->select('kr.rig_id, kr.kontrak_id, k.nomor_kontrak, kr.odr')
+            ->join('kontrak k', 'k.id = kr.kontrak_id')
+            ->where('kr.status', 'Aktif')
+            ->get()->getResultArray();
+
+        $assignedRigMap = [];
+        foreach ($activeAssignments as $aa) {
+            $assignedRigMap[(int)$aa['rig_id']] = [
+                'kontrak_id'    => (int)$aa['kontrak_id'],
+                'nomor_kontrak' => $aa['nomor_kontrak'],
+                'odr'           => (float)$aa['odr'],
+            ];
+        }
+
         $data = [
-            'title'         => 'Manajemen Kontrak Rig & Bobot ODR',
-            'page_title'    => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
-            'page_subtitle' => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
-            'kontrakList'   => $kontrakList,
-            'kpiSummary'    => $kpiSummary,
-            'rigs'          => $rigs,
-            'recentLogs'    => $recentLogs,
-            'activeTab'     => $activeTab,
-            'detailedPos'   => $detailedPos,
-            'bobotMap'      => $bobotMap,
+            'title'          => 'Manajemen Kontrak Rig & Bobot ODR',
+            'page_title'     => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
+            'page_subtitle'  => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
+            'kontrakList'    => $kontrakList,
+            'kpiSummary'     => $kpiSummary,
+            'rigs'           => $rigs,
+            'recentLogs'     => $recentLogs,
+            'allHistory'     => $allHistory,
+            'assignedRigMap' => $assignedRigMap,
+            'activeTab'      => $activeTab,
+            'detailedPos'    => $detailedPos,
+            'bobotMap'       => $bobotMap,
         ];
 
         return view('master_kontrak/index', $data);
@@ -555,4 +575,134 @@ class MasterKontrak extends BaseController
             ]
         ]);
     }
+    /**
+     * Update Data Kontrak & Kelola Alokasi Rig (Atur Kontrak)
+     */
+    public function updateKontrak($id)
+    {
+        $id = (int)$id;
+        $kontrak = $this->kontrakModel->find($id);
+        if (!$kontrak) {
+            return redirect()->to(base_url('master-kontrak'))->with('error', 'Kontrak tidak ditemukan.');
+        }
+
+        $rules = [
+            'nomor_kontrak'   => 'required|min_length[3]|max_length[100]',
+            'nama_kontrak'    => 'required|min_length[3]|max_length[255]',
+            'klien'           => 'required|min_length[2]|max_length[100]',
+            'tanggal_mulai'   => 'required|valid_date',
+            'tanggal_selesai' => 'required|valid_date',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('error', 'Validasi gagal: Harap periksa nomor kontrak, nama, klien, dan tanggal.');
+        }
+
+        $nomorKontrak   = trim((string)$this->request->getPost('nomor_kontrak'));
+        $namaKontrak    = trim((string)$this->request->getPost('nama_kontrak'));
+        $klien          = trim((string)$this->request->getPost('klien'));
+        $tanggalMulai   = (string)$this->request->getPost('tanggal_mulai');
+        $tanggalSelesai = (string)$this->request->getPost('tanggal_selesai');
+        $keterangan     = trim((string)$this->request->getPost('keterangan'));
+
+        if (strtotime($tanggalSelesai) < strtotime($tanggalMulai)) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal selesai kontrak tidak boleh lebih awal dari tanggal mulai.');
+        }
+
+        // Hitung status baru berdasarkan threshold 30 hari
+        $today = strtotime(date('Y-m-d'));
+        $end = strtotime($tanggalSelesai);
+        $diffDays = (int)round(($end - $today) / 86400);
+        $statusBaru = $diffDays < 0 ? 'Expired' : ($diffDays <= 30 ? 'Akan Habis' : 'Aktif');
+
+        // Deteksi perubahan data pokok untuk dicatat ke riwayat
+        $changes = [];
+        if ($kontrak['nomor_kontrak'] !== $nomorKontrak) {
+            $changes[] = "Nomor: {$kontrak['nomor_kontrak']} -> {$nomorKontrak}";
+        }
+        if ($kontrak['nama_kontrak'] !== $namaKontrak) {
+            $changes[] = "Nama diperbarui";
+        }
+        if ($kontrak['tanggal_selesai'] !== $tanggalSelesai) {
+            $changes[] = "Selesai: {$kontrak['tanggal_selesai']} -> {$tanggalSelesai}";
+        }
+
+        // Update data tabel kontrak
+        $this->kontrakModel->update($id, [
+            'nomor_kontrak'   => $nomorKontrak,
+            'nama_kontrak'    => $namaKontrak,
+            'klien'           => $klien,
+            'tanggal_mulai'   => $tanggalMulai,
+            'tanggal_selesai' => $tanggalSelesai,
+            'status'          => $statusBaru,
+            'keterangan'      => $keterangan,
+            'updated_at'      => date('Y-m-d H:i:s'),
+        ]);
+
+        // Kelola alokasi rig (pasang / lepas)
+        $selectedRigIds = $this->request->getPost('rig_ids') ?? [];
+        if (!is_array($selectedRigIds)) $selectedRigIds = [];
+        $selectedRigIds = array_map('intval', $selectedRigIds);
+
+        // Ambil rig yang saat ini terpasang di kontrak ini
+        $currentAssignments = $this->kontrakRigModel->where('kontrak_id', $id)->findAll();
+        $currentRigIds = array_map('intval', array_column($currentAssignments, 'rig_id'));
+
+        // Rig baru / tetap dicentang: pasangkan dengan anti-bentrok
+        foreach ($selectedRigIds as $rigId) {
+            if ($rigId <= 0) continue;
+            $rawOdr = $this->request->getPost('odr_' . $rigId);
+            $cleanOdr = (int)preg_replace('/[^\d]/', '', (string)$rawOdr);
+            if ($cleanOdr <= 0) {
+                $rigData = $this->rigModel->find($rigId);
+                $cleanOdr = (int)($rigData['odr'] ?? 0);
+            }
+            $this->kontrakRigModel->pasangRig(
+                $id,
+                $rigId,
+                $cleanOdr,
+                $tanggalMulai,
+                $tanggalSelesai,
+                "Penugasan ke kontrak {$nomorKontrak}"
+            );
+        }
+
+        // Rig yang sebelumnya terpasang namun sekarang tidak dicentang: lepaskan
+        foreach ($currentRigIds as $cRigId) {
+            if (!in_array($cRigId, $selectedRigIds)) {
+                $this->kontrakRigModel->lepasRig($id, $cRigId);
+                $changes[] = "Rig #{$cRigId} dilepas";
+            }
+        }
+
+        // Catat ke kontrak_history jika ada perubahan
+        $session = session();
+        $userId = $session ? $session->get('user_id') : null;
+
+        if (!empty($changes)) {
+            $this->kontrakHistoryModel->insert([
+                'kontrak_id'     => $id,
+                'tipe_perubahan' => 'EDIT_KONTRAK',
+                'judul'          => "Pembaruan Kontrak: {$nomorKontrak}",
+                'nilai_lama'     => "{$kontrak['nomor_kontrak']} ({$kontrak['tanggal_selesai']})",
+                'nilai_baru'     => "{$nomorKontrak} ({$tanggalSelesai})",
+                'keterangan'     => "Perubahan: " . implode('; ', $changes) . ". " . $keterangan,
+                'user_id'        => $userId,
+                'created_at'     => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'UPDATE',
+            'modul'      => 'KONTRAK',
+            'detail'     => "Memperbarui kontrak {$nomorKontrak} beserta alokasi armadanya.",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak'))->with('success', "Kontrak {$nomorKontrak} berhasil diperbarui beserta seluruh alokasi armada rig-nya!");
+    }
+
 }

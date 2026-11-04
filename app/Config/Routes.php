@@ -70,6 +70,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
     $routes->group('master-kontrak', function ($routes) {
         $routes->get('/', 'MasterKontrak::index');
         $routes->post('simpan', 'MasterKontrak::simpan');
+        $routes->post('update/(:num)', 'MasterKontrak::updateKontrak/$1');
         $routes->post('perpanjang', 'MasterKontrak::perpanjang');
         $routes->post('update-odr', 'MasterKontrak::updateOdr');
         $routes->post('pasang-rig', 'MasterKontrak::pasangRig');

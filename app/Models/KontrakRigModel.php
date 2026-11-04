@@ -105,6 +105,43 @@ class KontrakRigModel extends Model
      */
     public function pasangRig(int $kontrakId, int $rigId, float $odr, ?string $tglMulai = null, ?string $tglSelesai = null, string $keterangan = ''): bool
     {
+        // 1. Cek apakah rig ini sedang aktif di kontrak LAIN (Aturan Anti-Bentrok: 1 Rig = 1 Kontrak Aktif)
+        $oldAssignment = $this->db->table('kontrak_rig kr')
+            ->select('kr.*, k.nomor_kontrak, r.kode as kode_rig')
+            ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
+            ->join('rigs r', 'r.id = kr.rig_id', 'inner')
+            ->where('kr.rig_id', $rigId)
+            ->where('kr.kontrak_id !=', $kontrakId)
+            ->where('kr.status', 'Aktif')
+            ->get()->getRowArray();
+
+        $newKontrak = $this->db->table('kontrak')->where('id', $kontrakId)->get()->getRowArray();
+        $newNomorKontrak = $newKontrak['nomor_kontrak'] ?? "#{$kontrakId}";
+
+        if ($oldAssignment) {
+            // Nonaktifkan dari kontrak lama
+            $this->update($oldAssignment['id'], [
+                'status'     => 'Non-Aktif',
+                'keterangan' => "Armada dialihkan ke Kontrak {$newNomorKontrak} pada " . date('d/m/Y H:i'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            // Catat log pengalihan anti-bentrok ke kontrak_history
+            $historyModel = new KontrakHistoryModel($this->db);
+            $userId = (PHP_SAPI !== 'cli' && session()) ? session()->get('user_id') : null;
+            $historyModel->insert([
+                'kontrak_id'     => (int)$oldAssignment['kontrak_id'],
+                'rig_id'         => $rigId,
+                'tipe_perubahan' => 'PENGALIHAN_RIG',
+                'judul'          => "Pengalihan Armada {$oldAssignment['kode_rig']}",
+                'nilai_lama'     => "Kontrak {$oldAssignment['nomor_kontrak']}",
+                'nilai_baru'     => "Dialihkan ke {$newNomorKontrak}",
+                'keterangan'     => "Armada {$oldAssignment['kode_rig']} otomatis tercatat selesai/non-aktif pada Kontrak {$oldAssignment['nomor_kontrak']} karena dialokasikan ke Kontrak aktif {$newNomorKontrak} (Aturan Anti-Bentrok: 1 Rig = 1 Kontrak Aktif).",
+                'user_id'        => $userId,
+                'created_at'     => date('Y-m-d H:i:s'),
+            ]);
+        }
+
         $existing = $this->where('kontrak_id', $kontrakId)->where('rig_id', $rigId)->first();
 
         $data = [
@@ -126,7 +163,7 @@ class KontrakRigModel extends Model
         }
 
         // Sinkronkan ODR ke rigs dan seluruh modul
-        $this->syncOdrKeSemuaModul($rigId, $odr, $kontrakId, "Alokasi rig ke kontrak #{$kontrakId}");
+        $this->syncOdrKeSemuaModul($rigId, $odr, $kontrakId, "Alokasi armada ke Kontrak {$newNomorKontrak}");
 
         return true;
     }

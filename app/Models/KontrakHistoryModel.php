@@ -50,4 +50,25 @@ class KontrakHistoryModel extends Model
             ->limit($limit)
             ->get()->getResultArray();
     }
+    /**
+     * Ambil seluruh riwayat kontrak lengkap dengan detail untuk Tab Riwayat
+     */
+    public function getAllHistory(?int $kontrakId = null, ?int $rigId = null, int $limit = 200): array
+    {
+        $builder = $this->db->table('kontrak_history kh')
+            ->select('kh.*, k.nomor_kontrak, k.nama_kontrak, k.klien, u.nama as operator_nama, u.username, r.kode as kode_rig, r.nama_rig')
+            ->join('kontrak k', 'k.id = kh.kontrak_id', 'left')
+            ->join('users u', 'u.id = kh.user_id', 'left')
+            ->join('rigs r', 'r.id = kh.rig_id', 'left')
+            ->orderBy('kh.id', 'DESC');
+
+        if ($kontrakId) {
+            $builder->where('kh.kontrak_id', $kontrakId);
+        }
+        if ($rigId) {
+            $builder->where('kh.rig_id', $rigId);
+        }
+
+        return $builder->limit($limit)->get()->getResultArray();
+    }
 }

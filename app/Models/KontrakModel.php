@@ -46,7 +46,7 @@ class KontrakModel extends Model
             if ($k['status'] !== 'Ditutup') {
                 if ($sisaHari < 0) {
                     $statusDinamis = 'Expired';
-                } elseif ($sisaHari <= 60) {
+                } elseif ($sisaHari <= 30) {
                     $statusDinamis = 'Akan Habis';
                 } else {
                     $statusDinamis = 'Aktif';
@@ -101,7 +101,7 @@ class KontrakModel extends Model
         if ($k['status'] !== 'Ditutup') {
             if ($sisaHari < 0) {
                 $statusDinamis = 'Expired';
-            } elseif ($sisaHari <= 60) {
+            } elseif ($sisaHari <= 30) {
                 $statusDinamis = 'Akan Habis';
             } else {
                 $statusDinamis = 'Aktif';
@@ -144,22 +144,40 @@ class KontrakModel extends Model
                 $expired++;
             }
 
-            foreach ($k['rigs'] as $r) {
-                $rigTerkontrakIds[$r['rig_id']] = true;
+            // Rig yang terhitung aktif di kontrak hanya jika kontraknya belum expired/ditutup
+            if ($k['status_dinamis'] !== 'Expired' && $k['status_dinamis'] !== 'Ditutup') {
+                foreach ($k['rigs'] as $r) {
+                    if (($r['status'] ?? 'Aktif') === 'Aktif') {
+                        $rigTerkontrakIds[(int)$r['rig_id']] = true;
+                    }
+                }
             }
         }
 
         $rigModel = new RigModel($this->db);
-        $totalRigAktif = $rigModel->where('aktif', 1)->countAllResults();
+        $allActiveRigs = $rigModel->where('aktif', 1)->orderBy('id', 'ASC')->findAll();
+        $totalRigAktif = count($allActiveRigs);
+        $rigTerkontrakCount = count($rigTerkontrakIds);
+        $rigBelumBerkontrakCount = max(0, $totalRigAktif - $rigTerkontrakCount);
+
+        // Kumpulkan daftar nama rig yang belum memiliki kontrak aktif
+        $rigBelumBerkontrakList = [];
+        foreach ($allActiveRigs as $r) {
+            if (!isset($rigTerkontrakIds[(int)$r['id']])) {
+                $rigBelumBerkontrakList[] = $r;
+            }
+        }
 
         return [
-            'total_kontrak'      => $totalKontrak,
-            'aktif'              => $aktif,
-            'akan_habis'         => $akanHabis,
-            'expired'            => $expired,
-            'rig_terkontrak'     => count($rigTerkontrakIds),
-            'total_rig'          => $totalRigAktif,
-            'persen_terkontrak'  => $totalRigAktif > 0 ? round((count($rigTerkontrakIds) / $totalRigAktif) * 100, 1) : 0,
+            'total_kontrak'             => $totalKontrak,
+            'aktif'                     => $aktif,
+            'akan_habis'                => $akanHabis,
+            'expired'                   => $expired,
+            'rig_terkontrak'            => $rigTerkontrakCount,
+            'total_rig'                 => $totalRigAktif,
+            'rig_belum_berkontrak'      => $rigBelumBerkontrakCount,
+            'rig_belum_berkontrak_list' => $rigBelumBerkontrakList,
+            'persen_terkontrak'         => $totalRigAktif > 0 ? round(($rigTerkontrakCount / $totalRigAktif) * 100, 1) : 0,
         ];
     }
 }

@@ -3,10 +3,10 @@
 <?= $this->section('content') ?>
 
 <style>
-/* ═══════════════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════════════
    SIMOR BMS — DUAL-THEME EXECUTIVE SYSTEM FOR MASTER KONTRAK
    Senior-Proof, High-Contrast, Light & Dark Theme Resilient
-   ═══════════════════════════════════════════════════════════════════ */
+   ══════════════════════════════════════════════════════════════════════ */
 :root {
     /* DARK THEME (DEFAULT / HITAM) */
     --mk-page-bg: #090b10;
@@ -26,19 +26,19 @@
     --mk-divider: rgba(255, 255, 255, 0.08);
     --mk-tab-bar-border: rgba(255, 255, 255, 0.08);
     --mk-tab-active-bg: #0c1018;
-    --mk-tab-active-border: #f59e0b;
-    --mk-tab-active-text: #fbbf24;
+    --mk-tab-active-border: #3b82f6;
+    --mk-tab-active-text: #60a5fa;
     --mk-tab-inactive-text: #94a3b8;
     --mk-tab-inactive-hover: #ffffff;
-    --mk-pill-active-bg: rgba(245, 158, 11, 0.15);
-    --mk-pill-active-text: #fbbf24;
-    --mk-pill-active-border: rgba(245, 158, 11, 0.4);
+    --mk-pill-active-bg: rgba(59, 130, 246, 0.15);
+    --mk-pill-active-text: #60a5fa;
+    --mk-pill-active-border: rgba(59, 130, 246, 0.4);
     --mk-pill-inactive-bg: rgba(255, 255, 255, 0.03);
     --mk-pill-inactive-text: #94a3b8;
     --mk-pill-inactive-border: rgba(255, 255, 255, 0.08);
     --mk-rig-card-bg: #080c14;
     --mk-rig-card-border: rgba(255, 255, 255, 0.07);
-    --mk-rig-card-hover: rgba(245, 158, 11, 0.4);
+    --mk-rig-card-hover: rgba(59, 130, 246, 0.4);
     --mk-modal-bg: #0c1018;
     --mk-modal-border: rgba(255, 255, 255, 0.12);
     --mk-btn-sec-bg: rgba(255, 255, 255, 0.04);
@@ -59,14 +59,11 @@
     --mk-badge-rose-border: rgba(244, 63, 94, 0.3);
 }
 
-:root[data-theme="light"],
-html[data-theme="light"],
-html:not(.dark) {
-    /* LIGHT THEME (PUTIH / SWISS EDITORIAL) */
-    --mk-page-bg: #f6f6f3;
+html[data-theme="light"] {
+    --mk-page-bg: #f8fafc;
     --mk-card-bg: #ffffff;
     --mk-card-border: #e2e8f0;
-    --mk-card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
+    --mk-card-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.06);
     --mk-sub-bg: #f8fafc;
     --mk-sub-border: #e2e8f0;
     --mk-sub-hover-bg: #f1f5f9;
@@ -80,22 +77,22 @@ html:not(.dark) {
     --mk-divider: #e2e8f0;
     --mk-tab-bar-border: #e2e8f0;
     --mk-tab-active-bg: #ffffff;
-    --mk-tab-active-border: #d97706;
-    --mk-tab-active-text: #b45309;
+    --mk-tab-active-border: #2563eb;
+    --mk-tab-active-text: #1d4ed8;
     --mk-tab-inactive-text: #64748b;
     --mk-tab-inactive-hover: #0f172a;
-    --mk-pill-active-bg: #fffbeb;
-    --mk-pill-active-text: #b45309;
-    --mk-pill-active-border: #fcd34d;
+    --mk-pill-active-bg: #eff6ff;
+    --mk-pill-active-text: #1d4ed8;
+    --mk-pill-active-border: #93c5fd;
     --mk-pill-inactive-bg: #f8fafc;
     --mk-pill-inactive-text: #64748b;
-    --mk-pill-inactive-border: #cbd5e1;
+    --mk-pill-inactive-border: #e2e8f0;
     --mk-rig-card-bg: #ffffff;
     --mk-rig-card-border: #e2e8f0;
     --mk-rig-card-hover: #3b82f6;
     --mk-modal-bg: #ffffff;
     --mk-modal-border: #cbd5e1;
-    --mk-btn-sec-bg: #f8fafc;
+    --mk-btn-sec-bg: #f1f5f9;
     --mk-btn-sec-border: #cbd5e1;
     --mk-btn-sec-text: #334155;
     --mk-progress-track: #e2e8f0;
@@ -113,109 +110,78 @@ html:not(.dark) {
     --mk-badge-rose-border: #fecdd3;
 }
 
-/* Explicit high-contrast classes */
 .mk-surface-card {
-    background-color: var(--mk-card-bg) !important;
-    border: 1px solid var(--mk-card-border) !important;
-    border-radius: 16px;
-    box-shadow: var(--mk-card-shadow) !important;
-    color: var(--mk-text-sec) !important;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background-color: var(--mk-card-bg);
+    border: 1px solid var(--mk-card-border);
+    border-radius: 1rem;
+    box-shadow: var(--mk-card-shadow);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
 .mk-sub-box {
-    background-color: var(--mk-sub-bg) !important;
-    border: 1px solid var(--mk-sub-border) !important;
-    border-radius: 12px;
-    color: var(--mk-text-sec) !important;
-    transition: all 0.15s ease;
+    background-color: var(--mk-sub-bg);
+    border: 1px solid var(--mk-sub-border);
+    border-radius: 0.75rem;
 }
+
+.mk-rig-card {
+    background-color: var(--mk-rig-card-bg);
+    border: 1px solid var(--mk-rig-card-border);
+    border-radius: 0.75rem;
+    transition: all 0.2s ease;
+}
+.mk-rig-card:hover {
+    border-color: var(--mk-rig-card-hover);
+    transform: translateY(-1px);
+}
+
+.mk-title { color: var(--mk-text-title); }
+.mk-sec { color: var(--mk-text-sec); }
+.mk-muted { color: var(--mk-text-muted); }
+.mk-divider { border-color: var(--mk-divider); }
+
 .mk-input {
     background-color: var(--mk-input-bg) !important;
     border: 1.5px solid var(--mk-input-border) !important;
     color: var(--mk-input-text) !important;
-    border-radius: 12px;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.mk-input::placeholder {
-    color: var(--mk-input-placeholder) !important;
-}
 .mk-input:focus {
-    outline: none !important;
+    outline: none;
     border-color: #3b82f6 !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
-}
-.mk-title {
-    color: var(--mk-text-title) !important;
-}
-.mk-sec {
-    color: var(--mk-text-sec) !important;
-}
-.mk-muted {
-    color: var(--mk-text-muted) !important;
-}
-.mk-divider {
-    border-color: var(--mk-divider) !important;
-}
-.mk-rig-card {
-    background-color: var(--mk-rig-card-bg) !important;
-    border: 1px solid var(--mk-rig-card-border) !important;
-    border-radius: 14px;
-    color: var(--mk-text-sec) !important;
-    transition: all 0.2s ease;
-}
-.mk-rig-card:hover {
-    border-color: var(--mk-rig-card-hover) !important;
-    box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.08) !important;
-}
-.mk-modal-box {
-    background-color: var(--mk-modal-bg) !important;
-    border: 1px solid var(--mk-modal-border) !important;
-    color: var(--mk-text-sec) !important;
-}
-.mk-btn-sec {
-    background-color: var(--mk-btn-sec-bg) !important;
-    border: 1px solid var(--mk-btn-sec-border) !important;
-    color: var(--mk-btn-sec-text) !important;
-    border-radius: 12px;
-    transition: all 0.15s ease;
-}
-.mk-btn-sec:hover {
-    border-color: #3b82f6 !important;
-    color: var(--mk-text-title) !important;
-}
-.mk-progress-track {
-    background-color: var(--mk-progress-track) !important;
-}
-.mk-badge-blue {
-    background-color: var(--mk-badge-blue-bg) !important;
-    color: var(--mk-badge-blue-text) !important;
-    border: 1px solid var(--mk-badge-blue-border) !important;
-}
-.mk-badge-emerald {
-    background-color: var(--mk-badge-emerald-bg) !important;
-    color: var(--mk-badge-emerald-text) !important;
-    border: 1px solid var(--mk-badge-emerald-border) !important;
-}
-.mk-badge-amber {
-    background-color: var(--mk-badge-amber-bg) !important;
-    color: var(--mk-badge-amber-text) !important;
-    border: 1px solid var(--mk-badge-amber-border) !important;
-}
-.mk-badge-rose {
-    background-color: var(--mk-badge-rose-bg) !important;
-    color: var(--mk-badge-rose-text) !important;
-    border: 1px solid var(--mk-badge-rose-border) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
 }
 
-/* Tabs */
+.mk-badge-blue {
+    background-color: var(--mk-badge-blue-bg);
+    color: var(--mk-badge-blue-text);
+    border: 1px solid var(--mk-badge-blue-border);
+}
+.mk-badge-emerald {
+    background-color: var(--mk-badge-emerald-bg);
+    color: var(--mk-badge-emerald-text);
+    border: 1px solid var(--mk-badge-emerald-border);
+}
+.mk-badge-amber {
+    background-color: var(--mk-badge-amber-bg);
+    color: var(--mk-badge-amber-text);
+    border: 1px solid var(--mk-badge-amber-border);
+}
+.mk-badge-rose {
+    background-color: var(--mk-badge-rose-bg);
+    color: var(--mk-badge-rose-text);
+    border: 1px solid var(--mk-badge-rose-border);
+}
+
 .mk-tab-btn {
     color: var(--mk-tab-inactive-text) !important;
-    border-top: 2px solid transparent !important;
-    border-left: 1px solid transparent !important;
-    border-right: 1px solid transparent !important;
-    border-bottom: 2px solid transparent !important;
-    background: transparent !important;
+    background: transparent;
+    border-bottom: 2px solid transparent;
     transition: all 0.15s ease;
+    cursor: pointer;
 }
 .mk-tab-btn:hover {
     color: var(--mk-tab-inactive-hover) !important;
@@ -227,262 +193,233 @@ html:not(.dark) {
     border-left: 1px solid var(--mk-card-border) !important;
     border-right: 1px solid var(--mk-card-border) !important;
     border-bottom: 2px solid var(--mk-tab-active-bg) !important;
-    box-shadow: 0 -2px 10px -2px rgba(0, 0, 0, 0.05) !important;
 }
 
-/* Filter pills */
-.filter-pill {
-    background-color: var(--mk-pill-inactive-bg) !important;
-    color: var(--mk-pill-inactive-text) !important;
-    border: 1px solid var(--mk-pill-inactive-border) !important;
+.mk-filter-pill {
+    background: var(--mk-pill-inactive-bg);
+    color: var(--mk-pill-inactive-text);
+    border: 1px solid var(--mk-pill-inactive-border);
     transition: all 0.15s ease;
+    cursor: pointer;
 }
-.filter-pill:hover {
-    color: var(--mk-text-title) !important;
-    border-color: rgba(245, 158, 11, 0.4) !important;
+.mk-filter-pill:hover {
+    color: var(--mk-text-title);
+    border-color: #3b82f6;
 }
-.filter-pill.active {
-    background-color: var(--mk-pill-active-bg) !important;
-    color: var(--mk-pill-active-text) !important;
-    border: 1px solid var(--mk-pill-active-border) !important;
-    font-weight: 800 !important;
+.mk-filter-pill.is-active {
+    background: var(--mk-pill-active-bg);
+    color: var(--mk-pill-active-text);
+    border-color: var(--mk-pill-active-border);
+    font-weight: 700;
 }
 
-/* Custom Scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+.mk-modal-backdrop {
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
 }
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
+.mk-modal-dialog {
+    background-color: var(--mk-modal-bg);
+    border: 1px solid var(--mk-modal-border);
+    border-radius: 1.25rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.25);
-    border-radius: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.45);
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
 }
 </style>
 
 <div class="space-y-6 pb-12">
+
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- 01. HEADER & ACTION TOOLBAR -->
+    <!-- 01. RINGKASAN ATAS: 3 SUMMARY CARDS (KONTRAK AKTIF, AKAN HABIS, RIG BELUM BERKONTRAK) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b mk-divider pb-5">
-        <div>
-            <div class="flex items-center gap-2.5 text-xs font-mono mk-muted mb-1.5">
-                <a href="<?= base_url('dashboard') ?>" class="hover:text-amber-500 transition-colors">SIMOR</a>
-                <span>/</span>
-                <a href="<?= base_url('master') ?>" class="hover:text-amber-500 transition-colors">Master Data</a>
-                <span>/</span>
-                <span class="text-amber-500 font-semibold">Manajemen Kontrak Rig &amp; Bobot ODR</span>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- 1. Kontrak Aktif -->
+        <div class="mk-surface-card p-5 border-l-4 !border-l-emerald-500 relative overflow-hidden group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-mono mk-muted uppercase tracking-wider font-semibold block">01 // Kontrak Aktif</span>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <span class="text-3xl font-extrabold text-emerald-500 font-mono tabular-nums"><?= (int)$kpiSummary['aktif'] ?></span>
+                        <span class="text-xs mk-muted font-medium">Paket Berjalan</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl mk-badge-emerald flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-file-contract"></i>
+                </div>
             </div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mk-title flex items-center gap-3">
-                <span class="p-2.5 rounded-xl mk-badge-amber shadow-inner">
-                    <i class="fa-solid fa-file-contract text-lg"></i>
+            <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
+                <span class="mk-sec font-semibold flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <?= (int)$kpiSummary['rig_terkontrak'] ?> Rig Beroperasi
                 </span>
-                Manajemen Kontrak Payung, Tarif ODR &amp; Bobot Downtime
-            </h1>
-            <p class="text-xs sm:text-sm mk-sec mt-1 max-w-3xl leading-relaxed">
-                Kelola masa berlaku kontrak armada, addendum perpanjangan, serta pengaturan bobot tarif SBWC (11 pos) dan NPT Unpaid (2 pos).
-                <span class="text-emerald-500 font-semibold">Perubahan tarif ODR maupun bobot langsung otomatis dihitung ulang ke Dashboard, Daily Report, Monthly Report, dan Rekap Tahunan.</span>
-            </p>
+                <span class="mk-muted text-[11px]"><?= $kpiSummary['persen_terkontrak'] ?>% Terpasang</span>
+            </div>
         </div>
 
-        <div class="flex items-center gap-2.5 flex-wrap">
-            <button type="button" onclick="openModalTambahKontrak()" 
-                    class="h-11 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-950/30 border border-emerald-400/30 flex items-center gap-2.5 transition-all transform active:scale-95 cursor-pointer">
-                <i class="fa-solid fa-plus text-sm"></i>
-                <span>Tambah Kontrak Baru</span>
-            </button>
+        <!-- 2. Kontrak Akan Habis (<= 30 Hari) -->
+        <div class="mk-surface-card p-5 border-l-4 !border-l-amber-500 relative overflow-hidden group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-mono text-amber-500 uppercase tracking-wider font-semibold block">02 // Akan Habis (<= 30 Hari)</span>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <span class="text-3xl font-extrabold text-amber-500 font-mono tabular-nums"><?= (int)$kpiSummary['akan_habis'] ?></span>
+                        <span class="text-xs text-amber-500/80 font-medium">Paket Kritis</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl mk-badge-amber flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+            </div>
+            <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
+                <span class="text-amber-500 font-medium flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Perlu Renewal Segera
+                </span>
+                <span class="mk-muted text-[11px]">Sisa <= 30 Hari</span>
+            </div>
+        </div>
+
+        <!-- 3. Rig Belum Berkontrak / Berakhir -->
+        <div class="mk-surface-card p-5 border-l-4 !border-l-rose-500 relative overflow-hidden group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-mono text-rose-500 uppercase tracking-wider font-semibold block">03 // Rig Belum Berkontrak</span>
+                    <div class="mt-1.5 flex items-baseline gap-2">
+                        <span class="text-3xl font-extrabold text-rose-500 font-mono tabular-nums"><?= (int)$kpiSummary['rig_belum_berkontrak'] ?></span>
+                        <span class="text-xs text-rose-500/80 font-medium">/ <?= (int)$kpiSummary['total_rig'] ?> Rig Aktif</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl mk-badge-rose flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+            <div class="mt-3.5 pt-3 border-t mk-divider flex items-center gap-1.5 flex-wrap text-xs">
+                <?php if (empty($kpiSummary['rig_belum_berkontrak_list'])): ?>
+                    <span class="text-emerald-500 font-mono text-[11px] font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-circle-check"></i> Seluruh armada rig telah terikat kontrak aktif!
+                    </span>
+                <?php else: ?>
+                    <span class="mk-muted text-[11px] font-mono shrink-0">Rig Unassigned:</span>
+                    <?php foreach (array_slice($kpiSummary['rig_belum_berkontrak_list'], 0, 4) as $ub): ?>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold mk-badge-rose">
+                            <?= esc($ub['kode']) ?>
+                        </span>
+                    <?php endforeach; ?>
+                    <?php if (count($kpiSummary['rig_belum_berkontrak_list']) > 4): ?>
+                        <span class="text-[10px] font-mono mk-muted">+<?= count($kpiSummary['rig_belum_berkontrak_list']) - 4 ?> lainnya</span>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- FLASH ALERTS -->
+    <!-- 02. BAR FILTER & PENCARIAN SEDERHANA + TOMBOL TAMBAH KONTRAK -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <?php if (session()->getFlashdata('success')): ?>
-        <div class="p-4 rounded-xl mk-badge-emerald text-xs sm:text-sm flex items-start gap-3 shadow-sm">
-            <i class="fa-solid fa-circle-check text-base mt-0.5 flex-shrink-0"></i>
-            <div class="flex-1 font-semibold leading-relaxed">
-                <?= session()->getFlashdata('success') ?>
+    <div class="mk-surface-card p-3 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+            <!-- Search Box -->
+            <div class="relative flex-1 min-w-[200px] sm:min-w-[260px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
+                <input type="text" id="searchInputKontrak" oninput="applyFilters()"
+                       placeholder="Cari nomor, nama kontrak, atau klien..."
+                       class="mk-input w-full h-11 pl-9 pr-4 text-xs font-medium">
             </div>
-            <button type="button" onclick="this.parentElement.remove()" class="hover:opacity-75 text-xs">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-    <?php endif; ?>
 
-    <?php if (session()->getFlashdata('error')): ?>
-        <div class="p-4 rounded-xl mk-badge-rose text-xs sm:text-sm flex items-start gap-3 shadow-sm">
-            <i class="fa-solid fa-triangle-exclamation text-base mt-0.5 flex-shrink-0"></i>
-            <div class="flex-1 font-semibold leading-relaxed">
-                <?= session()->getFlashdata('error') ?>
+            <!-- Dropdown Filter Rig (BMS 01 s/d BMS 21) -->
+            <div class="relative min-w-[190px]">
+                <select id="filterRigSelect" onchange="applyFilters()" class="mk-input w-full h-11 px-3 text-xs font-semibold cursor-pointer">
+                    <option value="all">Semua Rig (BMS 01 s/d BMS 21)</option>
+                    <?php foreach ($rigs as $r): ?>
+                        <option value="<?= esc($r['kode']) ?>"><?= esc($r['kode']) ?> - <?= esc($r['nama_rig']) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
-            <button type="button" onclick="this.parentElement.remove()" class="hover:opacity-75 text-xs">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
+
+            <!-- Status Filter Pills -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="setStatusFilter('all')" id="btnFilterAll"
+                        class="mk-filter-pill is-active h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                    Semua
+                </button>
+                <button type="button" onclick="setStatusFilter('Aktif')" id="btnFilterAktif"
+                        class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                    Aktif (<?= (int)$kpiSummary['aktif'] ?>)
+                </button>
+                <button type="button" onclick="setStatusFilter('Akan Habis')" id="btnFilterAkanHabis"
+                        class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                    Akan Habis (<?= (int)$kpiSummary['akan_habis'] ?>)
+                </button>
+                <button type="button" onclick="setStatusFilter('Expired')" id="btnFilterExpired"
+                        class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                    Habis (<?= (int)$kpiSummary['expired'] ?>)
+                </button>
+            </div>
         </div>
-    <?php endif; ?>
+
+        <!-- Tombol Tambah Kontrak Baru (Prominent & Senior-Proof) -->
+        <button type="button" onclick="openModalTambahKontrak()" 
+                class="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-950/20 shrink-0 cursor-pointer">
+            <i class="fa-solid fa-plus text-xs"></i>
+            <span>+ Tambah Kontrak Baru</span>
+        </button>
+    </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- 02. TOP NAVIGATION TABS (KONTRAK vs PENGATURAN BOBOT) -->
+    <!-- 03. TOP NAVIGATION 3 TAB BERSIH -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div class="flex items-center gap-2 border-b mk-divider pb-0">
+    <div class="flex items-center gap-2 border-b mk-divider pb-0 overflow-x-auto">
+        <!-- Tab 1 -->
         <button type="button" onclick="switchMainTab('kontrak')" id="mainTabBtnKontrak"
-                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 cursor-pointer <?= ($activeTab !== 'bobot') ? 'is-active' : '' ?>">
+                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shrink-0 <?= ($activeTab === 'kontrak' || empty($activeTab)) ? 'is-active' : '' ?>">
             <i class="fa-solid fa-file-contract"></i>
-            <span>Daftar Kontrak Payung &amp; Armada Rig</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-amber">
+            <span>Tab 1: Daftar Kontrak &amp; Rig</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-blue">
                 <?= count($kontrakList) ?>
             </span>
         </button>
 
+        <!-- Tab 2 -->
         <button type="button" onclick="switchMainTab('bobot')" id="mainTabBtnBobot"
-                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 cursor-pointer <?= ($activeTab === 'bobot') ? 'is-active' : '' ?>">
+                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shrink-0 <?= ($activeTab === 'bobot') ? 'is-active' : '' ?>">
             <i class="fa-solid fa-sliders"></i>
-            <span>Pengaturan Bobot SBWC (11 Pos) &amp; UNPAID (2 Pos)</span>
+            <span>Tab 2: Setting Bobot SBWC &amp; NPT</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-emerald">
                 Acuan Excel 2026
+            </span>
+        </button>
+
+        <!-- Tab 3 -->
+        <button type="button" onclick="switchMainTab('history')" id="mainTabBtnHistory"
+                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shrink-0 <?= ($activeTab === 'history') ? 'is-active' : '' ?>">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Tab 3: Riwayat Kontrak</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-amber">
+                <?= count($allHistory ?? []) ?> Log
             </span>
         </button>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- TAB 1: DAFTAR KONTRAK PAYUNG & ARMADA -->
+    <!-- TAB 1: DAFTAR KONTRAK & RIG (ATUR KONTRAK) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div id="sectionTabKontrak" class="space-y-6 <?= ($activeTab === 'bobot') ? 'hidden' : '' ?>">
-        <!-- KPI SUMMARY CARDS -->
-        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-            <!-- 1. Total Kontrak -->
-            <div class="mk-surface-card p-4 relative overflow-hidden group">
-                <div class="absolute -right-3 -bottom-3 opacity-5 text-6xl font-black group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-briefcase"></i>
-                </div>
-                <p class="text-[11px] font-mono mk-muted uppercase tracking-wider font-semibold">Total Kontrak</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span class="text-2xl sm:text-3xl font-extrabold mk-title font-mono"><?= (int)$kpiSummary['total_kontrak'] ?></span>
-                    <span class="text-xs mk-muted font-medium">Paket</span>
-                </div>
-                <p class="text-[11px] mk-muted mt-2 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                    Semua kontrak payung terdaftar
-                </p>
-            </div>
+    <div id="sectionTabKontrak" class="space-y-4 <?= ($activeTab !== 'kontrak' && !empty($activeTab)) ? 'hidden' : '' ?>">
 
-            <!-- 2. Kontrak Aktif -->
-            <div class="mk-surface-card p-4 border-l-4 !border-l-emerald-500 relative overflow-hidden group">
-                <div class="absolute -right-3 -bottom-3 text-emerald-500 opacity-10 text-6xl font-black group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-circle-check"></i>
-                </div>
-                <p class="text-[11px] font-mono text-emerald-500 uppercase tracking-wider font-semibold">Kontrak Aktif</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span class="text-2xl sm:text-3xl font-extrabold text-emerald-500 font-mono"><?= (int)$kpiSummary['aktif'] ?></span>
-                    <span class="text-xs text-emerald-500/80 font-medium">Berjalan</span>
-                </div>
-                <p class="text-[11px] text-emerald-500/80 mt-2 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Masa berlaku &gt; 60 hari
-                </p>
-            </div>
-
-            <!-- 3. Akan Habis (< 60 Hari) -->
-            <div class="mk-surface-card p-4 border-l-4 !border-l-amber-500 relative overflow-hidden group">
-                <div class="absolute -right-3 -bottom-3 text-amber-500 opacity-10 text-6xl font-black group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-hourglass-half"></i>
-                </div>
-                <div class="flex items-center justify-between">
-                    <p class="text-[11px] font-mono text-amber-500 uppercase tracking-wider font-semibold">Akan Habis</p>
-                    <?php if ((int)$kpiSummary['akan_habis'] > 0): ?>
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500 text-slate-950 animate-pulse">PERLU ADDENDUM</span>
-                    <?php endif; ?>
-                </div>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span class="text-2xl sm:text-3xl font-extrabold text-amber-500 font-mono"><?= (int)$kpiSummary['akan_habis'] ?></span>
-                    <span class="text-xs text-amber-500/80 font-medium">Paket</span>
-                </div>
-                <p class="text-[11px] text-amber-500/80 mt-2 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    Sisa waktu &le; 60 hari
-                </p>
-            </div>
-
-            <!-- 4. Kontrak Expired -->
-            <div class="mk-surface-card p-4 border-l-4 !border-l-rose-500 relative overflow-hidden group">
-                <div class="absolute -right-3 -bottom-3 text-rose-500 opacity-10 text-6xl font-black group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-clock-rotate-left"></i>
-                </div>
-                <p class="text-[11px] font-mono text-rose-500 uppercase tracking-wider font-semibold">Kedaluwarsa</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span class="text-2xl sm:text-3xl font-extrabold text-rose-500 font-mono"><?= (int)$kpiSummary['expired'] ?></span>
-                    <span class="text-xs text-rose-500/80 font-medium">Expired</span>
-                </div>
-                <p class="text-[11px] text-rose-500/80 mt-2 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                    Masa kontrak telah habis
-                </p>
-            </div>
-
-            <!-- 5. Rig Terkontrak Ratio -->
-            <div class="mk-surface-card p-4 relative overflow-hidden group col-span-2 sm:col-span-2 lg:col-span-1">
-                <div class="absolute -right-3 -bottom-3 text-cyan-500 opacity-10 text-6xl font-black group-hover:scale-110 transition-transform">
-                    <i class="fa-solid fa-oil-well"></i>
-                </div>
-                <p class="text-[11px] font-mono text-cyan-500 uppercase tracking-wider font-semibold">Rig Terkontrak</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span class="text-2xl sm:text-3xl font-extrabold mk-title font-mono"><?= (int)$kpiSummary['rig_terkontrak'] ?></span>
-                    <span class="text-xs mk-muted font-medium">/ <?= (int)$kpiSummary['total_rig'] ?> Rig</span>
-                    <span class="ml-auto text-xs font-mono font-bold text-cyan-500"><?= $kpiSummary['persen_terkontrak'] ?>%</span>
-                </div>
-                <div class="w-full h-1.5 mk-progress-track rounded-full mt-3 overflow-hidden">
-                    <div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" style="width: <?= min(100, $kpiSummary['persen_terkontrak']) ?>%"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- FILTER & SEARCH TOOLBAR -->
-        <div class="mk-surface-card p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="filterKontrak('all')" id="btnFilterAll"
-                        class="filter-pill active px-3.5 py-2 rounded-xl text-xs font-semibold font-mono">
-                    Semua Kontrak (<?= count($kontrakList) ?>)
-                </button>
-                <button type="button" onclick="filterKontrak('Aktif')" id="btnFilterAktif"
-                        class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold font-mono">
-                    Aktif (<?= (int)$kpiSummary['aktif'] ?>)
-                </button>
-                <button type="button" onclick="filterKontrak('Akan Habis')" id="btnFilterAkanHabis"
-                        class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold font-mono">
-                    Akan Habis (<?= (int)$kpiSummary['akan_habis'] ?>)
-                </button>
-                <button type="button" onclick="filterKontrak('Expired')" id="btnFilterExpired"
-                        class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold font-mono">
-                    Expired (<?= (int)$kpiSummary['expired'] ?>)
-                </button>
-            </div>
-
-            <div class="relative min-w-[260px]">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
-                <input type="text" id="searchInputKontrak" onkeyup="searchKontrakLive()"
-                       placeholder="Cari nomor, nama kontrak, atau klien..."
-                       class="mk-input w-full h-10 pl-9 pr-4 text-xs font-medium">
-            </div>
-        </div>
-
-        <!-- DAFTAR KONTRAK -->
         <?php if (empty($kontrakList)): ?>
             <div class="mk-surface-card p-12 text-center space-y-3">
-                <div class="w-14 h-14 mx-auto rounded-2xl mk-badge-amber flex items-center justify-center text-2xl">
+                <div class="w-14 h-14 mx-auto rounded-2xl mk-badge-blue flex items-center justify-center text-2xl">
                     <i class="fa-solid fa-file-contract"></i>
                 </div>
-                <h3 class="text-base font-bold mk-title">Belum Ada Kontrak Terdaftar</h3>
+                <h3 class="text-base font-bold mk-title">Belum Ada Kontrak Payung Terdaftar</h3>
                 <p class="text-xs mk-sec max-w-md mx-auto">
-                    Silakan buat kontrak payung baru dan pasangkan armada rig untuk mengaktifkan pemantauan durasi dan sinkronisasi ODR.
+                    Silakan daftarkan kontrak payung baru dan pasangkan armada rig untuk mengaktifkan pemantauan durasi dan sinkronisasi tarif ODR dinamis.
                 </p>
-                <button type="button" onclick="openModalTambahKontrak()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">
+                <button type="button" onclick="openModalTambahKontrak()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs cursor-pointer shadow-sm">
                     <i class="fa-solid fa-plus"></i>
-                    Tambah Kontrak Sekarang
+                    Buat Kontrak Sekarang
                 </button>
             </div>
         <?php else: ?>
@@ -497,65 +434,77 @@ html:not(.dark) {
 
                     if ($k['status_dinamis'] === 'Aktif') {
                         $badgeStyle  = 'mk-badge-emerald';
-                        $badgeText   = "Masa Aktif: Sisa {$sisaHari} Hari (Aman)";
+                        $badgeText   = "Aktif (Sisa {$sisaHari} Hari)";
                         $progressColor = 'from-emerald-500 to-teal-400';
                     } elseif ($k['status_dinamis'] === 'Akan Habis') {
                         $cardHighlight = '!border-amber-500/60 shadow-lg';
                         $badgeStyle  = 'mk-badge-amber animate-pulse';
-                        $badgeText   = "PERHATIAN: Sisa {$sisaHari} Hari (Segera Berakhir)";
+                        $badgeText   = "Akan Habis (Sisa {$sisaHari} Hari)";
                         $progressColor = 'from-amber-500 to-orange-400';
                     } elseif ($k['status_dinamis'] === 'Expired') {
                         $cardHighlight = '!border-rose-500/50';
                         $badgeStyle  = 'mk-badge-rose';
                         $hariLewat   = abs($sisaHari);
-                        $badgeText   = "KONTRAK BERAKHIR ({$hariLewat} hari lalu)";
+                        $badgeText   = "Habis / Expired ({$hariLewat} Hari Lalu)";
                         $progressColor = 'from-rose-500 to-red-600';
                     }
+
+                    // Kumpulkan kode rig untuk filter
+                    $rigCodes = [];
+                    foreach ($k['rigs'] as $r) {
+                        $rigCodes[] = strtoupper($r['kode_rig']);
+                    }
+                    $rigSearchData = implode(' ', $rigCodes);
                     ?>
                     <div class="kontrak-card mk-surface-card p-5 sm:p-6 transition-all space-y-5 <?= $cardHighlight ?>"
                          data-status="<?= $k['status_dinamis'] ?>"
-                         data-search="<?= strtolower(esc($k['nomor_kontrak'] . ' ' . $k['nama_kontrak'] . ' ' . $k['klien'])) ?>">
+                         data-rigs="<?= esc($rigSearchData) ?>"
+                         data-search="<?= strtolower(esc($k['nomor_kontrak'] . ' ' . $k['nama_kontrak'] . ' ' . $k['klien'] . ' ' . $rigSearchData)) ?>">
                         
-                        <!-- Top Bar -->
+                        <!-- Header Row: No Kontrak, Klien, Badge Status, & Actions -->
                         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b mk-divider pb-4">
-                            <div class="flex items-start sm:items-center gap-3 flex-wrap">
-                                <span class="px-3 py-1 rounded-xl mk-badge-amber font-mono text-xs font-bold flex items-center gap-2">
-                                    <i class="fa-solid fa-file-signature text-amber-500"></i>
+                            <div class="flex items-start sm:items-center gap-2.5 flex-wrap">
+                                <span class="px-3 py-1 rounded-xl mk-badge-blue font-mono text-xs font-bold flex items-center gap-2">
+                                    <i class="fa-solid fa-file-signature text-blue-500"></i>
                                     <?= esc($k['nomor_kontrak']) ?>
                                 </span>
 
-                                <span class="px-2.5 py-1 rounded-lg mk-sub-box text-xs font-medium flex items-center gap-1.5">
+                                <span class="px-2.5 py-1 rounded-lg mk-sub-box text-xs font-semibold flex items-center gap-1.5 mk-sec">
                                     <i class="fa-solid fa-building mk-muted text-[10px]"></i>
                                     <?= esc($k['klien']) ?>
                                 </span>
 
-                                <span class="px-3 py-1 rounded-xl text-xs font-mono font-bold flex items-center gap-2 <?= $badgeStyle ?>">
+                                <span class="px-3 py-1 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 <?= $badgeStyle ?>">
                                     <i class="fa-solid <?= $k['status_dinamis'] === 'Aktif' ? 'fa-circle-check' : ($k['status_dinamis'] === 'Akan Habis' ? 'fa-triangle-exclamation' : 'fa-clock-rotate-left') ?>"></i>
                                     <?= $badgeText ?>
                                 </span>
                             </div>
 
-                            <!-- Actions -->
+                            <!-- Tombol Aksi Kontrak: Atur/Edit, Perpanjang, Detail, Hapus -->
                             <div class="flex items-center gap-2 flex-wrap ml-auto">
+                                <button type="button" onclick="openModalEditKontrak(<?= (int)$k['id'] ?>)"
+                                        class="h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white border border-amber-500/30 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                                        title="Ubah data kontrak, tambah/lepas rig, atau sesuaikan tarif ODR">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                    <span>Atur / Edit Kontrak</span>
+                                </button>
+
                                 <button type="button" onclick="openModalPerpanjang(<?= htmlspecialchars(json_encode($k), ENT_QUOTES, 'UTF-8') ?>)"
-                                        class="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md shadow-blue-950/20 cursor-pointer">
+                                        class="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                                        title="Perpanjang masa aktif kontrak (Addendum)">
                                     <i class="fa-solid fa-calendar-plus text-xs"></i>
-                                    <span>Perpanjang (Addendum)</span>
+                                    <span>Perpanjang Kontrak</span>
                                 </button>
 
-                                <button type="button" onclick="openModalPasangRig(<?= (int)$k['id'] ?>, '<?= esc($k['nomor_kontrak'], 'js') ?>')"
-                                        class="h-9 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer">
-                                    <i class="fa-solid fa-plus text-xs"></i>
-                                    <span>+ Pasang Rig</span>
+                                <button type="button" onclick="openModalDetail(<?= (int)$k['id'] ?>)"
+                                        class="mk-btn-sec h-9 px-3 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                                        title="Lihat rincian lengkap kontrak dan riwayat perubahannya">
+                                    <i class="fa-solid fa-circle-info text-xs mk-muted"></i>
+                                    <span>Detail</span>
                                 </button>
 
-                                <button type="button" onclick="openModalHistory(<?= (int)$k['id'] ?>, '<?= esc($k['nomor_kontrak'], 'js') ?>')"
-                                        class="mk-btn-sec h-9 px-3 text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer">
-                                    <i class="fa-solid fa-clock-rotate-left text-xs mk-muted"></i>
-                                    <span>Riwayat</span>
-                                </button>
-
-                                <form action="<?= base_url('master-kontrak/hapus/' . $k['id']) ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kontrak <?= esc($k['nomor_kontrak']) ?>? Seluruh relasi rig pada kontrak ini akan dilepas.')" class="inline">
+                                <form action="<?= base_url('master-kontrak/hapus/' . $k['id']) ?>" method="POST" 
+                                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus Kontrak <?= esc($k['nomor_kontrak']) ?>? Seluruh alokasi rig akan dilepaskan secara aman.')" class="inline">
                                     <?= csrf_field() ?>
                                     <button type="submit" title="Hapus Kontrak" class="h-9 w-9 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white text-xs border border-rose-500/20 flex items-center justify-center transition-all cursor-pointer">
                                         <i class="fa-solid fa-trash-can"></i>
@@ -564,31 +513,46 @@ html:not(.dark) {
                             </div>
                         </div>
 
-                        <!-- Title & Description -->
-                        <div>
-                            <h2 class="text-base sm:text-lg font-bold mk-title leading-snug">
-                                <?= esc($k['nama_kontrak']) ?>
-                            </h2>
-                            <?php if (!empty($k['keterangan'])): ?>
-                                <p class="text-xs mk-sec mt-1 leading-relaxed">
-                                    <?= esc($k['keterangan']) ?>
-                                </p>
-                            <?php endif; ?>
+                        <!-- Nama Kontrak & Ringkasan Bobot -->
+                        <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                            <div class="flex-1">
+                                <h2 class="text-base sm:text-lg font-bold mk-title leading-snug">
+                                    <?= esc($k['nama_kontrak']) ?>
+                                </h2>
+                                <?php if (!empty($k['keterangan'])): ?>
+                                    <p class="text-xs mk-sec mt-1 leading-relaxed">
+                                        <?= esc($k['keterangan']) ?>
+                                    </p>
+                                <?php endif; ?>
+                            </div>
+
+                            <!-- Bobot Summary Badge -->
+                            <div class="mk-sub-box p-2.5 sm:px-3 sm:py-2 text-[11px] font-mono shrink-0 flex items-center gap-3">
+                                <div>
+                                    <span class="mk-muted block text-[10px]">STANDAR BOBOT:</span>
+                                    <span class="mk-title font-bold">OPS 100% | MIRU 75%</span>
+                                </div>
+                                <div class="h-6 w-px mk-divider"></div>
+                                <div>
+                                    <span class="text-emerald-500 font-bold block">SBWC 75% / 65%</span>
+                                    <span class="text-rose-500 font-bold">UNPAID 0%</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- Timeline (Clean Sub-Box) -->
+                        <!-- Timeline & Progress Sisa Hari -->
                         <div class="mk-sub-box p-3.5 sm:p-4 space-y-2.5">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs mk-sec gap-1.5 font-mono">
                                 <div class="flex items-center gap-2">
-                                    <i class="fa-regular fa-calendar-days text-amber-500"></i>
-                                    <span>Mulai: <strong class="mk-title"><?= date('d M Y', strtotime($k['tanggal_mulai'])) ?></strong></span>
+                                    <i class="fa-regular fa-calendar-days text-blue-500"></i>
+                                    <span>Mulai: <strong class="mk-title tabular-nums"><?= date('d M Y', strtotime($k['tanggal_mulai'])) ?></strong></span>
                                     <span class="mk-muted">&rarr;</span>
-                                    <span>Selesai: <strong class="mk-title"><?= date('d M Y', strtotime($k['tanggal_selesai'])) ?></strong></span>
+                                    <span>Selesai: <strong class="mk-title tabular-nums"><?= date('d M Y', strtotime($k['tanggal_selesai'])) ?></strong></span>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <span>Total Durasi: <strong class="mk-title"><?= number_format($k['durasi_total'], 0, ',', '.') ?> Hari</strong></span>
+                                    <span>Total Durasi: <strong class="mk-title tabular-nums"><?= number_format($k['durasi_total'], 0, ',', '.') ?> Hari</strong></span>
                                     <span class="mk-muted">|</span>
-                                    <span>Berjalan: <strong class="text-amber-500 font-bold"><?= $k['persen_berjalan'] ?>%</strong></span>
+                                    <span>Berjalan: <strong class="text-blue-500 font-bold tabular-nums"><?= $k['persen_berjalan'] ?>%</strong></span>
                                 </div>
                             </div>
                             <div class="w-full h-2.5 mk-progress-track rounded-full overflow-hidden p-0.5 border mk-divider">
@@ -597,21 +561,21 @@ html:not(.dark) {
                             </div>
                         </div>
 
-                        <!-- Rigs Grid -->
-                        <div class="space-y-2.5">
+                        <!-- Daftar Rig Terhubung (Pill Badges) & Total ODR -->
+                        <div class="space-y-3">
                             <div class="flex items-center justify-between">
                                 <p class="text-xs font-mono font-semibold mk-muted uppercase tracking-wider flex items-center gap-2">
-                                    <i class="fa-solid fa-oil-well text-amber-500"></i>
-                                    Armada Rig Terpasang (<?= count($k['rigs']) ?> Rig)
+                                    <i class="fa-solid fa-oil-well text-blue-500"></i>
+                                    Daftar Rig Terhubung (<?= count($k['rigs']) ?> Rig)
                                 </p>
                                 <p class="text-xs font-mono mk-muted">
-                                    Total ODR Harian: <strong class="text-emerald-500 text-sm font-bold">Rp <?= number_format($k['total_odr_harian'], 0, ',', '.') ?></strong> / hari
+                                    Total Tarif ODR: <strong class="text-emerald-500 text-sm font-bold tabular-nums">Rp <?= number_format($k['total_odr_harian'], 0, ',', '.') ?></strong> / hari
                                 </p>
                             </div>
 
                             <?php if (empty($k['rigs'])): ?>
                                 <div class="mk-sub-box p-4 border-dashed text-center text-xs mk-muted">
-                                    Belum ada armada rig yang dipasangkan ke kontrak ini. Klik tombol <strong>"Pasang Rig"</strong> di kanan atas.
+                                    Belum ada armada rig yang terhubung ke kontrak ini. Klik tombol <strong>"Atur / Edit Kontrak"</strong> di kanan atas untuk memasangkan rig.
                                 </div>
                             <?php else: ?>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -619,7 +583,7 @@ html:not(.dark) {
                                         <div class="mk-rig-card p-3.5 flex flex-col justify-between space-y-2.5 group">
                                             <div class="flex items-start justify-between gap-2">
                                                 <div>
-                                                    <span class="text-sm font-bold font-mono mk-title group-hover:text-amber-500 transition-colors">
+                                                    <span class="text-sm font-bold font-mono mk-title group-hover:text-blue-500 transition-colors">
                                                         <?= esc($rig['kode_rig']) ?>
                                                     </span>
                                                     <p class="text-[11px] mk-muted truncate max-w-[150px]">
@@ -633,7 +597,7 @@ html:not(.dark) {
 
                                             <div class="border-t mk-divider pt-2">
                                                 <p class="text-[10px] font-mono mk-muted uppercase">Tarif ODR Kontrak</p>
-                                                <p class="text-xs sm:text-sm font-extrabold font-mono text-emerald-500">
+                                                <p class="text-xs sm:text-sm font-extrabold font-mono text-emerald-500 tabular-nums">
                                                     Rp <?= number_format((float)$rig['odr'], 0, ',', '.') ?>
                                                     <span class="text-[10px] mk-muted font-normal">/hr</span>
                                                 </p>
@@ -642,16 +606,18 @@ html:not(.dark) {
                                             <div class="flex items-center gap-1.5 pt-1">
                                                 <button type="button" 
                                                         onclick="openModalUbahOdr(<?= (int)$k['id'] ?>, <?= (int)$rig['rig_id'] ?>, '<?= esc($rig['kode_rig'], 'js') ?>', <?= (float)$rig['odr'] ?>)"
-                                                        class="flex-1 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-300 hover:text-white font-semibold text-[11px] border border-amber-500/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                                                        class="flex-1 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white font-semibold text-[11px] border border-blue-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
                                                     <i class="fa-solid fa-pen text-[10px]"></i>
                                                     <span>Ubah ODR</span>
                                                 </button>
 
-                                                <form action="<?= base_url('master-kontrak/lepas-rig') ?>" method="POST" onsubmit="return confirm('Lepaskan rig <?= esc($rig['kode_rig']) ?> dari kontrak <?= esc($k['nomor_kontrak']) ?>?')" class="inline">
+                                                <form action="<?= base_url('master-kontrak/lepas-rig') ?>" method="POST" 
+                                                      onsubmit="return confirm('Lepaskan rig <?= esc($rig['kode_rig']) ?> dari kontrak <?= esc($k['nomor_kontrak']) ?>?')" class="inline">
                                                     <?= csrf_field() ?>
-                                                    <input type="hidden" name="kontrak_id" value="<?= $k['id'] ?>">
-                                                    <input type="hidden" name="rig_id" value="<?= $rig['rig_id'] ?>">
-                                                    <button type="submit" title="Lepaskan Rig dari Kontrak" class="h-8 w-8 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/20 flex items-center justify-center text-xs transition-all cursor-pointer">
+                                                    <input type="hidden" name="kontrak_id" value="<?= (int)$k['id'] ?>">
+                                                    <input type="hidden" name="rig_id" value="<?= (int)$rig['rig_id'] ?>">
+                                                    <button type="submit" title="Lepaskan Rig dari Kontrak" 
+                                                            class="h-8 px-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white text-xs border border-rose-500/20 flex items-center justify-center transition-all cursor-pointer">
                                                         <i class="fa-solid fa-link-slash"></i>
                                                     </button>
                                                 </form>
@@ -668,899 +634,752 @@ html:not(.dark) {
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- TAB 2: PENGATURAN BOBOT SBWC (11 POS) & UNPAID (2 POS) + SIMULATOR -->
+    <!-- TAB 2: PENGATURAN BOBOT SBWC & NPT (RINCIAN & KALKULASI RUMUS) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <div id="sectionTabBobot" class="space-y-6 <?= ($activeTab !== 'bobot') ? 'hidden' : '' ?>">
-        
-        <!-- BANNER REFERENSI PERHITUNGAN EXCEL -->
-        <div class="mk-surface-card p-5 border-l-4 !border-l-blue-500 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b mk-divider pb-3">
-                <div class="flex items-center gap-3">
-                    <span class="p-2.5 rounded-xl mk-badge-blue">
-                        <i class="fa-solid fa-calculator text-lg"></i>
-                    </span>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold mk-title flex items-center gap-2">
-                            <span>Formula Definitif Perhitungan Revenue Berdasarkan Acuan Excel Oktober 2026</span>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold mk-badge-blue">100% PRESISI</span>
-                        </h2>
-                        <p class="text-xs mk-sec">Kalkulasi akhir pendapatan (Actual Revenue) dihitung berdasarkan proporsi bobot dari tarif per jam penuh (ODR / 24.0 Jam)</p>
-                    </div>
-                </div>
 
-                <form action="<?= base_url('master-kontrak/bobot/reset') ?>" method="POST" onsubmit="return confirm('Reset seluruh bobot ke standar acuan Excel Oktober 2026?')" class="inline">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="mk-btn-sec h-10 px-4 text-xs font-semibold flex items-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-rotate-left text-amber-500"></i>
-                        <span>Reset ke Standar Excel</span>
-                    </button>
-                </form>
+        <!-- KOTAK RUMUS KALKULASI ODR (TRANSPARAN) -->
+        <div class="mk-surface-card p-5 sm:p-6 space-y-4 border-l-4 !border-l-blue-500">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl mk-badge-blue flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold mk-title">Transparansi Rumus &amp; Logika Kalkulasi ODR (Single Source of Truth)</h3>
+                    <p class="text-xs mk-muted">Seluruh jam kerja operasi dan jam downtime dikonversi menjadi realisasi nilai ODR melalui formulasi standar industri:</p>
+                </div>
             </div>
 
-            <!-- Formula Grid Summary -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-                <div class="mk-sub-box p-3">
-                    <span class="text-[10px] font-mono text-emerald-500 font-bold uppercase block">01 // Operasi Penuh (OPS)</span>
-                    <p class="text-sm font-bold mk-title font-mono mt-1">Tarif = (ODR / 24) &times; 100%</p>
-                    <p class="text-[11px] mk-muted mt-0.5">Pendapatan produktif normal saat rig bekerja.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+                <!-- Rumus Ops -->
+                <div class="mk-sub-box p-3.5 space-y-1.5">
+                    <span class="text-[10px] text-blue-500 font-bold block uppercase tracking-wider">1. OPERASI NORMAL (OPS)</span>
+                    <p class="text-sm font-bold mk-title tabular-nums">Rate = ODR / 24 Jam</p>
+                    <p class="text-[11px] mk-muted">Bobot 100% penuh dari tarif kontrak per jam kerja produktif.</p>
                 </div>
-                <div class="mk-sub-box p-3">
-                    <span class="text-[10px] font-mono text-sky-500 font-bold uppercase block">02 // Moving In &amp; Rig Up (MIRU)</span>
-                    <p class="text-sm font-bold mk-title font-mono mt-1">Tarif = Rate OPS &times; 75%</p>
-                    <p class="text-[11px] mk-muted mt-0.5">Mobilisasi rig up, rig down, dan moving out.</p>
+
+                <!-- Rumus MIRU -->
+                <div class="mk-sub-box p-3.5 space-y-1.5">
+                    <span class="text-[10px] text-teal-500 font-bold block uppercase tracking-wider">2. MOVING / MIRU</span>
+                    <p class="text-sm font-bold mk-title tabular-nums">Rate = (ODR / 24) &times; 75%</p>
+                    <p class="text-[11px] mk-muted">Bobot 75% saat mobilisasi rig in/out dan pasang menara.</p>
                 </div>
-                <div class="mk-sub-box p-3">
-                    <span class="text-[10px] font-mono text-amber-500 font-bold uppercase block">03 // SBWC (Cuaca 75% | Klien 65%)</span>
-                    <p class="text-sm font-bold mk-title font-mono mt-1">Tarif = Rate OPS &times; Bobot Pos</p>
-                    <p class="text-[11px] mk-muted mt-0.5">Standby hujan lebat (75%), well pad, 3rd party (65%).</p>
+
+                <!-- Rumus SBWC -->
+                <div class="mk-sub-box p-3.5 space-y-1.5">
+                    <span class="text-[10px] text-amber-500 font-bold block uppercase tracking-wider">3. SBWC (11 POS)</span>
+                    <p class="text-sm font-bold mk-title tabular-nums">Rate = (ODR / 24) &times; Bobot%</p>
+                    <p class="text-[11px] mk-muted">Cuaca/Akses Jalan = 75%, Kendala Klien/Vendor = 65%.</p>
                 </div>
-                <div class="mk-sub-box p-3">
-                    <span class="text-[10px] font-mono text-rose-500 font-bold uppercase block">04 // UNPAID NPT (Rig &amp; Tools)</span>
-                    <p class="text-sm font-bold mk-title font-mono mt-1">Tarif = Rate OPS &times; 0% (Rp 0)</p>
-                    <p class="text-[11px] mk-muted mt-0.5">Kerusakan internal alat rig atau kelalaian personel.</p>
+
+                <!-- Rumus Unpaid -->
+                <div class="mk-sub-box p-3.5 space-y-1.5">
+                    <span class="text-[10px] text-rose-500 font-bold block uppercase tracking-wider">4. UNPAID NPT (2 POS)</span>
+                    <p class="text-sm font-bold text-rose-500 tabular-nums">Rate = (ODR / 24) &times; 0% = Rp 0</p>
+                    <p class="text-[11px] mk-muted">Kerusakan internal rig & tools tidak dibayar (Zero Billable).</p>
                 </div>
             </div>
         </div>
 
-        <form action="<?= base_url('master-kontrak/bobot/update') ?>" method="POST" id="formPengaturanBobot">
+        <!-- FORM PENGATURAN BOBOT -->
+        <form action="<?= base_url('master-kontrak/bobot/update') ?>" method="POST" class="space-y-6">
             <?= csrf_field() ?>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                
-                <!-- KOLOM KIRI (8 COL): FORM DAFTAR 11 POS SBWC & 2 POS UNPAID -->
-                <div class="lg:col-span-8 space-y-6">
-                    
-                    <!-- 11 POS SBWC (STANDBY WITH CREW) -->
-                    <div class="mk-surface-card p-5 sm:p-6 border-l-4 !border-l-amber-500 space-y-4">
-                        <div class="flex items-center justify-between border-b mk-divider pb-3.5">
-                            <div>
-                                <h3 class="text-sm sm:text-base font-bold mk-title flex items-center gap-2">
-                                    <span class="w-6 h-6 rounded-lg mk-badge-amber flex items-center justify-center text-xs font-mono font-black">11</span>
-                                    <span>Pos SBWC (Standby With Crew) — Acuan Excel</span>
-                                </h3>
-                                <p class="text-xs mk-muted mt-0.5">Kategori waktu tunggu berbayar karena faktor cuaca, izin akses, dan operasional pihak klien/vendor</p>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold mk-badge-amber">
-                                Billable
-                            </span>
-                        </div>
-
-                        <div class="space-y-3">
-                            <?php foreach ($detailedPos['sbwc'] as $idx => $pos): ?>
-                                <div class="mk-sub-box p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div class="space-y-1 flex-1">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-black mk-badge-slate">
-                                                #<?= $idx + 1 ?>
-                                            </span>
-                                            <span class="text-xs sm:text-sm font-bold mk-title"><?= esc($pos['nama']) ?></span>
-                                            <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold mk-badge-blue">
-                                                <?= esc($pos['pos_excel']) ?>
-                                            </span>
-                                        </div>
-                                        <p class="text-[11px] mk-sec leading-relaxed"><?= esc($pos['deskripsi']) ?></p>
-                                    </div>
-
-                                    <div class="flex items-center gap-2 shrink-0 sm:w-48 justify-end">
-                                        <span class="text-xs font-mono mk-muted">Bobot:</span>
-                                        <div class="relative w-28">
-                                            <input type="number" step="0.01" min="0" max="100"
-                                                   name="bobot[<?= $pos['kode'] ?>]" 
-                                                   value="<?= number_format($pos['persentase'], 2, '.', '') ?>"
-                                                   class="mk-input input-bobot w-full h-10 px-3 pr-7 text-xs font-mono font-bold text-amber-500 text-right"
-                                                   data-default="<?= $pos['default'] ?>"
-                                                   oninput="updateSimulatorLive()">
-                                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold mk-muted">%</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <!-- 2 POS UNPAID (KERUSAKAN RIG & BMS TOOLS) -->
-                    <div class="mk-surface-card p-5 sm:p-6 border-l-4 !border-l-rose-500 space-y-4">
-                        <div class="flex items-center justify-between border-b mk-divider pb-3.5">
-                            <div>
-                                <h3 class="text-sm sm:text-base font-bold mk-title flex items-center gap-2">
-                                    <span class="w-6 h-6 rounded-lg mk-badge-rose flex items-center justify-center text-xs font-mono font-black">2</span>
-                                    <span>Pos NPT UNPAID (Kerusakan Internal Rig &amp; Tools)</span>
-                                </h3>
-                                <p class="text-xs mk-muted mt-0.5">Downtime akibat kendala internal yang tidak dibayarkan (tarif jam = Rp 0)</p>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold mk-badge-rose">
-                                Non-Billable (0%)
-                            </span>
-                        </div>
-
-                        <div class="space-y-3">
-                            <?php foreach ($detailedPos['unpaid'] as $idx => $pos): ?>
-                                <div class="mk-sub-box p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div class="space-y-1 flex-1">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-black mk-badge-slate">
-                                                #<?= $idx + 1 ?>
-                                            </span>
-                                            <span class="text-xs sm:text-sm font-bold mk-title"><?= esc($pos['nama']) ?></span>
-                                            <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold mk-badge-rose">
-                                                <?= esc($pos['pos_excel']) ?>
-                                            </span>
-                                        </div>
-                                        <p class="text-[11px] mk-sec leading-relaxed"><?= esc($pos['deskripsi']) ?></p>
-                                    </div>
-
-                                    <div class="flex items-center gap-2 shrink-0 sm:w-48 justify-end">
-                                        <span class="text-xs font-mono mk-muted">Bobot:</span>
-                                        <div class="relative w-28">
-                                            <input type="number" step="0.01" min="0" max="100"
-                                                   name="bobot[<?= $pos['kode'] ?>]" 
-                                                   value="<?= number_format($pos['persentase'], 2, '.', '') ?>"
-                                                   class="mk-input input-bobot w-full h-10 px-3 pr-7 text-xs font-mono font-bold text-rose-500 text-right"
-                                                   data-default="<?= $pos['default'] ?>"
-                                                   oninput="updateSimulatorLive()">
-                                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold mk-muted">%</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-
-                    <!-- POS OPERASI UTAMA & TARGET RASIO -->
-                    <div class="mk-surface-card p-5 sm:p-6 space-y-4">
-                        <div class="flex items-center justify-between border-b mk-divider pb-3">
-                            <h3 class="text-sm sm:text-base font-bold mk-title flex items-center gap-2">
-                                <i class="fa-solid fa-gauge text-cyan-500"></i>
-                                <span>Pos Operasional Utama &amp; Target Rasio Revenue Bulanan</span>
-                            </h3>
-                            <span class="text-xs font-mono mk-muted">Parameter KPI</span>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <?php foreach ($detailedPos['operasi'] as $pos): ?>
-                                <div class="mk-sub-box p-3.5 flex items-center justify-between gap-3">
-                                    <div>
-                                        <span class="text-xs font-bold mk-title block"><?= esc($pos['nama']) ?></span>
-                                        <span class="text-[11px] mk-muted"><?= esc($pos['pos_excel']) ?></span>
-                                    </div>
-                                    <div class="relative w-24">
-                                        <input type="number" step="0.01" min="0" max="100"
-                                               name="bobot[<?= $pos['kode'] ?>]" 
-                                               value="<?= number_format($pos['persentase'], 2, '.', '') ?>"
-                                               class="mk-input input-bobot w-full h-9 px-2.5 pr-6 text-xs font-mono font-bold text-cyan-500 text-right"
-                                               data-default="<?= $pos['default'] ?>"
-                                               oninput="updateSimulatorLive()">
-                                        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono mk-muted">%</span>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-
-                            <div class="mk-sub-box p-3.5 flex items-center justify-between gap-3">
-                                <div>
-                                    <span class="text-xs font-bold mk-title block">Target Revenue Reguler (92%)</span>
-                                    <span class="text-[11px] mk-muted">Armada BMS 01 s/d 09, BMS 16</span>
-                                </div>
-                                <div class="relative w-24">
-                                    <input type="number" step="0.01" min="0" max="100"
-                                           name="bobot[target_revenue_standard]" 
-                                           value="<?= number_format($bobotMap['target_revenue_standard'] ?? 92.0, 2, '.', '') ?>"
-                                           class="mk-input w-full h-9 px-2.5 pr-6 text-xs font-mono font-bold text-emerald-500 text-right">
-                                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono mk-muted">%</span>
-                                </div>
-                            </div>
-
-                            <div class="mk-sub-box p-3.5 flex items-center justify-between gap-3">
-                                <div>
-                                    <span class="text-xs font-bold mk-title block">Target Revenue Armada Utama (94%)</span>
-                                    <span class="text-[11px] mk-muted">Armada BMS 10, 11, 15, 17 s/d 21</span>
-                                </div>
-                                <div class="relative w-24">
-                                    <input type="number" step="0.01" min="0" max="100"
-                                           name="bobot[target_revenue_high]" 
-                                           value="<?= number_format($bobotMap['target_revenue_high'] ?? 94.0, 2, '.', '') ?>"
-                                           class="mk-input w-full h-9 px-2.5 pr-6 text-xs font-mono font-bold text-emerald-500 text-right">
-                                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono mk-muted">%</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- SUBMIT BUTTON BAR -->
-                    <div class="mk-surface-card p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                        <p class="text-xs mk-sec flex items-center">
-                            <i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2 shrink-0"></i>
-                            Perubahan bobot akan langsung memicu rekalkulasi seluruh ringkasan KPI bulanan secara otomatis.
-                        </p>
-                        <button type="submit" 
-                                class="h-12 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs sm:text-sm shadow-xl shadow-emerald-950/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer shrink-0">
-                            <i class="fa-solid fa-floppy-disk text-base"></i>
-                            <span>Simpan Perubahan Bobot &amp; Hitung Ulang Semua Modul</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- KOLOM KANAN (4 COL): LIVE BREAKDOWN SIMULATOR -->
-                <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
-                    <div class="mk-surface-card p-5 sm:p-6 border-l-4 !border-l-cyan-500 space-y-4 shadow-xl">
-                        <div class="flex items-center justify-between border-b mk-divider pb-3">
-                            <div class="flex items-center gap-2">
-                                <span class="p-2 rounded-lg mk-badge-blue">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
-                                </span>
-                                <div>
-                                    <h3 class="text-sm font-bold mk-title">Live Simulator Breakdown</h3>
-                                    <p class="text-[11px] mk-muted">Uji langsung akurasi formula dengan nilai ODR riil</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Pilih Rig & ODR -->
-                        <div class="space-y-1.5">
-                            <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider">
-                                Pilih Contoh Armada Rig:
-                            </label>
-                            <select id="simSelectRig" onchange="onSimRigChange()" 
-                                    class="mk-input w-full h-10 px-3 text-xs font-bold cursor-pointer">
-                                <?php foreach ($rigs as $r): ?>
-                                    <option value="<?= $r['id'] ?>" data-odr="<?= $r['odr'] ?>" <?= ($r['kode'] === 'BMS#21' || $r['kode'] === 'BMS 21') ? 'selected' : '' ?>>
-                                        <?= esc($r['kode']) ?> (ODR: Rp <?= number_format($r['odr'], 0, ',', '.') ?> / hr)
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <!-- ODR Display -->
-                        <div class="mk-sub-box p-3.5 space-y-2">
-                            <div class="flex items-center justify-between text-xs font-mono">
-                                <span class="mk-muted">Tarif ODR / Hari:</span>
-                                <strong class="text-emerald-500 text-sm font-bold" id="simOdrDisplay">Rp 86.200.000</strong>
-                            </div>
-                            <div class="flex items-center justify-between text-xs font-mono">
-                                <span class="mk-muted">Tarif 1 Jam OPS (100%):</span>
-                                <strong class="text-cyan-500" id="simRateOpsDisplay">Rp 3.591.667 / j</strong>
-                            </div>
-                            <div class="flex items-center justify-between text-xs font-mono">
-                                <span class="mk-muted">Tarif 1 Jam MIRU (75%):</span>
-                                <strong class="text-sky-500" id="simRateMiruDisplay">Rp 2.693.750 / j</strong>
-                            </div>
-                        </div>
-
-                        <!-- Quick Hours Inputs -->
-                        <div class="space-y-2.5">
-                            <p class="text-[11px] font-mono font-bold mk-muted uppercase tracking-wider">Simulasi Jam Operasi:</p>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <span class="text-[10px] font-mono mk-muted">Jam OPS:</span>
-                                    <input type="number" step="0.25" min="0" id="simJamOps" value="137.25" oninput="updateSimulatorLive()"
-                                           class="mk-input w-full h-8 px-2 text-xs font-mono text-right">
-                                </div>
-                                <div>
-                                    <span class="text-[10px] font-mono mk-muted">Jam MIRU:</span>
-                                    <input type="number" step="0.25" min="0" id="simJamMiru" value="90.25" oninput="updateSimulatorLive()"
-                                           class="mk-input w-full h-8 px-2 text-xs font-mono text-right">
-                                </div>
-                                <div>
-                                    <span class="text-[10px] font-mono mk-muted">SBWC Hujan (75%):</span>
-                                    <input type="number" step="0.25" min="0" id="simJamRain" value="3.50" oninput="updateSimulatorLive()"
-                                           class="mk-input w-full h-8 px-2 text-xs font-mono text-right">
-                                </div>
-                                <div>
-                                    <span class="text-[10px] font-mono mk-muted">SBWC Jalan (75%):</span>
-                                    <input type="number" step="0.25" min="0" id="simJamRoad" value="1.00" oninput="updateSimulatorLive()"
-                                           class="mk-input w-full h-8 px-2 text-xs font-mono text-right">
-                                </div>
-                                <div class="col-span-2">
-                                    <span class="text-[10px] font-mono mk-muted">SBWC Klien Lainnya (65%):</span>
-                                    <input type="number" step="0.25" min="0" id="simJamOtherSbwc" value="1.50" oninput="updateSimulatorLive()"
-                                           class="mk-input w-full h-8 px-2 text-xs font-mono text-right">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Breakdown Hasil Kalkulasi -->
-                        <div class="mk-sub-box p-3.5 space-y-2">
-                            <p class="text-[10px] font-mono font-bold mk-muted uppercase tracking-wider border-b mk-divider pb-1">
-                                Breakdown Revenue Terhitung:
-                            </p>
-                            <div class="space-y-1.5 text-xs font-mono">
-                                <div class="flex items-center justify-between mk-sec">
-                                    <span>OPS (<span id="simOpsJamTxt">137.25</span>j):</span>
-                                    <strong class="mk-title" id="simRevOpsTxt">Rp 492.956.250</strong>
-                                </div>
-                                <div class="flex items-center justify-between mk-sec">
-                                    <span>MIRU (<span id="simMiruJamTxt">90.25</span>j):</span>
-                                    <strong class="mk-title" id="simRevMiruTxt">Rp 243.110.938</strong>
-                                </div>
-                                <div class="flex items-center justify-between mk-sec">
-                                    <span>SBWC 75% (<span id="simSbwc75JamTxt">4.50</span>j):</span>
-                                    <strong class="mk-title" id="simRevSbwc75Txt">Rp 12.121.875</strong>
-                                </div>
-                                <div class="flex items-center justify-between mk-sec">
-                                    <span>SBWC 65% (<span id="simSbwc65JamTxt">1.50</span>j):</span>
-                                    <strong class="mk-title" id="simRevSbwc65Txt">Rp 3.501.875</strong>
-                                </div>
-                            </div>
-
-                            <div class="border-t mk-divider pt-2 mt-2 flex items-center justify-between">
-                                <div>
-                                    <span class="text-[10px] font-mono mk-muted uppercase block">Total Pendapatan:</span>
-                                    <span class="text-[11px] font-mono mk-sec" id="simTotalJamTxt">233.50 Jam</span>
-                                </div>
-                                <strong class="text-emerald-500 text-base font-extrabold font-mono" id="simTotalRevTxt">
-                                    Rp 751.690.938
-                                </strong>
-                            </div>
+            <!-- 1. Operasi & Moving -->
+            <div class="mk-surface-card p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between border-b mk-divider pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg mk-badge-blue flex items-center justify-center font-bold text-xs font-mono">01</span>
+                        <div>
+                            <h4 class="text-sm font-bold mk-title">Pos Operasional Produktif (2 Pos Utama)</h4>
+                            <p class="text-[11px] mk-muted">Acuan tarif jam kerja produktif rig.</p>
                         </div>
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <?php foreach ($detailedPos['operasi'] as $p): ?>
+                        <div class="mk-sub-box p-4 flex items-center justify-between gap-4">
+                            <div class="space-y-1 min-w-0">
+                                <span class="text-xs font-bold mk-title block truncate"><?= esc($p['nama']) ?></span>
+                                <span class="text-[11px] mk-muted block"><?= esc($p['sub_title']) ?></span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <input type="number" step="0.01" min="0" max="100" 
+                                       name="bobot[<?= esc($p['kode']) ?>]" 
+                                       value="<?= number_format((float)$p['persentase'], 2, '.', '') ?>"
+                                       class="mk-input w-24 h-10 px-3 text-right font-mono font-bold tabular-nums">
+                                <span class="text-xs font-mono mk-muted font-bold">%</span>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- 2. SBWC 11 Pos -->
+            <div class="mk-surface-card p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between border-b mk-divider pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg mk-badge-amber flex items-center justify-center font-bold text-xs font-mono">02</span>
+                        <div>
+                            <h4 class="text-sm font-bold mk-title">Stand By With Crew / SBWC (11 Pos Downtime Berbayar)</h4>
+                            <p class="text-[11px] mk-muted">Pos Standby akibat faktor cuaca (75%) atau kendala lapangan/pihak ketiga (65%).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <?php foreach ($detailedPos['sbwc'] as $p): ?>
+                        <div class="mk-sub-box p-3.5 flex flex-col justify-between space-y-3">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded mk-badge-amber">
+                                        <?= esc($p['tag']) ?>
+                                    </span>
+                                    <span class="text-[10px] font-mono mk-muted"><?= esc($p['pos_excel']) ?></span>
+                                </div>
+                                <span class="text-xs font-bold mk-title block leading-snug"><?= esc($p['nama']) ?></span>
+                                <p class="text-[11px] mk-muted line-clamp-2"><?= esc($p['deskripsi']) ?></p>
+                            </div>
+                            <div class="pt-2 border-t mk-divider flex items-center justify-between">
+                                <span class="text-[10px] font-mono mk-sec">Bobot Tarif:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="number" step="0.01" min="0" max="100" 
+                                           name="bobot[<?= esc($p['kode']) ?>]" 
+                                           value="<?= number_format((float)$p['persentase'], 2, '.', '') ?>"
+                                           class="mk-input w-20 h-9 px-2 text-right font-mono font-bold tabular-nums">
+                                    <span class="text-xs font-mono mk-muted font-bold">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- 3. UNPAID NPT (2 Pos) -->
+            <div class="mk-surface-card p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between border-b mk-divider pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg mk-badge-rose flex items-center justify-center font-bold text-xs font-mono">03</span>
+                        <div>
+                            <h4 class="text-sm font-bold mk-title">Non-Productive Time / Unpaid (2 Pos Kerusakan Internal)</h4>
+                            <p class="text-[11px] mk-muted">Downtime akibat kegagalan internal mesin rig atau peralatan BMS (Standar Kontrak 0%).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <?php foreach ($detailedPos['unpaid'] as $p): ?>
+                        <div class="mk-sub-box p-4 flex items-center justify-between gap-4">
+                            <div class="space-y-1 min-w-0">
+                                <span class="text-xs font-bold mk-title block truncate"><?= esc($p['nama']) ?></span>
+                                <span class="text-[11px] text-rose-500 font-mono font-semibold block"><?= esc($p['badge']) ?> (Tidak Dibayar)</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <input type="number" step="0.01" min="0" max="100" 
+                                       name="bobot[<?= esc($p['kode']) ?>]" 
+                                       value="<?= number_format((float)$p['persentase'], 2, '.', '') ?>"
+                                       class="mk-input w-24 h-10 px-3 text-right font-mono font-bold tabular-nums">
+                                <span class="text-xs font-mono mk-muted font-bold">%</span>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Action Buttons for Bobot -->
+            <div class="flex items-center justify-between gap-4 flex-wrap pt-2">
+                <button type="submit" class="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm cursor-pointer transition">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Simpan Pengaturan Bobot</span>
+                </button>
+
+                <button type="submit" formaction="<?= base_url('master-kontrak/bobot/reset') ?>" 
+                        onclick="return confirm('Apakah Anda yakin ingin me-reset seluruh bobot ke standar resmi acuan Excel 2026 (75% / 65% / 0%)?')"
+                        class="mk-btn-sec h-11 px-5 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-left mk-muted"></i>
+                    <span>Reset ke Standar Acuan Excel 2026</span>
+                </button>
             </div>
         </form>
 
+        <!-- LIVE INTERACTIVE REVENUE SIMULATOR -->
+        <div class="mk-surface-card p-5 sm:p-6 space-y-5 border-t-4 !border-t-teal-500">
+            <div class="flex items-center justify-between border-b mk-divider pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg mk-badge-blue flex items-center justify-center font-bold text-xs">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold mk-title">Simulasi Interaktif Kalkulasi Pendapatan Harian (Live Simulator)</h4>
+                        <p class="text-[11px] mk-muted">Uji perhitungan ODR dan bobot secara transparan berdasarkan alokasi jam 24 jam.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- Rig Selector / ODR Input -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-mono font-semibold mk-sec block">PILIH ARMADA RIG:</label>
+                    <select id="simRigSelect" onchange="onSimRigChange()" class="mk-input w-full h-10 px-3 text-xs font-semibold">
+                        <?php foreach ($rigs as $r): ?>
+                            <option value="<?= (float)$r['odr'] ?>" data-kode="<?= esc($r['kode']) ?>">
+                                <?= esc($r['kode']) ?> - Rp <?= number_format((float)$r['odr'], 0, ',', '.') ?>/hr
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-mono font-semibold mk-sec block">INPUT JAM OPS (100%):</label>
+                    <input type="number" id="simJamOps" value="12" step="0.5" min="0" max="24" oninput="updateSimulatorLive()"
+                           class="mk-input w-full h-10 px-3 font-mono font-bold text-right tabular-nums">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-mono font-semibold mk-sec block">INPUT JAM MIRU (75%):</label>
+                    <input type="number" id="simJamMiru" value="4" step="0.5" min="0" max="24" oninput="updateSimulatorLive()"
+                           class="mk-input w-full h-10 px-3 font-mono font-bold text-right tabular-nums">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-mono font-semibold mk-sec block">INPUT JAM SBWC CUACA (75%):</label>
+                    <input type="number" id="simJamSbwc" value="8" step="0.5" min="0" max="24" oninput="updateSimulatorLive()"
+                           class="mk-input w-full h-10 px-3 font-mono font-bold text-right tabular-nums">
+                </div>
+            </div>
+
+            <!-- Hasil Perhitungan Live -->
+            <div class="mk-sub-box p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono">
+                <div>
+                    <span class="text-[10px] mk-muted uppercase block">TOTAL JAM TERHITUNG:</span>
+                    <span id="simTotalJamLabel" class="text-xl font-bold mk-title tabular-nums">24.00 Jam</span>
+                </div>
+                <div>
+                    <span class="text-[10px] mk-muted uppercase block">ESTIMASI REVENUE OPS + MIRU:</span>
+                    <span id="simOpsMiruRevenueLabel" class="text-xl font-bold text-blue-500 tabular-nums">Rp 0</span>
+                </div>
+                <div>
+                    <span class="text-[10px] mk-muted uppercase block">TOTAL REALISASI PENDAPATAN HARIAN:</span>
+                    <span id="simTotalRevenueLabel" class="text-xl font-extrabold text-emerald-500 tabular-nums">Rp 0</span>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 3: RIWAYAT KONTRAK (HISTORI PERUBAHAN & ADDENDUM) -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="sectionTabHistory" class="space-y-4 <?= ($activeTab !== 'history') ? 'hidden' : '' ?>">
+        <div class="mk-surface-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b mk-divider pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg mk-badge-amber flex items-center justify-center font-bold text-xs">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold mk-title">Audit Trail &amp; Rekam Jejak Kontrak</h4>
+                        <p class="text-[11px] mk-muted">Riwayat resmi penambahan kontrak, addendum masa berlaku, perubahan tarif ODR, dan pengalihan armada.</p>
+                    </div>
+                </div>
+
+                <!-- History Live Search -->
+                <div class="relative min-w-[220px]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
+                    <input type="text" id="searchHistoryInput" oninput="filterHistoryLive()" 
+                           placeholder="Cari log riwayat..."
+                           class="mk-input w-full h-9 pl-8 pr-3 text-xs">
+                </div>
+            </div>
+
+            <?php if (empty($allHistory)): ?>
+                <div class="p-8 text-center text-xs mk-muted font-mono">
+                    Belum ada riwayat aktivitas kontrak yang tercatat.
+                </div>
+            <?php else: ?>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs" id="historyTable">
+                        <thead class="border-b mk-divider text-slate-400 font-mono text-[11px] uppercase">
+                            <tr>
+                                <th class="py-3 px-3">Waktu</th>
+                                <th class="py-3 px-3">Jenis Perubahan</th>
+                                <th class="py-3 px-3">Kontrak</th>
+                                <th class="py-3 px-3">Rig</th>
+                                <th class="py-3 px-3">Nilai Lama &rarr; Baru</th>
+                                <th class="py-3 px-3">Keterangan</th>
+                                <th class="py-3 px-3">Operator</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y mk-divider">
+                            <?php foreach ($allHistory as $h): ?>
+                                <?php
+                                $tipeBadge = 'mk-badge-blue';
+                                if ($h['tipe_perubahan'] === 'BUAT_KONTRAK') $tipeBadge = 'mk-badge-emerald';
+                                elseif ($h['tipe_perubahan'] === 'ADDENDUM_PERPANJANGAN') $tipeBadge = 'mk-badge-blue';
+                                elseif ($h['tipe_perubahan'] === 'UPDATE_ODR') $tipeBadge = 'mk-badge-amber';
+                                elseif ($h['tipe_perubahan'] === 'PENGALIHAN_RIG') $tipeBadge = 'mk-badge-rose';
+                                ?>
+                                <tr class="hover:bg-slate-500/5 transition history-row"
+                                    data-search="<?= strtolower(esc($h['judul'] . ' ' . $h['nomor_kontrak'] . ' ' . $h['kode_rig'] . ' ' . $h['keterangan'] . ' ' . $h['tipe_perubahan'])) ?>">
+                                    <td class="py-3 px-3 font-mono text-slate-400 whitespace-nowrap">
+                                        <?= date('d/m/Y H:i', strtotime($h['created_at'])) ?>
+                                    </td>
+                                    <td class="py-3 px-3 whitespace-nowrap">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold <?= $tipeBadge ?>">
+                                            <?= esc($h['tipe_perubahan']) ?>
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 font-mono font-semibold mk-title whitespace-nowrap">
+                                        <?= esc($h['nomor_kontrak'] ?? '-') ?>
+                                    </td>
+                                    <td class="py-3 px-3 font-mono font-bold text-amber-500 whitespace-nowrap">
+                                        <?= esc($h['kode_rig'] ?? '-') ?>
+                                    </td>
+                                    <td class="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
+                                        <span class="line-through text-slate-400"><?= esc($h['nilai_lama'] ?? '-') ?></span>
+                                        <span class="text-slate-400 mx-1">&rarr;</span>
+                                        <span class="text-emerald-500 font-bold"><?= esc($h['nilai_baru'] ?? '-') ?></span>
+                                    </td>
+                                    <td class="py-3 px-3 mk-sec max-w-xs truncate" title="<?= esc($h['keterangan']) ?>">
+                                        <?= esc($h['keterangan'] ?? $h['judul']) ?>
+                                    </td>
+                                    <td class="py-3 px-3 mk-muted font-mono whitespace-nowrap">
+                                        <?= esc($h['operator_nama'] ?? $h['username'] ?? 'Sistem') ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
 </div>
 
-<!-- ═══════════════════════════════════════════════════════════════════════ -->
-<!-- MODALS (TAMBAH KONTRAK, PERPANJANG, UBAH ODR, PASANG RIG, RIWAYAT) -->
-<!-- ═══════════════════════════════════════════════════════════════════════ -->
-
+<!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL 1: TAMBAH KONTRAK BARU -->
-<div id="modalTambahKontrak" class="fixed inset-0 z-50 hidden overflow-y-auto">
-    <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModalTambahKontrak()"></div>
-    <div class="relative min-h-screen flex items-center justify-center p-4">
-        <div class="mk-modal-box relative w-full max-w-3xl rounded-2xl shadow-2xl p-6 sm:p-7 space-y-6">
-            <div class="flex items-center justify-between border-b mk-divider pb-4">
-                <div class="flex items-center gap-3">
-                    <span class="p-2.5 rounded-xl mk-badge-emerald">
-                        <i class="fa-solid fa-file-circle-plus text-base"></i>
-                    </span>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-bold mk-title">Tambah Kontrak Payung Rig Baru</h3>
-                        <p class="text-xs mk-muted">Daftarkan paket kontrak kerja sama dan alokasikan armada rig terkait</p>
-                    </div>
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="modalTambahKontrak" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
+    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+        <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl mk-badge-blue flex items-center justify-center text-sm font-bold">
+                    <i class="fa-solid fa-plus"></i>
                 </div>
-                <button type="button" onclick="closeModalTambahKontrak()" class="mk-muted hover:mk-title p-2 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+                <div>
+                    <h3 class="text-base font-bold mk-title">Registrasi Kontrak Payung Baru</h3>
+                    <p class="text-xs mk-muted">Input nomor kontrak, masa berlaku, dan alokasikan armada rig dengan validasi anti-bentrok.</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalTambahKontrak()" class="w-8 h-8 rounded-lg mk-btn-sec flex items-center justify-center text-xs mk-muted hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form action="<?= base_url('master-kontrak/simpan') ?>" method="POST" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+            <?= csrf_field() ?>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nomor Kontrak *</label>
+                    <input type="text" name="nomor_kontrak" required placeholder="Contoh: CTR-BMS-PHR-2027-001"
+                           class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Klien / Operator *</label>
+                    <input type="text" name="klien" required value="PT. Pertamina Hulu Rokan (PHR)"
+                           class="mk-input w-full h-11 px-3.5">
+                </div>
             </div>
 
-            <form action="<?= base_url('master-kontrak/simpan') ?>" method="POST" class="space-y-5">
-                <?= csrf_field() ?>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Nama Kontrak Payung *</label>
+                <input type="text" name="nama_kontrak" required placeholder="Contoh: Kontrak Penyediaan Armada Rig Drilling & Workover 2026-2028"
+                       class="mk-input w-full h-11 px-3.5">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Tanggal Mulai Kontrak *</label>
+                    <input type="date" name="tanggal_mulai" required value="<?= date('Y-m-d') ?>"
+                           class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Tanggal Selesai Kontrak *</label>
+                    <input type="date" name="tanggal_selesai" required value="<?= date('Y-12-31') ?>"
+                           class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Keterangan / Ruang Lingkup</label>
+                <textarea name="keterangan" rows="2" placeholder="Catatan addendum, spesifikasi pekerjaan, dsb..."
+                          class="mk-input w-full p-3"></textarea>
+            </div>
+
+            <!-- Checklist Pilihan Rig (Anti-Bentrok) -->
+            <div class="space-y-2 pt-2 border-t mk-divider">
+                <div class="flex items-center justify-between">
                     <div>
-                        <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                            Nomor Kontrak <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text" name="nomor_kontrak" required
-                               placeholder="Contoh: CTR-BMS-PHR-2026-002"
-                               class="mk-input w-full h-11 px-3.5 text-sm">
+                        <label class="text-xs font-bold mk-title block">Alokasi Armada Rig ke Kontrak Ini</label>
+                        <p class="text-[11px] mk-muted">Centang armada yang akan diikat ke kontrak ini. Tarif ODR otomatis terisi dari master rig.</p>
                     </div>
-                    <div>
-                        <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                            Klien / Operator Minyak <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text" name="klien" required value="PT. Pertamina Hulu Rokan (PHR)"
-                               placeholder="Contoh: PT. Pertamina Hulu Rokan (PHR)"
-                               class="mk-input w-full h-11 px-3.5 text-sm">
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleSelectAllRigs(true)" class="text-[11px] font-mono text-blue-500 hover:underline cursor-pointer">Centang Semua</button>
+                        <span class="mk-muted text-[10px]">|</span>
+                        <button type="button" onclick="toggleSelectAllRigs(false)" class="text-[11px] font-mono mk-muted hover:underline cursor-pointer">Hapus Pilihan</button>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                        Nama / Judul Pekerjaan Kontrak <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="text" name="nama_kontrak" required
-                           placeholder="Contoh: Kontrak Penyediaan Jasa Rig Pemboran & Kerja Ulang WK Rokan"
-                           class="mk-input w-full h-11 px-3.5 text-sm">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                            Tanggal Mulai Kontrak <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="date" name="tanggal_mulai" required value="<?= date('Y-01-01') ?>"
-                               class="mk-input w-full h-11 px-3.5 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                            Tanggal Selesai (Masa Berakhir) <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="date" name="tanggal_selesai" required value="<?= date('Y-12-31') ?>"
-                               class="mk-input w-full h-11 px-3.5 text-sm">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                        Catatan &amp; Ruang Lingkup Kontrak
-                    </label>
-                    <textarea name="keterangan" rows="2"
-                              placeholder="Deskripsi ruang lingkup, lokasi operasi, atau catatan khusus..."
-                              class="mk-input w-full p-3 text-xs"></textarea>
-                </div>
-
-                <!-- Pasangkan Armada Rig ke Kontrak -->
-                <div class="space-y-3 border-t mk-divider pt-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-mono font-semibold mk-title uppercase tracking-wider">
-                                Pasangkan Satu atau Beberapa Rig ke Kontrak Ini
-                            </p>
-                            <p class="text-[11px] mk-muted">Centang rig yang ingin dimasukkan ke dalam kontrak ini dan tentukan nilai ODR-nya</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="toggleSelectAllRigs(true)" class="text-[11px] font-mono text-emerald-500 hover:underline cursor-pointer">Pilih Semua</button>
-                            <span class="mk-muted">|</span>
-                            <button type="button" onclick="toggleSelectAllRigs(false)" class="text-[11px] font-mono mk-muted hover:underline cursor-pointer">Batal Semua</button>
-                        </div>
-                    </div>
-
-                    <div class="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                        <?php foreach ($rigs as $r): ?>
-                            <div class="mk-sub-box p-3 flex items-center justify-between gap-3 hover:border-amber-500/40 transition-colors">
-                                <label class="flex items-center gap-3 cursor-pointer flex-1">
-                                    <input type="checkbox" name="rig_ids[]" value="<?= $r['id'] ?>" class="rig-checkbox w-4 h-4 rounded text-emerald-500 accent-emerald-500">
-                                    <div>
-                                        <span class="text-xs font-bold font-mono mk-title"><?= esc($r['kode']) ?></span>
-                                        <span class="text-[11px] mk-muted ml-1.5">(<?= esc($r['nama_rig']) ?>)</span>
-                                    </div>
-                                </label>
-
-                                <div class="flex items-center gap-2 w-48">
-                                    <span class="text-[10px] font-mono mk-muted">ODR (Rp):</span>
-                                    <input type="text" name="odr_<?= $r['id'] ?>" value="<?= number_format((float)$r['odr'], 0, ',', '.') ?>"
-                                           class="odr-input mk-input w-full h-8 px-2.5 text-xs font-mono text-emerald-500 font-bold text-right">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto p-1">
+                    <?php foreach ($rigs as $r): ?>
+                        <?php 
+                        $isOther = isset($assignedRigMap[(int)$r['id']]);
+                        $otherCtr = $isOther ? $assignedRigMap[(int)$r['id']]['nomor_kontrak'] : '';
+                        ?>
+                        <label class="mk-sub-box p-3 flex items-start gap-3 cursor-pointer hover:border-blue-500/40 transition">
+                            <input type="checkbox" name="rig_ids[]" value="<?= (int)$r['id'] ?>" class="rig-checkbox-tambah mt-1 cursor-pointer">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-xs font-bold font-mono mk-title"><?= esc($r['kode']) ?></span>
+                                    <span class="text-[10px] font-mono text-emerald-500 font-semibold tabular-nums">Rp <?= number_format((float)$r['odr'], 0, ',', '.') ?></span>
                                 </div>
+                                <p class="text-[10px] mk-muted truncate"><?= esc($r['nama_rig']) ?></p>
+                                <?php if ($isOther): ?>
+                                    <span class="mt-1 inline-block text-[9px] font-mono text-amber-500 bg-amber-500/10 px-1 py-0.2 rounded">
+                                        Saat ini di <?= esc($otherCtr) ?> (akan dialihkan)
+                                    </span>
+                                <?php endif; ?>
                             </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t mk-divider">
-                    <button type="button" onclick="closeModalTambahKontrak()"
-                            class="mk-btn-sec h-11 px-5 text-xs font-bold cursor-pointer">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="h-11 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs shadow-lg shadow-emerald-950/30 flex items-center gap-2 transition-all cursor-pointer">
-                        <i class="fa-solid fa-check"></i>
-                        <span>Simpan &amp; Aktifkan Kontrak</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL 2: PERPANJANG KONTRAK (ADDENDUM / RENEWAL) -->
-<div id="modalPerpanjang" class="fixed inset-0 z-50 hidden overflow-y-auto">
-    <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModalPerpanjang()"></div>
-    <div class="relative min-h-screen flex items-center justify-center p-4">
-        <div class="mk-modal-box relative w-full max-w-2xl rounded-2xl shadow-2xl p-6 sm:p-7 space-y-6">
-            <div class="flex items-center justify-between border-b mk-divider pb-4">
-                <div class="flex items-center gap-3">
-                    <span class="p-2.5 rounded-xl mk-badge-blue">
-                        <i class="fa-solid fa-calendar-plus text-base"></i>
-                    </span>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-bold mk-title">Perpanjang Masa Kontrak (Addendum)</h3>
-                        <p class="text-xs mk-muted" id="renNomorNamaKontrak">-</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeModalPerpanjang()" class="mk-muted hover:mk-title p-2 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <form action="<?= base_url('master-kontrak/perpanjang') ?>" method="POST" class="space-y-4">
-                <?= csrf_field() ?>
-                <input type="hidden" name="kontrak_id" id="renKontrakId">
-
-                <div class="mk-sub-box p-3.5 flex items-center gap-3 text-xs font-mono">
-                    <i class="fa-solid fa-circle-info text-blue-500 text-sm"></i>
-                    <span class="mk-sec" id="renCurrentTglSelesai">Masa Berakhir Saat Ini: -</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                            Nomor Dokumen Addendum <span class="text-rose-500">*</span>
                         </label>
-                        <input type="text" name="nomor_addendum" id="renNomorAddendum" required
-                               placeholder="Contoh: ADD-01/CTR-BMS-PHR-2026-001"
-                               class="mk-input w-full h-11 px-3.5 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                            Tanggal Selesai Baru (Perpanjangan) <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="date" name="tanggal_selesai_baru" id="renTglSelesaiBaru" required
-                               class="mk-input w-full h-11 px-3.5 text-sm">
-                    </div>
+                    <?php endforeach; ?>
                 </div>
+            </div>
 
-                <div class="space-y-2.5 border-t mk-divider pt-4">
-                    <p class="text-xs font-mono font-semibold mk-title uppercase tracking-wider">
-                        Penyesuaian Tarif ODR Armada (Opsional pada Addendum)
-                    </p>
-                    <p class="text-[11px] mk-muted">
-                        Jika addendum menyepakati perubahan tarif ODR, ubah nilai di bawah. Perubahan ini akan langsung otomatis menyinkronkan seluruh modul.
-                    </p>
-                    <div id="renRigsContainer" class="space-y-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar"></div>
+            <div class="p-5 border-t mk-divider flex items-center justify-end gap-3 shrink-0 pt-4">
+                <button type="button" onclick="closeModalTambahKontrak()" class="mk-btn-sec h-11 px-5 text-xs font-semibold rounded-xl cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="h-11 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-sm cursor-pointer transition">
+                    Simpan Kontrak &amp; Pasang Rig
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL 2: ATUR / EDIT KONTRAK (EDIT DATA & KELOLA ALOKASI RIG) -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="modalEditKontrak" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
+    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+        <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl mk-badge-amber flex items-center justify-center text-sm font-bold">
+                    <i class="fa-solid fa-pen-to-square"></i>
                 </div>
-
                 <div>
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                        Alasan / Catatan Perpanjangan Addendum
-                    </label>
-                    <textarea name="keterangan_addendum" rows="2"
-                              placeholder="Alasan perpanjangan kontrak, persetujuan amandemen dari klien..."
-                              class="mk-input w-full p-3 text-xs"></textarea>
+                    <h3 class="text-base font-bold mk-title">Atur &amp; Edit Kontrak Payung</h3>
+                    <p class="text-xs mk-muted">Perbarui rincian kontrak, tambah atau lepaskan rig, dan perbarui nilai tarif ODR.</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalEditKontrak()" class="w-8 h-8 rounded-lg mk-btn-sec flex items-center justify-center text-xs mk-muted hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="formEditKontrak" action="" method="POST" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+            <?= csrf_field() ?>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nomor Kontrak *</label>
+                    <input type="text" id="editNomorKontrak" name="nomor_kontrak" required class="mk-input w-full h-11 px-3.5 font-mono">
                 </div>
 
-                <div class="flex items-center justify-end gap-3 pt-4 border-t mk-divider">
-                    <button type="button" onclick="closeModalPerpanjang()"
-                            class="mk-btn-sec h-11 px-5 text-xs font-bold cursor-pointer">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="h-11 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold text-xs shadow-lg shadow-blue-950/30 flex items-center gap-2 transition-all cursor-pointer">
-                        <i class="fa-solid fa-calendar-check"></i>
-                        <span>Simpan Perpanjangan Kontrak</span>
-                    </button>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Klien / Operator *</label>
+                    <input type="text" id="editKlien" name="klien" required class="mk-input w-full h-11 px-3.5">
                 </div>
-            </form>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Nama Kontrak Payung *</label>
+                <input type="text" id="editNamaKontrak" name="nama_kontrak" required class="mk-input w-full h-11 px-3.5">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Tanggal Mulai Kontrak *</label>
+                    <input type="date" id="editTanggalMulai" name="tanggal_mulai" required class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Tanggal Selesai Kontrak *</label>
+                    <input type="date" id="editTanggalSelesai" name="tanggal_selesai" required class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Keterangan / Ruang Lingkup</label>
+                <textarea id="editKeterangan" name="keterangan" rows="2" class="mk-input w-full p-3"></textarea>
+            </div>
+
+            <!-- Checklist Pilihan Rig (Edit) -->
+            <div class="space-y-2 pt-2 border-t mk-divider">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <label class="text-xs font-bold mk-title block">Alokasi Armada Rig</label>
+                        <p class="text-[11px] mk-muted">Centang untuk memasangkan ke kontrak ini, hilangkan centang untuk melepaskan rig.</p>
+                    </div>
+                </div>
+
+                <div id="editRigChecklistContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto p-1">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+            <div class="p-5 border-t mk-divider flex items-center justify-end gap-3 shrink-0 pt-4">
+                <button type="button" onclick="closeModalEditKontrak()" class="mk-btn-sec h-11 px-5 text-xs font-semibold rounded-xl cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="h-11 px-6 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm shadow-sm cursor-pointer transition">
+                    Simpan Perubahan Kontrak
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL 3: PERPANJANG KONTRAK (ADDENDUM RENEWAL) -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="modalPerpanjang" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
+    <div class="mk-modal-dialog w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+        <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl mk-badge-blue flex items-center justify-center text-sm font-bold">
+                    <i class="fa-solid fa-calendar-plus"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold mk-title">Perpanjangan Kontrak (Addendum)</h3>
+                    <p class="text-xs mk-muted" id="perpanjangSubTitle">Perpanjang masa aktif kontrak tanpa menghilangkan riwayat terdahulu.</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalPerpanjang()" class="w-8 h-8 rounded-lg mk-btn-sec flex items-center justify-center text-xs mk-muted hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form action="<?= base_url('master-kontrak/perpanjang') ?>" method="POST" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+            <?= csrf_field() ?>
+            <input type="hidden" id="perpanjangKontrakId" name="kontrak_id" value="">
+
+            <div class="mk-sub-box p-3.5 space-y-1 font-mono text-xs">
+                <p class="text-[10px] mk-muted uppercase">KONTRAK YANG DIPERPANJANG:</p>
+                <p class="text-sm font-bold mk-title" id="perpanjangNamaKontrak">-</p>
+                <p class="text-xs text-amber-500" id="perpanjangPeriodeLama">-</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nomor Addendum Resmi *</label>
+                    <input type="text" id="perpanjangNomorAddendum" name="nomor_addendum" required
+                           placeholder="Contoh: ADD-01/CTR-PHR-2026"
+                           class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Tanggal Selesai Baru *</label>
+                    <input type="date" id="perpanjangTanggalBaru" name="tanggal_selesai_baru" required
+                           class="mk-input w-full h-11 px-3.5 font-mono">
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Catatan / Alasan Perpanjangan</label>
+                <textarea name="keterangan_addendum" rows="2" placeholder="Alasan adendum masa kerja sumur, kebutuhan drilling klien, dsb..."
+                          class="mk-input w-full p-3"></textarea>
+            </div>
+
+            <div class="p-5 border-t mk-divider flex items-center justify-end gap-3 shrink-0 pt-4">
+                <button type="button" onclick="closeModalPerpanjang()" class="mk-btn-sec h-11 px-5 text-xs font-semibold rounded-xl cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="h-11 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-sm cursor-pointer transition">
+                    Simpan Perpanjangan Kontrak
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL 4: DETAIL KONTRAK LENGKAP -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="modalDetailKontrak" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
+    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+        <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl mk-badge-blue flex items-center justify-center text-sm font-bold">
+                    <i class="fa-solid fa-file-lines"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold mk-title" id="detailModalTitle">Detail Kontrak Payung</h3>
+                    <p class="text-xs mk-muted" id="detailModalSubTitle">Informasi lengkap masa berlaku, armada terhubung, dan riwayat addendum.</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalDetail()" class="w-8 h-8 rounded-lg mk-btn-sec flex items-center justify-center text-xs mk-muted hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5" id="detailModalBody">
+            <div class="text-center py-8 text-xs mk-muted font-mono">Memuat detail kontrak...</div>
+        </div>
+
+        <div class="p-4 border-t mk-divider flex justify-end shrink-0">
+            <button type="button" onclick="closeModalDetail()" class="mk-btn-sec h-10 px-5 text-xs font-semibold rounded-xl cursor-pointer">
+                Tutup
+            </button>
         </div>
     </div>
 </div>
 
-<!-- MODAL 3: UBAH ODR RIG & SINKRONISASI -->
-<div id="modalUbahOdr" class="fixed inset-0 z-50 hidden overflow-y-auto">
-    <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModalUbahOdr()"></div>
-    <div class="relative min-h-screen flex items-center justify-center p-4">
-        <div class="mk-modal-box relative w-full max-w-lg rounded-2xl shadow-2xl p-6 space-y-6">
-            <div class="flex items-center justify-between border-b mk-divider pb-4">
-                <div class="flex items-center gap-3">
-                    <span class="p-2.5 rounded-xl mk-badge-amber">
-                        <i class="fa-solid fa-coins text-base"></i>
-                    </span>
-                    <div>
-                        <h3 class="text-base font-bold mk-title">Ubah Tarif ODR Armada Rig</h3>
-                        <p class="text-xs mk-muted">Operator Daily Rate (ODR) dalam mata uang Rupiah</p>
-                    </div>
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL 5: UBAH ODR RIG CEPAT -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="modalUbahOdr" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
+    <div class="mk-modal-dialog w-full max-w-md overflow-hidden animate-scale-up">
+        <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl mk-badge-amber flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-dollar-sign"></i>
                 </div>
-                <button type="button" onclick="closeModalUbahOdr()" class="mk-muted hover:mk-title p-2 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+                <div>
+                    <h3 class="text-sm font-bold mk-title">Penyesuaian Tarif ODR</h3>
+                    <p class="text-[11px] mk-muted" id="ubahOdrRigTitle">Armada Rig</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalUbahOdr()" class="w-8 h-8 rounded-lg mk-btn-sec flex items-center justify-center text-xs mk-muted hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form action="<?= base_url('master-kontrak/update-odr') ?>" method="POST" class="p-5 space-y-4">
+            <?= csrf_field() ?>
+            <input type="hidden" id="ubahOdrKontrakId" name="kontrak_id" value="">
+            <input type="hidden" id="ubahOdrRigId" name="rig_id" value="">
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Nilai Tarif ODR Baru (Rp / Hari) *</label>
+                <input type="text" id="ubahOdrInput" name="odr" required
+                       class="mk-input w-full h-11 px-3.5 font-mono font-bold text-emerald-500 tabular-nums">
             </div>
 
-            <form action="<?= base_url('master-kontrak/update-odr') ?>" method="POST" class="space-y-4">
-                <?= csrf_field() ?>
-                <input type="hidden" name="kontrak_id" id="odrKontrakId">
-                <input type="hidden" name="rig_id" id="odrRigId">
+            <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Alasan Penyesuaian Tarif *</label>
+                <input type="text" name="alasan" required placeholder="Contoh: Addendum kenaikan tarif BBM / eskalasi kontrak"
+                       class="mk-input w-full h-11 px-3.5">
+            </div>
 
-                <div>
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                        Armada Rig
-                    </label>
-                    <input type="text" id="odrRigKode" disabled
-                           class="mk-input w-full h-11 px-3.5 text-sm font-bold font-mono opacity-80 cursor-not-allowed">
-                </div>
+            <div class="mk-sub-box p-3 text-[11px] mk-muted leading-relaxed font-mono">
+                <strong class="text-blue-500">Otomasi Rekalkulasi:</strong> Seluruh indikator pendapatan di Dashboard, Daily Report, Monthly Report, dan Rekap Tahunan akan langsung terhitung ulang secara presisi.
+            </div>
 
-                <div>
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                        Tarif ODR Baru (Rp / Hari) <span class="text-rose-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold mk-muted">Rp</span>
-                        <input type="text" name="odr" id="odrValueInput" required
-                               placeholder="Contoh: 108.000.000"
-                               class="odr-input mk-input w-full h-11 pl-11 pr-4 text-sm font-bold font-mono text-emerald-500">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider mb-1.5">
-                        Alasan / Keterangan Penyesuaian
-                    </label>
-                    <input type="text" name="alasan" placeholder="Contoh: Penyesuaian addendum kontrak tahun 2026/2027"
-                           class="mk-input w-full h-10 px-3.5 text-xs">
-                </div>
-
-                <div class="p-3.5 rounded-xl mk-badge-amber text-xs flex items-start gap-2.5">
-                    <i class="fa-solid fa-bolt text-amber-500 mt-0.5 flex-shrink-0"></i>
-                    <p class="leading-relaxed">
-                        <strong>Sinkronisasi Otomatis:</strong> Nilai ODR ini akan langsung diperbarui ke database rig, dan seluruh indikator target &amp; realisasi revenue di <strong>Dashboard</strong>, <strong>Daily Report</strong>, <strong>Monthly Report</strong>, serta <strong>Rekap Tahunan</strong> akan otomatis dihitung ulang seketika!
-                    </p>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t mk-divider">
-                    <button type="button" onclick="closeModalUbahOdr()"
-                            class="mk-btn-sec h-10 px-4 text-xs font-bold cursor-pointer">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="h-10 px-5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold text-xs shadow-lg shadow-amber-950/30 flex items-center gap-2 transition-all cursor-pointer">
-                        <i class="fa-solid fa-arrows-rotate"></i>
-                        <span>Simpan &amp; Sinkronkan Semua Modul</span>
-                    </button>
-                </div>
-            </form>
-        </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeModalUbahOdr()" class="mk-btn-sec h-10 px-4 text-xs font-semibold rounded-xl cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="h-10 px-5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-sm cursor-pointer transition">
+                    Simpan &amp; Sinkronkan
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
-<!-- MODAL 4: PASANG RIG TAMBAHAN -->
-<div id="modalPasangRig" class="fixed inset-0 z-50 hidden overflow-y-auto">
-    <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModalPasangRig()"></div>
-    <div class="relative min-h-screen flex items-center justify-center p-4">
-        <div class="mk-modal-box relative w-full max-w-lg rounded-2xl shadow-2xl p-6 space-y-5">
-            <div class="flex items-center justify-between border-b mk-divider pb-4">
-                <div class="flex items-center gap-3">
-                    <span class="p-2.5 rounded-xl mk-badge-amber">
-                        <i class="fa-solid fa-link text-base"></i>
-                    </span>
-                    <div>
-                        <h3 class="text-base font-bold mk-title">Pasang Rig ke Kontrak</h3>
-                        <p class="text-xs mk-muted" id="pasangKontrakTitle">-</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeModalPasangRig()" class="mk-muted hover:mk-title p-2 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <form action="<?= base_url('master-kontrak/pasang-rig') ?>" method="POST" class="space-y-4">
-                <?= csrf_field() ?>
-                <input type="hidden" name="kontrak_id" id="pasangKontrakId">
-
-                <div class="space-y-2">
-                    <label class="block text-xs font-mono font-semibold mk-sec uppercase tracking-wider">
-                        Pilih Armada Rig yang Ingin Dipasangkan:
-                    </label>
-                    <div class="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                        <?php foreach ($rigs as $r): ?>
-                            <div class="mk-sub-box p-3 flex items-center justify-between gap-3 hover:border-amber-500/40 transition-colors">
-                                <label class="flex items-center gap-3 cursor-pointer flex-1">
-                                    <input type="checkbox" name="rig_ids[]" value="<?= $r['id'] ?>" class="w-4 h-4 rounded text-amber-500 accent-amber-500">
-                                    <div>
-                                        <span class="text-xs font-bold font-mono mk-title"><?= esc($r['kode']) ?></span>
-                                        <span class="text-[11px] mk-muted ml-1.5">(<?= esc($r['nama_rig']) ?>)</span>
-                                    </div>
-                                </label>
-
-                                <div class="flex items-center gap-2 w-40">
-                                    <span class="text-[10px] font-mono mk-muted">ODR:</span>
-                                    <input type="text" name="odr_<?= $r['id'] ?>" value="<?= number_format((float)$r['odr'], 0, ',', '.') ?>"
-                                           class="odr-input mk-input w-full h-8 px-2 text-xs font-mono text-emerald-500 font-bold text-right">
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t mk-divider">
-                    <button type="button" onclick="closeModalPasangRig()"
-                            class="mk-btn-sec h-10 px-4 text-xs font-bold cursor-pointer">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="h-10 px-5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-lg shadow-amber-950/30 flex items-center gap-2 transition-all cursor-pointer">
-                        <i class="fa-solid fa-link"></i>
-                        <span>Pasangkan Rig Terpilih</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL 5: RIWAYAT KONTRAK & ADDENDUM AUDIT -->
-<div id="modalHistory" class="fixed inset-0 z-50 hidden overflow-y-auto">
-    <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModalHistory()"></div>
-    <div class="relative min-h-screen flex items-center justify-center p-4">
-        <div class="mk-modal-box relative w-full max-w-2xl rounded-2xl shadow-2xl p-6 sm:p-7 space-y-5">
-            <div class="flex items-center justify-between border-b mk-divider pb-4">
-                <div class="flex items-center gap-3">
-                    <span class="p-2.5 rounded-xl mk-badge-blue">
-                        <i class="fa-solid fa-clock-rotate-left text-base"></i>
-                    </span>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-bold mk-title">Riwayat Perubahan &amp; Addendum Kontrak</h3>
-                        <p class="text-xs mk-muted" id="histKontrakTitle">-</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeModalHistory()" class="mk-muted hover:mk-title p-2 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <div id="histContentContainer" class="space-y-3 max-h-96 overflow-y-auto pr-1 custom-scrollbar">
-                <!-- Loaded dynamically via JS -->
-            </div>
-
-            <div class="flex items-center justify-end pt-3 border-t mk-divider">
-                <button type="button" onclick="closeModalHistory()"
-                        class="mk-btn-sec h-10 px-5 text-xs font-bold cursor-pointer">
-                    Tutup
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT LOGIC ENGINE -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
 <script>
-// ═══════════════════════════════════════════════════════════════════
-// SCRIPT CONTROLLER UNTUK MASTER KONTRAK & BOBOT SIMULATOR
-// ═══════════════════════════════════════════════════════════════════
+// State Management
+let currentStatusFilter = 'all';
 
+// 1. Tab Switching Functionality
 function switchMainTab(tab) {
-    const secKontrak = document.getElementById('sectionTabKontrak');
-    const secBobot   = document.getElementById('sectionTabBobot');
-    const btnKontrak = document.getElementById('mainTabBtnKontrak');
-    const btnBobot   = document.getElementById('mainTabBtnBobot');
+    const tabs = ['kontrak', 'bobot', 'history'];
+    tabs.forEach(t => {
+        const sec = document.getElementById('sectionTab' + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn = document.getElementById('mainTabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+        if (btn) btn.classList.toggle('is-active', t === tab);
+    });
+
+    const url = new URL(window.location);
+    url.searchParams.set('tab', tab);
+    window.history.replaceState({}, '', url);
 
     if (tab === 'bobot') {
-        secKontrak.classList.add('hidden');
-        secBobot.classList.remove('hidden');
-        btnBobot.classList.add('is-active');
-        btnKontrak.classList.remove('is-active');
         updateSimulatorLive();
-    } else {
-        secBobot.classList.add('hidden');
-        secKontrak.classList.remove('hidden');
-        btnKontrak.classList.add('is-active');
-        btnBobot.classList.remove('is-active');
     }
 }
 
-// Live Simulator Handler
-function onSimRigChange() {
-    updateSimulatorLive();
+// 2. Filter & Search Logic for Tab 1
+function setStatusFilter(status) {
+    currentStatusFilter = status;
+    const btnMap = {
+        'all': 'btnFilterAll',
+        'Aktif': 'btnFilterAktif',
+        'Akan Habis': 'btnFilterAkanHabis',
+        'Expired': 'btnFilterExpired'
+    };
+    Object.keys(btnMap).forEach(key => {
+        const btn = document.getElementById(btnMap[key]);
+        if (btn) btn.classList.toggle('is-active', key === status);
+    });
+    applyFilters();
 }
 
-function updateSimulatorLive() {
-    const sel = document.getElementById('simSelectRig');
-    if (!sel) return;
+function applyFilters() {
+    const searchVal = (document.getElementById('searchInputKontrak')?.value || '').toLowerCase().trim();
+    const rigVal    = (document.getElementById('filterRigSelect')?.value || 'all').toUpperCase().trim();
+    const cards     = document.querySelectorAll('.kontrak-card');
 
-    const opt = sel.options[sel.selectedIndex];
-    const dailyOdr = parseFloat(opt.dataset.odr) || 86200000;
-    const hourlyOps = dailyOdr / 24.0;
-    const hourlyMiru = hourlyOps * 0.75;
-
-    // Tampilkan rate header
-    document.getElementById('simOdrDisplay').textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(dailyOdr));
-    document.getElementById('simRateOpsDisplay').textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(hourlyOps)) + ' / j';
-    document.getElementById('simRateMiruDisplay').textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(hourlyMiru)) + ' / j';
-
-    // Ambil input bobot dinamis
-    const rainPct  = parseFloat(document.querySelector('input[name="bobot[dt_hujan]"]')?.value) || 75.0;
-    const roadPct  = parseFloat(document.querySelector('input[name="bobot[dt_akses_jalan]"]')?.value) || 75.0;
-    const otherPct = parseFloat(document.querySelector('input[name="bobot[dt_lainnya]"]')?.value) || 65.0;
-
-    const rateRain = hourlyOps * (rainPct / 100.0);
-    const rateRoad = hourlyOps * (roadPct / 100.0);
-    const rateOtherSbwc = hourlyOps * (otherPct / 100.0);
-
-    // Ambil jam input
-    const jOps   = parseFloat(document.getElementById('simJamOps')?.value) || 0;
-    const jMiru  = parseFloat(document.getElementById('simJamMiru')?.value) || 0;
-    const jRain  = parseFloat(document.getElementById('simJamRain')?.value) || 0;
-    const jRoad  = parseFloat(document.getElementById('simJamRoad')?.value) || 0;
-    const jOther = parseFloat(document.getElementById('simJamOtherSbwc')?.value) || 0;
-
-    const revOps   = jOps * hourlyOps;
-    const revMiru  = jMiru * hourlyMiru;
-    const revRain  = jRain * rateRain;
-    const revRoad  = jRoad * rateRoad;
-    const revSbwc75 = revRain + revRoad;
-    const revSbwc65 = jOther * rateOtherSbwc;
-
-    const totalJam = jOps + jMiru + jRain + jRoad + jOther;
-    const totalRev = revOps + revMiru + revSbwc75 + revSbwc65;
-
-    const elOpsTxt = document.getElementById('simOpsJamTxt');
-    const elRevOpsTxt = document.getElementById('simRevOpsTxt');
-    if (elOpsTxt) elOpsTxt.textContent = jOps.toFixed(2);
-    if (elRevOpsTxt) elRevOpsTxt.textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(revOps));
-
-    const elMiruTxt = document.getElementById('simMiruJamTxt');
-    const elRevMiruTxt = document.getElementById('simRevMiruTxt');
-    if (elMiruTxt) elMiruTxt.textContent = jMiru.toFixed(2);
-    if (elRevMiruTxt) elRevMiruTxt.textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(revMiru));
-
-    const elSbwc75Txt = document.getElementById('simSbwc75JamTxt');
-    const elRevSbwc75Txt = document.getElementById('simRevSbwc75Txt');
-    if (elSbwc75Txt) elSbwc75Txt.textContent = (jRain + jRoad).toFixed(2);
-    if (elRevSbwc75Txt) elRevSbwc75Txt.textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(revSbwc75));
-
-    const elSbwc65Txt = document.getElementById('simSbwc65JamTxt');
-    const elRevSbwc65Txt = document.getElementById('simRevSbwc65Txt');
-    if (elSbwc65Txt) elSbwc65Txt.textContent = jOther.toFixed(2);
-    if (elRevSbwc65Txt) elRevSbwc65Txt.textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(revSbwc65));
-
-    const elTotalRevTxt = document.getElementById('simTotalRevTxt');
-    const elTotalJamTxt = document.getElementById('simTotalJamTxt');
-    if (elTotalRevTxt) elTotalRevTxt.textContent = 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(totalRev));
-    if (elTotalJamTxt) elTotalJamTxt.textContent = totalJam.toFixed(2) + ' Jam';
-}
-
-// Filter status kontrak
-function filterKontrak(status) {
-    document.querySelectorAll('.filter-pill').forEach(btn => btn.classList.remove('active'));
-    
-    if (status === 'all') {
-        document.getElementById('btnFilterAll')?.classList.add('active');
-    } else if (status === 'Aktif') {
-        document.getElementById('btnFilterAktif')?.classList.add('active');
-    } else if (status === 'Akan Habis') {
-        document.getElementById('btnFilterAkanHabis')?.classList.add('active');
-    } else if (status === 'Expired') {
-        document.getElementById('btnFilterExpired')?.classList.add('active');
-    }
-
-    const cards = document.querySelectorAll('.kontrak-card');
     cards.forEach(card => {
-        if (status === 'all' || card.dataset.status === status) {
-            card.classList.remove('hidden');
-        } else {
-            card.classList.add('hidden');
-        }
+        const status   = card.getAttribute('data-status') || '';
+        const search   = card.getAttribute('data-search') || '';
+        const rigsData = card.getAttribute('data-rigs') || '';
+
+        const matchStatus = (currentStatusFilter === 'all') || (status === currentStatusFilter);
+        const matchSearch = (!searchVal) || (search.indexOf(searchVal) !== -1);
+        const matchRig    = (rigVal === 'ALL') || (rigsData.indexOf(rigVal) !== -1);
+
+        card.style.display = (matchStatus && matchSearch && matchRig) ? '' : 'none';
     });
 }
 
-// Search live
-function searchKontrakLive() {
-    const query = document.getElementById('searchInputKontrak').value.toLowerCase().trim();
-    const cards = document.querySelectorAll('.kontrak-card');
-    
-    cards.forEach(card => {
-        const searchData = card.dataset.search || '';
-        if (query === '' || searchData.includes(query)) {
-            card.classList.remove('hidden');
-        } else {
-            card.classList.add('hidden');
-        }
+// 3. Tab 3 History Search Filter
+function filterHistoryLive() {
+    const q = (document.getElementById('searchHistoryInput')?.value || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('.history-row');
+    rows.forEach(row => {
+        const text = row.getAttribute('data-search') || '';
+        row.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
     });
 }
 
-// Select all rigs checkbox helper
+// 4. Checkbox helper for Tambah Kontrak
 function toggleSelectAllRigs(check) {
-    document.querySelectorAll('.rig-checkbox').forEach(cb => cb.checked = check);
+    document.querySelectorAll('.rig-checkbox-tambah').forEach(cb => {
+        cb.checked = check;
+    });
 }
 
-// Auto format Rupiah pada input ODR
-document.addEventListener('input', function(e) {
-    if (e.target && e.target.classList.contains('odr-input')) {
-        let val = e.target.value.replace(/\D/g, '');
-        if (val) {
-            e.target.value = new Intl.NumberFormat('id-ID').format(parseInt(val, 10));
-        }
-    }
-});
-
-// Modal Tambah
+// 5. Modal Tambah Kontrak
 function openModalTambahKontrak() {
     document.getElementById('modalTambahKontrak').classList.remove('hidden');
 }
@@ -1568,45 +1387,91 @@ function closeModalTambahKontrak() {
     document.getElementById('modalTambahKontrak').classList.add('hidden');
 }
 
-// Modal Perpanjang
-function openModalPerpanjang(kontrak) {
-    document.getElementById('renKontrakId').value = kontrak.id;
-    document.getElementById('renNomorNamaKontrak').textContent = `${kontrak.nomor_kontrak} - ${kontrak.nama_kontrak}`;
-    document.getElementById('renCurrentTglSelesai').textContent = `Masa Berakhir Saat Ini: ${kontrak.tanggal_selesai} (Sisa ${kontrak.sisa_hari} hari)`;
-    
-    const curEnd = new Date(kontrak.tanggal_selesai);
-    curEnd.setFullYear(curEnd.getFullYear() + 1);
-    const yyyy = curEnd.getFullYear();
-    const mm = String(curEnd.getMonth() + 1).padStart(2, '0');
-    const dd = String(curEnd.getDate()).padStart(2, '0');
-    document.getElementById('renTglSelesaiBaru').value = `${yyyy}-${mm}-${dd}`;
-    document.getElementById('renTglSelesaiBaru').min = kontrak.tanggal_selesai;
-    
-    document.getElementById('renNomorAddendum').value = `ADD-01/${kontrak.nomor_kontrak}`;
+// 6. Modal Edit Kontrak
+async function openModalEditKontrak(kontrakId) {
+    const modal = document.getElementById('modalEditKontrak');
+    const form  = document.getElementById('formEditKontrak');
+    form.action = `<?= base_url('master-kontrak/update') ?>/${kontrakId}`;
 
-    const rigsContainer = document.getElementById('renRigsContainer');
-    rigsContainer.innerHTML = '';
-    if (kontrak.rigs && kontrak.rigs.length > 0) {
-        kontrak.rigs.forEach(r => {
-            const formattedOdr = new Intl.NumberFormat('id-ID').format(r.odr);
-            const row = document.createElement('div');
-            row.className = 'mk-sub-box p-2.5 flex items-center justify-between gap-3';
-            row.innerHTML = `
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold font-mono mk-title">${r.kode_rig}</span>
-                    <span class="text-[11px] mk-muted">(${r.nama_rig})</span>
-                </div>
-                <div class="flex items-center gap-2 w-48">
-                    <span class="text-[10px] font-mono mk-muted">Tarif ODR:</span>
-                    <input type="text" name="rig_odr[${r.rig_id}]" value="${formattedOdr}"
-                           class="odr-input mk-input w-full h-8 px-2 text-xs font-mono font-bold text-emerald-500 text-right">
-                </div>
-            `;
-            rigsContainer.appendChild(row);
+    modal.classList.remove('hidden');
+    const container = document.getElementById('editRigChecklistContainer');
+    container.innerHTML = '<div class="col-span-3 text-center py-4 text-xs mk-muted font-mono">Memuat data armada rig...</div>';
+
+    try {
+        const res = await fetch(`<?= base_url('master-kontrak/detail') ?>/${kontrakId}`);
+        const json = await res.json();
+        if (json.status !== 'success') {
+            alert('Gagal mengambil detail kontrak: ' + (json.message || ''));
+            return;
+        }
+
+        const data = json.data;
+        document.getElementById('editNomorKontrak').value   = data.nomor_kontrak || '';
+        document.getElementById('editNamaKontrak').value    = data.nama_kontrak || '';
+        document.getElementById('editKlien').value          = data.klien || '';
+        document.getElementById('editTanggalMulai').value   = data.tanggal_mulai || '';
+        document.getElementById('editTanggalSelesai').value = data.tanggal_selesai || '';
+        document.getElementById('editKeterangan').value     = data.keterangan || '';
+
+        // Pasang checklist rig
+        const currentRigIds = (data.rigs || []).map(r => parseInt(r.rig_id));
+        const currentOdrMap = {};
+        (data.rigs || []).forEach(r => {
+            currentOdrMap[parseInt(r.rig_id)] = r.odr;
         });
-    } else {
-        rigsContainer.innerHTML = '<div class="text-xs mk-muted p-2">Tidak ada rig aktif terpasang pada kontrak ini.</div>';
+
+        const allRigs = json.all_rigs || [];
+        const assignedOther = json.assigned_other || {};
+
+        container.innerHTML = allRigs.map(r => {
+            const rid = parseInt(r.id);
+            const isChecked = currentRigIds.includes(rid);
+            const odrVal = currentOdrMap[rid] || r.odr || 0;
+            const otherCtr = assignedOther[rid];
+
+            let badgeHtml = '';
+            if (!isChecked && otherCtr) {
+                badgeHtml = `<span class="mt-1 inline-block text-[9px] font-mono text-amber-500 bg-amber-500/10 px-1 py-0.2 rounded">Saat ini di ${otherCtr} (akan dialihkan)</span>`;
+            } else if (isChecked) {
+                badgeHtml = `<span class="mt-1 inline-block text-[9px] font-mono text-emerald-500 bg-emerald-500/10 px-1 py-0.2 rounded">Terpasang pada kontrak ini</span>`;
+            }
+
+            return `
+                <label class="mk-sub-box p-3 flex items-start gap-3 cursor-pointer hover:border-blue-500/40 transition">
+                    <input type="checkbox" name="rig_ids[]" value="${rid}" ${isChecked ? 'checked' : ''} class="mt-1 cursor-pointer">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold font-mono mk-title">${r.kode}</span>
+                            <span class="text-[10px] font-mono text-emerald-500 font-semibold tabular-nums">Rp ${new Intl.NumberFormat('id-ID').format(odrVal)}</span>
+                        </div>
+                        <p class="text-[10px] mk-muted truncate">${r.nama_rig}</p>
+                        ${badgeHtml}
+                    </div>
+                </label>
+            `;
+        }).join('');
+
+    } catch (err) {
+        container.innerHTML = '<div class="col-span-3 text-center py-4 text-xs text-rose-500 font-mono">Gagal memuat data kontrak.</div>';
     }
+}
+function closeModalEditKontrak() {
+    document.getElementById('modalEditKontrak').classList.add('hidden');
+}
+
+// 7. Modal Perpanjang (Addendum)
+function openModalPerpanjang(kontrak) {
+    document.getElementById('perpanjangKontrakId').value    = kontrak.id;
+    document.getElementById('perpanjangNamaKontrak').textContent = `${kontrak.nomor_kontrak} — ${kontrak.nama_kontrak}`;
+    document.getElementById('perpanjangPeriodeLama').textContent = `Masa Berlaku Saat Ini: ${kontrak.tanggal_mulai} s/d ${kontrak.tanggal_selesai} (Sisa ${kontrak.sisa_hari} Hari)`;
+
+    const oldEnd = new Date(kontrak.tanggal_selesai);
+    oldEnd.setFullYear(oldEnd.getFullYear() + 1);
+    const y = oldEnd.getFullYear();
+    const m = String(oldEnd.getMonth() + 1).padStart(2, '0');
+    const d = String(oldEnd.getDate()).padStart(2, '0');
+    document.getElementById('perpanjangTanggalBaru').value = `${y}-${m}-${d}`;
+    document.getElementById('perpanjangNomorAddendum').value = `ADD-01/${kontrak.nomor_kontrak}`;
 
     document.getElementById('modalPerpanjang').classList.remove('hidden');
 }
@@ -1614,92 +1479,150 @@ function closeModalPerpanjang() {
     document.getElementById('modalPerpanjang').classList.add('hidden');
 }
 
-// Modal Ubah ODR
+// 8. Modal Detail Kontrak
+async function openModalDetail(kontrakId) {
+    const modal = document.getElementById('modalDetailKontrak');
+    const body  = document.getElementById('detailModalBody');
+    modal.classList.remove('hidden');
+    body.innerHTML = '<div class="text-center py-8 text-xs mk-muted font-mono">Mengambil data detail kontrak...</div>';
+
+    try {
+        const res = await fetch(`<?= base_url('master-kontrak/detail') ?>/${kontrakId}`);
+        const json = await res.json();
+        if (json.status !== 'success') {
+            body.innerHTML = '<div class="text-center py-4 text-xs text-rose-500 font-mono">Gagal memuat detail kontrak.</div>';
+            return;
+        }
+
+        const k = json.data;
+        document.getElementById('detailModalTitle').textContent = k.nomor_kontrak;
+        document.getElementById('detailModalSubTitle').textContent = `${k.nama_kontrak} (${k.klien})`;
+
+        const rigsHtml = (k.rigs || []).map(r => `
+            <div class="mk-sub-box p-3 flex items-center justify-between text-xs font-mono">
+                <div>
+                    <strong class="mk-title">${r.kode_rig}</strong> - ${r.nama_rig}
+                </div>
+                <div class="text-right">
+                    <span class="text-emerald-500 font-bold tabular-nums">Rp ${new Intl.NumberFormat('id-ID').format(r.odr)}</span> /hr
+                </div>
+            </div>
+        `).join('') || '<div class="text-xs mk-muted p-2">Tidak ada rig terhubung.</div>';
+
+        const historyHtml = (k.history || []).map(h => `
+            <tr class="border-b mk-divider text-[11px] font-mono">
+                <td class="py-2 px-2 text-slate-400 whitespace-nowrap">${h.created_at}</td>
+                <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded text-[9px] mk-badge-blue">${h.tipe_perubahan}</span></td>
+                <td class="py-2 px-2 text-emerald-500 font-semibold">${h.nilai_baru || '-'}</td>
+                <td class="py-2 px-2 mk-sec max-w-xs truncate">${h.keterangan || h.judul}</td>
+            </tr>
+        `).join('') || '<tr><td colspan="4" class="p-4 text-center text-xs mk-muted font-mono">Belum ada riwayat tercatat untuk kontrak ini.</td></tr>';
+
+        body.innerHTML = `
+            <div class="mk-sub-box p-4 space-y-2 font-mono text-xs">
+                <div class="flex justify-between border-b mk-divider pb-2">
+                    <span class="mk-muted">Nomor Kontrak:</span>
+                    <strong class="mk-title">${k.nomor_kontrak}</strong>
+                </div>
+                <div class="flex justify-between border-b mk-divider pb-2">
+                    <span class="mk-muted">Klien:</span>
+                    <span class="mk-sec">${k.klien}</span>
+                </div>
+                <div class="flex justify-between border-b mk-divider pb-2">
+                    <span class="mk-muted">Periode Kontrak:</span>
+                    <span class="mk-sec">${k.tanggal_mulai} s/d ${k.tanggal_selesai} (${k.durasi_total} Hari)</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="mk-muted">Status:</span>
+                    <span class="font-bold text-blue-500">${k.status_dinamis} (Sisa ${k.sisa_hari} Hari)</span>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <h4 class="text-xs font-bold font-mono uppercase mk-muted">Armada Terpasang (${(k.rigs || []).length} Rig):</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                    ${rigsHtml}
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t mk-divider">
+                <h4 class="text-xs font-bold font-mono uppercase mk-muted">Riwayat Addendum &amp; Perubahan Kontrak Ini:</h4>
+                <div class="overflow-x-auto max-h-48 overflow-y-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="text-[10px] text-slate-400 font-mono uppercase border-b mk-divider">
+                                <th class="py-1 px-2">Tanggal</th>
+                                <th class="py-1 px-2">Aksi</th>
+                                <th class="py-1 px-2">Nilai Baru</th>
+                                <th class="py-1 px-2">Catatan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${historyHtml}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } catch (e) {
+        body.innerHTML = '<div class="text-center py-4 text-xs text-rose-500 font-mono">Gagal memproses data kontrak.</div>';
+    }
+}
+function closeModalDetail() {
+    document.getElementById('modalDetailKontrak').classList.add('hidden');
+}
+
+// 9. Modal Ubah ODR Cepat
 function openModalUbahOdr(kontrakId, rigId, kodeRig, currentOdr) {
-    document.getElementById('odrKontrakId').value = kontrakId;
-    document.getElementById('odrRigId').value = rigId;
-    document.getElementById('odrRigKode').value = kodeRig;
-    document.getElementById('odrValueInput').value = new Intl.NumberFormat('id-ID').format(currentOdr);
+    document.getElementById('ubahOdrKontrakId').value = kontrakId;
+    document.getElementById('ubahOdrRigId').value     = rigId;
+    document.getElementById('ubahOdrRigTitle').textContent = `Armada: ${kodeRig}`;
+    document.getElementById('ubahOdrInput').value     = new Intl.NumberFormat('id-ID').format(currentOdr);
     document.getElementById('modalUbahOdr').classList.remove('hidden');
 }
 function closeModalUbahOdr() {
     document.getElementById('modalUbahOdr').classList.add('hidden');
 }
 
-// Modal Pasang Rig
-function openModalPasangRig(kontrakId, nomorKontrak) {
-    document.getElementById('pasangKontrakId').value = kontrakId;
-    document.getElementById('pasangKontrakTitle').textContent = `Kontrak: ${nomorKontrak}`;
-    document.getElementById('modalPasangRig').classList.remove('hidden');
-}
-function closeModalPasangRig() {
-    document.getElementById('modalPasangRig').classList.add('hidden');
+// 10. Live Simulator Calculator
+function onSimRigChange() {
+    updateSimulatorLive();
 }
 
-// Modal History
-function openModalHistory(kontrakId, nomorKontrak) {
-    document.getElementById('histKontrakTitle').textContent = `Kontrak: ${nomorKontrak}`;
-    const container = document.getElementById('histContentContainer');
-    container.innerHTML = '<div class="p-6 text-center text-xs mk-muted"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Memuat riwayat kontrak...</div>';
-    document.getElementById('modalHistory').classList.remove('hidden');
+function updateSimulatorLive() {
+    const sel = document.getElementById('simRigSelect');
+    if (!sel) return;
+    const odr = parseFloat(sel.value) || 108000000;
+    const jOps = parseFloat(document.getElementById('simJamOps')?.value) || 0;
+    const jMiru = parseFloat(document.getElementById('simJamMiru')?.value) || 0;
+    const jSbwc = parseFloat(document.getElementById('simJamSbwc')?.value) || 0;
 
-    fetch(`<?= base_url('master-kontrak/detail') ?>/${kontrakId}`)
-        .then(res => res.json())
-        .then(res => {
-            if (res.status === 'success' && res.data.history) {
-                const logs = res.data.history;
-                if (logs.length === 0) {
-                    container.innerHTML = '<div class="p-6 text-center text-xs mk-muted">Belum ada riwayat tercatat untuk kontrak ini.</div>';
-                    return;
-                }
+    const hourlyOps  = odr / 24.0;
+    const hourlyMiru = hourlyOps * 0.75;
+    const hourlySbwc = hourlyOps * 0.75;
 
-                let html = '';
-                logs.forEach(l => {
-                    const tagStyle = l.tipe_perubahan === 'UPDATE_ODR' ? 'mk-badge-amber' : 
-                                    (l.tipe_perubahan === 'ADDENDUM_PERPANJANGAN' ? 'mk-badge-blue' : 'mk-badge-emerald');
-                    html += `
-                        <div class="mk-sub-box p-3.5 space-y-1.5 text-xs">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${tagStyle}">
-                                    ${l.tipe_perubahan}
-                                </span>
-                                <span class="text-[11px] font-mono mk-muted">${l.created_at}</span>
-                            </div>
-                            <p class="font-bold mk-title">${l.judul}</p>
-                            <p class="mk-sec leading-relaxed">${l.keterangan || '-'}</p>
-                            <div class="flex items-center justify-between text-[11px] font-mono mk-muted pt-1 border-t mk-divider">
-                                <span>Oleh: <strong class="mk-sec">${l.nama || l.username || 'Sistem'}</strong></span>
-                                ${l.kode_rig ? `<span>Rig: <strong class="text-amber-500">${l.kode_rig}</strong></span>` : ''}
-                            </div>
-                        </div>
-                    `;
-                });
-                container.innerHTML = html;
-            } else {
-                container.innerHTML = '<div class="p-6 text-center text-xs text-rose-500">Gagal mengambil data riwayat.</div>';
-            }
-        })
-        .catch(err => {
-            container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500">Terjadi kesalahan: ${err.message}</div>`;
-        });
-}
-function closeModalHistory() {
-    document.getElementById('modalHistory').classList.add('hidden');
+    const revOps  = jOps * hourlyOps;
+    const revMiru = jMiru * hourlyMiru;
+    const revSbwc = jSbwc * hourlySbwc;
+
+    const totalJam = jOps + jMiru + jSbwc;
+    const totalRev = revOps + revMiru + revSbwc;
+
+    const fmt = n => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
+
+    document.getElementById('simTotalJamLabel').textContent = totalJam.toFixed(2) + ' Jam';
+    document.getElementById('simOpsMiruRevenueLabel').textContent = fmt(revOps + revMiru);
+    document.getElementById('simTotalRevenueLabel').textContent = fmt(totalRev);
 }
 
-// ESC Key listener
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        closeModalTambahKontrak();
-        closeModalPerpanjang();
-        closeModalUbahOdr();
-        closeModalPasangRig();
-        closeModalHistory();
-    }
+// Format input angka ribuan pada ubah ODR
+document.getElementById('ubahOdrInput')?.addEventListener('input', function(e) {
+    let v = this.value.replace(/\D/g, '');
+    this.value = v ? new Intl.NumberFormat('id-ID').format(parseInt(v, 10)) : '';
 });
 
-// Init on load
-document.addEventListener('DOMContentLoaded', function() {
+// Inisialisasi saat halaman selesai dimuat
+document.addEventListener('DOMContentLoaded', () => {
     updateSimulatorLive();
 });
 </script>

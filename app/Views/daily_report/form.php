@@ -383,48 +383,28 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                         </div>
                     </div>
 
-                    <!-- ─── BARIS 2: TANGGAL MULAI (3 COL) + TANGGAL SELESAI (3 COL) + PILIH CEPAT DURASI (6 COL) ─── -->
-                    <div class="wf-sub-box p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-                        <div class="sm:col-span-3">
-                            <label for="inputTglMulai" class="block text-xs font-bold wf-title mb-1">
-                                Tanggal Mulai <span class="text-rose-500">*</span>
-                            </label>
+                    <!-- ─── BARIS 2: TANGGAL MULAI OPERASI WELL JOB ─── -->
+                    <div class="wf-sub-box p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
+                                <i class="fa-regular fa-calendar-days text-sm"></i>
+                            </div>
+                            <div>
+                                <label for="inputTglMulai" class="block text-xs font-bold wf-title">
+                                    Tanggal Mulai Operasi <span class="text-rose-500">*</span>
+                                </label>
+                                <span class="text-[10px] wf-muted block">
+                                    Pekerjaan sumur dimulai pada tanggal ini. Hari kerja selanjutnya bertambah otomatis saat mengisi log atau via tombol <strong>+ Hari</strong> / <strong>- Hari</strong> di Cockpit Log Harian.
+                                </span>
+                            </div>
+                        </div>
+                        <div class="w-full sm:w-60">
                             <input type="date" name="tanggal_mulai" id="inputTglMulai" required
                                 value="<?= esc($valMulai) ?>"
                                 min="<?= esc($minDatePeriod) ?>"
                                 max="<?= esc($maxDatePeriod) ?>"
-                                oninput="syncWellDateRange()"
-                                class="wf-input w-full px-2.5 font-mono font-bold text-xs sm:text-sm">
-                        </div>
-
-                        <div class="sm:col-span-3">
-                            <label for="inputTglSelesai" class="block text-xs font-bold wf-title mb-1">
-                                Tanggal Selesai (Fleksibel Berlanjut) <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="date" name="tanggal_selesai" id="inputTglSelesai" required
-                                value="<?= esc($valSelesai) ?>"
-                                min="<?= esc($valMulai) ?>"
-                                max="<?= esc($maxDatePeriod) ?>"
-                                oninput="syncWellDateRange()"
-                                class="wf-input w-full px-2.5 font-mono font-bold text-xs sm:text-sm">
-                            <span class="text-[10px] wf-muted block mt-0.5">Otomatis berlanjut saat input log harian.</span>
-                        </div>
-
-                        <div class="sm:col-span-6">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[11px] font-bold wf-sec">Pilih Cepat Durasi Jadwal:</span>
-                                <span id="badgeDurasiHari" class="text-[11px] font-mono font-extrabold text-sky-500">
-                                    1 Hari Operasi
-                                </span>
-                            </div>
-                            <div class="grid grid-cols-6 gap-1.5">
-                                <button type="button" onclick="setDurationDays(1)" class="wf-chip-btn !px-0 !h-[42px]">1H</button>
-                                <button type="button" onclick="setDurationDays(3)" class="wf-chip-btn !px-0 !h-[42px]">3H</button>
-                                <button type="button" onclick="setDurationDays(4)" class="wf-chip-btn !px-0 !h-[42px]">4H</button>
-                                <button type="button" onclick="setDurationDays(5)" class="wf-chip-btn !px-0 !h-[42px]">5H</button>
-                                <button type="button" onclick="setDurationDays(7)" class="wf-chip-btn !px-0 !h-[42px]">7H</button>
-                                <button type="button" onclick="setDurationDays(99)" class="wf-chip-btn !px-0 !h-[42px]" title="Sampai Akhir Bulan">Akhir</button>
-                            </div>
+                                oninput="syncWellStartDate()"
+                                class="wf-input w-full px-3 font-mono font-bold text-xs sm:text-sm">
                         </div>
                     </div>
 
@@ -637,60 +617,37 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
         return res;
     }
 
+    function syncWellStartDate() {
+        const startEl  = document.getElementById('inputTglMulai');
+        const prevDate = document.getElementById('previewWellDateCard');
+        if (!startEl) return;
+        if (startEl.value && prevDate) {
+            const d1 = new Date(startEl.value + 'T00:00:00');
+            const fmt = (d) => d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            prevDate.textContent = `Mulai: ${fmt(d1)}`;
+        }
+    }
+
+    function syncWellDateRange() {
+        syncWellStartDate();
+    }
+
     function setWellStartDateOption(dateStr, mode) {
         const startEl = document.getElementById('inputTglMulai');
-        const endEl   = document.getElementById('inputTglSelesai');
         const btnSame = document.getElementById('btnOptSameDay');
         const btnNext = document.getElementById('btnOptNextDay');
-        if (!startEl || !endEl) return;
+        if (!startEl) return;
 
         startEl.value = dateStr;
-        if (endEl.value < dateStr) {
-            endEl.value = addDaysIso(dateStr, 3);
-        }
         if (btnSame && btnNext) {
             btnSame.classList.toggle('is-active', mode === 'same');
             btnNext.classList.toggle('is-active', mode === 'next');
         }
-        syncWellDateRange();
+        syncWellStartDate();
     }
 
     function setDurationDays(daysCount) {
-        const startEl = document.getElementById('inputTglMulai');
-        const endEl   = document.getElementById('inputTglSelesai');
-        if (!startEl || !endEl) return;
-        const base = startEl.value || periodMinDate;
-        if (daysCount >= 90) {
-            endEl.value = periodMaxDate;
-        } else {
-            endEl.value = addDaysIso(base, Math.max(0, daysCount - 1));
-        }
-        syncWellDateRange();
-    }
-
-    function syncWellDateRange() {
-        const startEl   = document.getElementById('inputTglMulai');
-        const endEl     = document.getElementById('inputTglSelesai');
-        const badgeEl   = document.getElementById('badgeDurasiHari');
-        const prevDate  = document.getElementById('previewWellDateCard');
-
-        if (!startEl || !endEl) return;
-
-        if (startEl.value) {
-            endEl.min = startEl.value;
-            if (!endEl.value || endEl.value < startEl.value) {
-                endEl.value = startEl.value;
-            }
-        }
-
-        if (startEl.value && endEl.value) {
-            const d1 = new Date(startEl.value + 'T00:00:00');
-            const d2 = new Date(endEl.value + 'T00:00:00');
-            const diffDays = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1);
-            const fmt = (d) => d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
-            if (badgeEl) badgeEl.textContent = `${diffDays} Hari (${fmt(d1)} - ${fmt(d2)})`;
-            if (prevDate) prevDate.textContent = `${fmt(d1)} s/d ${fmt(d2)} (${diffDays} Hari)`;
-        }
+        // Obsolete - removed
     }
 
     function toggleLokasiDropdown() {

@@ -453,7 +453,7 @@ class DailyReport extends BaseController
         }
 
         $tglMulai   = $this->request->getPost('tanggal_mulai') ?: $report['tanggal_mulai'];
-        $tglSelesai = $this->request->getPost('tanggal_selesai') ?: $tglMulai;
+        $tglSelesai = $this->request->getPost('tanggal_selesai') ?: ($report['tanggal_selesai'] ?: $tglMulai);
         if (!empty($tglMulai) && !empty($tglSelesai) && $tglSelesai < $tglMulai) {
             $tmp = $tglMulai;
             $tglMulai = $tglSelesai;

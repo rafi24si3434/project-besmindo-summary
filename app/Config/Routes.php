@@ -66,6 +66,18 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('lokasi/hapus/(:num)', 'Master\Lokasi::hapus/$1');
     });
 
+    // ---- MANAJEMEN KONTRAK RIG & SINKRONISASI ODR ----
+    $routes->group('master-kontrak', function ($routes) {
+        $routes->get('/', 'MasterKontrak::index');
+        $routes->post('simpan', 'MasterKontrak::simpan');
+        $routes->post('perpanjang', 'MasterKontrak::perpanjang');
+        $routes->post('update-odr', 'MasterKontrak::updateOdr');
+        $routes->post('pasang-rig', 'MasterKontrak::pasangRig');
+        $routes->post('lepas-rig', 'MasterKontrak::lepasRig');
+        $routes->post('hapus/(:num)', 'MasterKontrak::hapus/$1');
+        $routes->get('detail/(:num)', 'MasterKontrak::getDetailAjax/$1');
+    });
+
     // ---- NPT HARIAN ----
     $routes->group('npt', function ($routes) {
         $routes->get('/', 'Npt::index');

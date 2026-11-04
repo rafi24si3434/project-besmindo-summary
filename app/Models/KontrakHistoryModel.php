@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class KontrakHistoryModel extends Model
+{
+    protected $DBGroup       = 'default';
+    protected $table         = 'kontrak_history';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
+    protected $allowedFields = [
+        'kontrak_id',
+        'rig_id',
+        'tipe_perubahan',
+        'judul',
+        'nilai_lama',
+        'nilai_baru',
+        'keterangan',
+        'user_id',
+        'created_at',
+    ];
+
+    /**
+     * Ambil seluruh riwayat perubahan / addendum untuk 1 kontrak
+     */
+    public function getHistoryByKontrak(int $kontrakId): array
+    {
+        return $this->db->table('kontrak_history kh')
+            ->select('kh.*, u.nama, u.username, r.kode as kode_rig')
+            ->join('users u', 'u.id = kh.user_id', 'left')
+            ->join('rigs r', 'r.id = kh.rig_id', 'left')
+            ->where('kh.kontrak_id', $kontrakId)
+            ->orderBy('kh.id', 'DESC')
+            ->get()->getResultArray();
+    }
+
+    /**
+     * Ambil riwayat aktivitas kontrak terbaru secara sistemik
+     */
+    public function getRecentHistory(int $limit = 10): array
+    {
+        return $this->db->table('kontrak_history kh')
+            ->select('kh.*, k.nomor_kontrak, k.nama_kontrak, u.nama, u.username, r.kode as kode_rig')
+            ->join('kontrak k', 'k.id = kh.kontrak_id', 'left')
+            ->join('users u', 'u.id = kh.user_id', 'left')
+            ->join('rigs r', 'r.id = kh.rig_id', 'left')
+            ->orderBy('kh.id', 'DESC')
+            ->limit($limit)
+            ->get()->getResultArray();
+    }
+}

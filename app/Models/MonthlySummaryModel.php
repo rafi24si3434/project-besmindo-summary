@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class MonthlySummaryModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'monthly_summary';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
@@ -35,9 +36,9 @@ class MonthlySummaryModel extends Model
 
     public function hitungDanSimpan(int $rig_id, int $bulan, int $tahun): array
     {
-        $rigModel = new RigModel();
-        $nptModel = new NptModel();
-        $dailyReportModel = new DailyReportModel();
+        $rigModel = new RigModel($this->db);
+        $nptModel = new NptModel($this->db);
+        $dailyReportModel = new DailyReportModel($this->db);
 
         $rig = $rigModel->find($rig_id);
         $odr = (float)($rig['odr'] ?? 0);

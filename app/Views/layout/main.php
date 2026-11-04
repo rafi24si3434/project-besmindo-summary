@@ -186,9 +186,14 @@
             <div>
                 <p class="sidebar-text px-2.5 text-[10px] font-mono font-semibold text-slate-500 uppercase tracking-[0.12em] mb-1.5">04 // Master Data &amp; Sistem</p>
                 <nav aria-label="Master data dan sistem" class="space-y-0.5">
-                    <a href="<?= base_url('master') ?>" title="Pusat Kelola Master Rig, Kategori NPT, 3rd Party & Lokasi" class="nav-item <?= str_starts_with(uri_string(), 'master') ? 'active' : '' ?>">
+                    <a href="<?= base_url('master') ?>" title="Pusat Kelola Master Rig, Kategori NPT, 3rd Party & Lokasi" class="nav-item <?= (uri_string() === 'master' || str_starts_with(uri_string(), 'master/')) ? 'active' : '' ?>">
                         <i class="fa-solid fa-database text-xs w-4 text-center flex-shrink-0"></i>
                         <span class="sidebar-text flex-1 truncate">Master Data (Rig &amp; Vendor)</span>
+                    </a>
+                    <a href="<?= base_url('master-kontrak') ?>" title="Kelola Kontrak Payung Rig, Addendum & Sinkronisasi Tarif ODR" class="nav-item <?= str_starts_with(uri_string(), 'master-kontrak') ? 'active' : '' ?>">
+                        <i class="fa-solid fa-file-contract text-xs w-4 text-center flex-shrink-0 text-amber-400"></i>
+                        <span class="sidebar-text flex-1 truncate">Manajemen Kontrak Rig</span>
+                        <span class="sidebar-text flex-shrink-0 text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">ODR</span>
                     </a>
                     <a href="<?= base_url('audit-log') ?>" title="Log Audit Aktivitas & Keamanan Sistem" class="nav-item <?= str_starts_with(uri_string(), 'audit-log') ? 'active' : '' ?>">
                         <i class="fa-solid fa-shield-halved text-xs w-4 text-center flex-shrink-0"></i>

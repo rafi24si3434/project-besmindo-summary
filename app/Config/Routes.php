@@ -76,6 +76,10 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('lepas-rig', 'MasterKontrak::lepasRig');
         $routes->post('hapus/(:num)', 'MasterKontrak::hapus/$1');
         $routes->get('detail/(:num)', 'MasterKontrak::getDetailAjax/$1');
+        $routes->get('bobot', 'MasterKontrak::bobot');
+        $routes->post('bobot/update', 'MasterKontrak::updateBobot');
+        $routes->post('bobot/reset', 'MasterKontrak::resetBobot');
+        $routes->post('bobot/simulasi', 'MasterKontrak::ajaxSimulasiBobot');
     });
 
     // ---- NPT HARIAN ----

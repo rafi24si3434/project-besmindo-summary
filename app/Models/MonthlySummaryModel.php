@@ -110,24 +110,27 @@ class MonthlySummaryModel extends Model
         $avg_cycle_time = $total_well_job > 0 ? max(0, ($total_jam - ($total_well_job - 1)) / $total_well_job) : 0;
 
 
-        // 4. INCENTIVE TARGET (Target Revenue):
-        // Target Ratio: 92% untuk BMS#01..09, BMS#16; 94% untuk BMS#10, 11, 15, 17..21
+        // 4. INCENTIVE TARGET & TARIF BOBOT DINAMIS (MASTER BOBOT):
+        $bobotModel = new BobotModel($this->db);
+        $bobotMap = $bobotModel->getBobotMap();
+
+        $pctOps       = ($bobotMap['ops_rate'] ?? 100.0) / 100.0;
+        $pctMiru      = ($bobotMap['miru_rate'] ?? 75.0) / 100.0;
+        $pctRainRoad  = ($bobotMap['sbwc_rain'] ?? 75.0) / 100.0;
+        $pctSbwcOther = ($bobotMap['sbwc_pad'] ?? 65.0) / 100.0;
+        $targetStd    = ($bobotMap['target_revenue_standard'] ?? 92.0) / 100.0;
+        $targetHigh   = ($bobotMap['target_revenue_high'] ?? 94.0) / 100.0;
+
         $cleanRigCode = strtoupper(str_replace([' ', '-', '#'], '', (string)($rig['kode'] ?? '')));
         $target94List = ['BMS10', 'BMS11', 'BMS15', 'BMS17', 'BMS18', 'BMS19', 'BMS20', 'BMS21'];
-        $targetRatio = in_array($cleanRigCode, $target94List, true) ? 0.94 : 0.92;
+        $targetRatio  = in_array($cleanRigCode, $target94List, true) ? $targetHigh : $targetStd;
         $revenue_target = (int)round($odr * ($total_jam / 24.0) * $targetRatio);
 
         // 5. REVENUE ACTUAL:
-        // Tarif Operasional:
-        // OPS = ODR / 24 (100%)
-        // MIRU = Rate OPS * 0.75 (75%)
-        // SBWC 75% = Rate OPS * 0.75 (SWA Rain & Dry Road/Public Issue: kategori ID 3 & 4)
-        // SBWC 65% = Rate OPS * 0.65 (Kategori SBWC lainnya: Pad, Daylight, Perfo, 3rd Party, dsb)
-        // UNPAID = 0 (0%)
-        $rate_ops = $odr / 24.0;
-        $rate_miru = $rate_ops * 0.75;
-        $rate_sbwc75 = $rate_ops * 0.75;
-        $rate_sbwc65 = $rate_ops * 0.65;
+        $rate_ops = ($odr / 24.0) * $pctOps;
+        $rate_miru = $rate_ops * $pctMiru;
+        $rate_sbwc75 = $rate_ops * $pctRainRoad;
+        $rate_sbwc65 = $rate_ops * $pctSbwcOther;
 
         $sbwc75_jam = $nptModel->getTotalSBWC75($rig_id, $bulan, $tahun);
         $sbwc65_jam = $nptModel->getTotalSBWC65($rig_id, $bulan, $tahun);

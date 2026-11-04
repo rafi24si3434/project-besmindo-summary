@@ -17,6 +17,7 @@ class MasterKontrak extends BaseController
     protected $kontrakHistoryModel;
     protected $rigModel;
     protected $activityLogModel;
+    protected $bobotModel;
 
     public function __construct()
     {
@@ -25,6 +26,7 @@ class MasterKontrak extends BaseController
         $this->kontrakHistoryModel = new KontrakHistoryModel();
         $this->rigModel            = new RigModel();
         $this->activityLogModel    = new ActivityLogModel();
+        $this->bobotModel          = new \App\Models\BobotModel();
     }
 
     /**
@@ -37,14 +39,21 @@ class MasterKontrak extends BaseController
         $rigs        = $this->rigModel->getRigAktif();
         $recentLogs  = $this->kontrakHistoryModel->getRecentHistory(12);
 
+        $activeTab   = (string)($this->request->getGet('tab') ?? 'kontrak');
+        $detailedPos = $this->bobotModel->getDetailedPosList();
+        $bobotMap    = $this->bobotModel->getBobotMap();
+
         $data = [
-            'title'         => 'Manajemen Kontrak Rig & Sinkronisasi ODR',
-            'page_title'    => 'Manajemen Kontrak Payung & Tarif ODR Rig',
-            'page_subtitle' => 'Kelola durasi kontrak armada, masa berlaku addendum, alokasi rig, serta sinkronisasi otomatis tarif ODR ke seluruh modul',
+            'title'         => 'Manajemen Kontrak Rig & Bobot ODR',
+            'page_title'    => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
+            'page_subtitle' => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
             'kontrakList'   => $kontrakList,
             'kpiSummary'    => $kpiSummary,
             'rigs'          => $rigs,
             'recentLogs'    => $recentLogs,
+            'activeTab'     => $activeTab,
+            'detailedPos'   => $detailedPos,
+            'bobotMap'      => $bobotMap,
         ];
 
         return view('master_kontrak/index', $data);
@@ -402,5 +411,148 @@ class MasterKontrak extends BaseController
             return $this->response->setJSON(['status' => 'error', 'message' => 'Kontrak tidak ditemukan']);
         }
         return $this->response->setJSON(['status' => 'success', 'data' => $detail]);
+    }
+
+    /**
+     * Redirect alias untuk tab pengaturan bobot
+     */
+    public function bobot()
+    {
+        return redirect()->to(base_url('master-kontrak?tab=bobot'));
+    }
+
+    /**
+     * Simpan pengaturan bobot 11 pos SBWC dan 2 pos UNPAID
+     */
+    public function updateBobot()
+    {
+        $bobotInput = $this->request->getPost('bobot');
+        if (!is_array($bobotInput) || empty($bobotInput)) {
+            return redirect()->to(base_url('master-kontrak?tab=bobot'))->with('error', 'Tidak ada data bobot yang dikirim.');
+        }
+
+        $this->bobotModel->updateBobotBatch($bobotInput);
+
+        $session = session();
+        $userId = $session ? $session->get('user_id') : null;
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'UPDATE',
+            'modul'      => 'BOBOT_ODR',
+            'detail'     => 'Memperbarui pengaturan bobot tarif SBWC (11 pos) dan UNPAID (2 pos). Seluruh modul direkalkulasi otomatis.',
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=bobot'))
+            ->with('success', 'Pengaturan bobot tarif 11 pos SBWC & 2 pos UNPAID berhasil disimpan! Seluruh indikator dan perhitungan revenue di Dashboard, Daily Report, Monthly Report, dan Rekap Tahunan telah otomatis dihitung ulang secara presisi.');
+    }
+
+    /**
+     * Reset bobot ke standar acuan resmi Excel Oktober 2026
+     */
+    public function resetBobot()
+    {
+        $this->bobotModel->resetToExcelDefaults();
+
+        $session = session();
+        $userId = $session ? $session->get('user_id') : null;
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'RESET',
+            'modul'      => 'BOBOT_ODR',
+            'detail'     => 'Reset bobot ke standar acuan Excel Oktober 2026 (75% / 65% / 0%).',
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=bobot'))
+            ->with('success', 'Bobot tarif telah di-reset ke standar acuan resmi Excel Oktober 2026 (SBWC Cuaca/Akses 75%, SBWC Operasional Klien 65%, Unpaid 0%). Seluruh modul telah otomatis disinkronkan.');
+    }
+
+    /**
+     * API AJAX Simulasi Interaktif Perhitungan Revenue berdasarkan ODR & Bobot
+     */
+    public function ajaxSimulasiBobot()
+    {
+        $odr = (float)preg_replace('/[^\d]/', '', (string)$this->request->getPost('odr'));
+        if ($odr <= 0) {
+            $odr = 108000000;
+        }
+
+        $jamOps  = (float)($this->request->getPost('jam_ops') ?? 10);
+        $jamMiru = (float)($this->request->getPost('jam_miru') ?? 5);
+
+        $bobotMap = $this->bobotModel->getBobotMap();
+
+        $hourlyOps = $odr / 24.0;
+        $hourlyMiru = $hourlyOps * (($bobotMap['miru_rate'] ?? 75.0) / 100.0);
+
+        $sbwcInput = $this->request->getPost('jam_sbwc') ?? [];
+        $unpaidInput = $this->request->getPost('jam_unpaid') ?? [];
+
+        $sbwcBreakdown = [];
+        $totalSbwcRevenue = 0.0;
+        $totalSbwcJam = 0.0;
+
+        foreach ($sbwcInput as $kode => $jam) {
+            $j = (float)$jam;
+            $pct = (float)($bobotMap[$kode] ?? 65.0);
+            $rate = $hourlyOps * ($pct / 100.0);
+            $subRev = $j * $rate;
+            $totalSbwcRevenue += $subRev;
+            $totalSbwcJam += $j;
+
+            $sbwcBreakdown[$kode] = [
+                'jam'        => $j,
+                'persentase' => $pct,
+                'rate_jam'   => $rate,
+                'subtotal'   => $subRev,
+            ];
+        }
+
+        $unpaidBreakdown = [];
+        $totalUnpaidJam = 0.0;
+        foreach ($unpaidInput as $kode => $jam) {
+            $j = (float)$jam;
+            $pct = (float)($bobotMap[$kode] ?? 0.0);
+            $rate = $hourlyOps * ($pct / 100.0);
+            $subRev = $j * $rate;
+            $totalUnpaidJam += $j;
+
+            $unpaidBreakdown[$kode] = [
+                'jam'        => $j,
+                'persentase' => $pct,
+                'rate_jam'   => $rate,
+                'subtotal'   => $subRev,
+            ];
+        }
+
+        $revOps  = $jamOps * $hourlyOps;
+        $revMiru = $jamMiru * $hourlyMiru;
+        $totalJam = $jamOps + $jamMiru + $totalSbwcJam + $totalUnpaidJam;
+        $totalRevenue = $revOps + $revMiru + $totalSbwcRevenue;
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'data'   => [
+                'odr'                => $odr,
+                'rate_ops_per_jam'   => $hourlyOps,
+                'rate_miru_per_jam'  => $hourlyMiru,
+                'rev_ops'            => $revOps,
+                'rev_miru'           => $revMiru,
+                'sbwc_breakdown'     => $sbwcBreakdown,
+                'total_sbwc_jam'     => $totalSbwcJam,
+                'total_sbwc_revenue' => $totalSbwcRevenue,
+                'unpaid_breakdown'   => $unpaidBreakdown,
+                'total_unpaid_jam'   => $totalUnpaidJam,
+                'total_jam'          => $totalJam,
+                'total_revenue'      => $totalRevenue,
+            ]
+        ]);
     }
 }

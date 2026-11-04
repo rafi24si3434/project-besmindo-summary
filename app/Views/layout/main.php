@@ -253,32 +253,22 @@
 
     <!-- Main Viewport -->
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#090b10] relative z-10">
-        <!-- Sticky Telemetry Topbar -->
-        <header class="h-15 py-3 bg-[#090b10]/85 backdrop-blur-md border-b border-white/[0.07] flex items-center justify-between px-4 sm:px-6 z-20 gap-4">
-            <div class="flex items-center gap-3.5 min-w-0">
-                <button type="button" id="btnToggleSidebar" onclick="toggleSidebar()" class="w-8 h-8 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white flex items-center justify-center transition flex-shrink-0" title="Toggle Navigasi">
+        <!-- Sticky Minimalist Topbar -->
+        <header class="h-14 sm:h-15 py-2.5 sm:py-3 bg-white/95 dark:bg-[#090b10]/90 backdrop-blur-md border-b border-slate-200 dark:border-white/[0.07] flex items-center justify-between px-4 sm:px-6 z-20 gap-4 transition-colors">
+            <!-- Left: Sidebar Toggle & Clean Page Title -->
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+                <button type="button" id="btnToggleSidebar" onclick="toggleSidebar()" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition flex-shrink-0 cursor-pointer" title="Toggle Navigasi Sidebar">
                     <i id="toggleIcon" class="fa-solid fa-bars-staggered text-xs"></i>
                 </button>
-                <div class="h-4 w-[1px] bg-white/[0.08] hidden sm:block"></div>
-                <div class="truncate">
-                    <h2 class="text-sm sm:text-base font-bold text-white tracking-tight truncate"><?= $page_title ?? 'Executive Operations Center' ?></h2>
-                    <p class="text-[11px] text-slate-400 truncate hidden sm:block"><?= $page_subtitle ?? 'Manajemen Operasi Armada Rig & Pengawasan Non-Productive Time' ?></p>
+                <div class="h-4 w-[1px] bg-slate-200 dark:bg-white/[0.08] hidden sm:block"></div>
+                <div class="min-w-0 flex-1">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate leading-tight"><?= $page_title ?? 'Executive Operations Center' ?></h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block leading-tight mt-0.5"><?= $page_subtitle ?? 'Manajemen Operasi Armada Rig & Pengawasan Non-Productive Time' ?></p>
                 </div>
             </div>
 
+            <!-- Right: Theme Switcher & Primary Action (Minimalist & Senior-Proof) -->
             <div class="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-                <!-- Fast Rig & Module Finder -->
-                <button type="button" onclick="if(window.SimorCommandPalette) SimorCommandPalette.open();" class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition cursor-pointer" title="Cari Rig &amp; Modul Operasi">
-                    <i class="fa-solid fa-magnifying-glass text-[11px] text-slate-400"></i>
-                    <span class="text-slate-400 hidden xl:inline">Cari Rig / Modul...</span>
-                </button>
-
-                <!-- Kalkulator Simulasi Finansial ODR -->
-                <button type="button" onclick="if(window.SimorFinancialSimulator) SimorFinancialSimulator.open();" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-400 text-xs font-semibold transition cursor-pointer" title="Kalkulator Simulasi Finansial ODR &amp; Dampak Downtime">
-                    <i class="fa-solid fa-calculator text-[11px]"></i>
-                    <span class="hidden sm:inline">Simulasi ODR</span>
-                </button>
-
                 <!-- Segmented Theme Switcher (Putih / Hitam) -->
                 <div class="theme-switcher-pill" role="group" aria-label="Pilih Tema Tampilan">
                     <button type="button" id="btnThemeLight" onclick="setSimorTheme('light')" class="theme-switcher-btn" title="Mode Putih (Light Mode)">
@@ -291,33 +281,11 @@
                     </button>
                 </div>
 
-                <a href="<?= base_url('akun/password') ?>" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-amber-500/15 border border-white/[0.08] hover:border-amber-500/30 text-slate-300 hover:text-amber-400 text-xs font-semibold transition" title="Keamanan Akun & Ubah Password">
-                    <i class="fa-solid fa-key text-[11px] text-amber-500"></i>
-                    <span>Password</span>
-                </a>
-
-                <!-- Jakarta Telemetry Clock & 12-Hour Rig Shift Badge -->
-                <div class="hidden lg:flex items-center gap-2.5 px-3 py-1 rounded-md bg-white/[0.02] border border-white/[0.06]" title="Waktu Telemetri Realtime &amp; Standar Shift Operasi Rig (12H Tour)">
-                    <i class="fa-regular fa-clock text-xs text-sky-400"></i>
-                    <div class="flex flex-col leading-tight">
-                        <span id="simorClockTime" class="text-[11px] font-mono font-bold text-slate-200">--:--:-- WIB</span>
-                        <span id="simorShiftPill" class="text-[9px] font-bold text-amber-400 uppercase tracking-wider">MEMUAT SHIFT...</span>
-                    </div>
-                </div>
-
-                <!-- Live Network & Signal Telemetry Status Badge -->
-                <div id="simorNetworkStatusBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono font-semibold" title="Status Jaringan &amp; Latensi Sinyal Rig">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    <span>SINYAL AKTIF</span>
-                </div>
-
-                <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.02] border border-white/[0.06]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-[11px] font-mono text-slate-300"><?= date('d M Y') ?></span>
-                </div>
-                <a href="<?= base_url('daily-report/log-harian') ?>" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition">
+                <!-- Tombol Cepat: Input Log 24H -->
+                <a href="<?= base_url('daily-report/log-harian') ?>" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition" title="Input Log Harian Operasi (24 Jam)">
                     <i class="fa-solid fa-plus text-[10px]"></i>
-                    <span>Input Log 24H</span>
+                    <span class="hidden sm:inline">Input Log 24H</span>
+                    <span class="sm:hidden">Log 24H</span>
                 </a>
             </div>
         </header>

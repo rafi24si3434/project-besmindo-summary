@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class LokasiModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'lokasi';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';

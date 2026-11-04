@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class ThirdPartyModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'third_parties';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';

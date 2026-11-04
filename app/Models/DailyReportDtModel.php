@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class DailyReportDtModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'daily_report_dt';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';

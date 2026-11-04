@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class RigModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'rigs';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';

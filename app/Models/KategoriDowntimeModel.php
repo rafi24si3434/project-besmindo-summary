@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class KategoriDowntimeModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'kategori_downtime';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';

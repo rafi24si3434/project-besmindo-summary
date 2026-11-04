@@ -793,11 +793,20 @@ $nextNoWellAuto = $maxWellNo + 1;
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                                 <span id="wellDateRangeSummary" class="text-[11px] lh-text-muted font-mono mr-1"></span>
-                                <button type="button" onclick="lanjutHariBerikutnya()"
-                                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/15 border border-sky-500/30 text-sky-400 hover:bg-sky-500/25 transition cursor-pointer flex items-center gap-1"
-                                    title="Lanjut input hari berikutnya untuk sumur ini">
-                                    <i class="fa-solid fa-plus text-[10px]"></i> Lanjut Hari Berikutnya
-                                </button>
+                                <div class="flex items-center gap-1 bg-sky-500/10 dark:bg-sky-500/10 p-0.5 rounded-lg border border-sky-500/30">
+                                    <button type="button" onclick="tambahHariAktif()" id="btnTambahHari"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-black bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition flex items-center gap-1 cursor-pointer"
+                                        title="Tambah 1 hari kerja ke jadwal Well ini (+ Hari)">
+                                        <i class="fa-solid fa-plus text-[10px]"></i>
+                                        <span>+ Hari</span>
+                                    </button>
+                                    <button type="button" onclick="kurangHariAktif()" id="btnKurangHari"
+                                        class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition flex items-center gap-1 cursor-pointer"
+                                        title="Kurangi / hapus 1 hari dari akhir jadwal Well ini (- Hari)">
+                                        <i class="fa-solid fa-minus text-[10px]"></i>
+                                        <span>- Hari</span>
+                                    </button>
+                                </div>
                                 <button type="button" onclick="jumpToNextUnfilledDate()"
                                     class="lh-sisa-mini-btn" title="Lompat ke tanggal kosong berikutnya pada sumur ini">
                                     <i class="fa-solid fa-forward-step mr-0.5"></i> Tgl Kosong
@@ -2466,6 +2475,194 @@ $nextNoWellAuto = $maxWellNo + 1;
 
         document.body.appendChild(form);
         form.submit();
+    }
+
+    async function tambahHariAktif() {
+        const sel = document.getElementById('selectWell');
+        if (!sel || !sel.value) {
+            alert('Silakan pilih sumur terlebih dahulu.');
+            return;
+        }
+
+        const opt = sel.options[sel.selectedIndex];
+        const wellId = sel.value;
+        const wNo = opt.getAttribute('data-nowell') || '';
+        const wStart = opt.getAttribute('data-start') || periodMinDate;
+        const wEnd = opt.getAttribute('data-end') || wStart;
+
+        if (wEnd >= periodMaxDate) {
+            alert(`Jadwal Well #${wNo} sudah mencapai batas akhir bulan (${formatShortIndoDate(periodMaxDate)}). Tidak dapat ditambah hari lagi di bulan ini.`);
+            return;
+        }
+
+        const btn = document.getElementById('btnTambahHari');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> <span>+ Hari...</span>`;
+        }
+
+        try {
+            const csrfTokenInput = document.querySelector('input[name="csrf_simor_token"]');
+            const csrfHash = csrfTokenInput ? csrfTokenInput.value : '';
+
+            const formData = new FormData();
+            formData.append('csrf_simor_token', csrfHash);
+
+            const res = await fetch('<?= base_url('daily-report/tambah-hari') ?>/' + wellId, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            });
+
+            const data = await res.json();
+            if (data.csrf_hash) {
+                updateCsrfTokensOnPage(data.csrf_hash);
+            }
+
+            if (data.status === 'success') {
+                // Update atribut data-end pada option sumur
+                opt.setAttribute('data-end', data.tanggal_selesai);
+
+                // Update text pada option sumur
+                const wLok = opt.getAttribute('data-lokasi') || '';
+                const d1 = formatShortIndoDate(data.tanggal_mulai);
+                const d2 = formatShortIndoDate(data.tanggal_selesai);
+                opt.textContent = `Well #${wNo} — ${wLok} (${d1} - ${d2})`;
+
+                // Render ulang pills tanggal kerja sumur
+                const scheduleDates = getDatesBetween(data.tanggal_mulai, data.tanggal_selesai);
+                renderWellDatePills(wellId, scheduleDates, data.added_date);
+
+                // Otomatis pilih pill tanggal baru yang ditambahkan
+                const tglInput = document.getElementById('inputTanggal');
+                if (tglInput) {
+                    tglInput.value = data.added_date;
+                    tglInput.max = (opt.getAttribute('data-status') === 'JOB COMPLETED') ? data.tanggal_selesai : periodMaxDate;
+                    onTanggalInputChange();
+                }
+
+                showQuickWellToast('Jadwal Ditambah (+1 Hari)', data.message);
+            } else {
+                alert(data.message || 'Gagal menambah hari pada jadwal sumur.');
+            }
+        } catch (err) {
+            console.error('Error tambah hari:', err);
+            alert('Terjadi kesalahan jaringan saat menambah hari sumur.');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-plus text-[10px]"></i> <span>+ Hari</span>`;
+            }
+        }
+    }
+
+    async function kurangHariAktif() {
+        const sel = document.getElementById('selectWell');
+        if (!sel || !sel.value) {
+            alert('Silakan pilih sumur terlebih dahulu.');
+            return;
+        }
+
+        const opt = sel.options[sel.selectedIndex];
+        const wellId = sel.value;
+        const wNo = opt.getAttribute('data-nowell') || '';
+        const wStart = opt.getAttribute('data-start') || periodMinDate;
+        const wEnd = opt.getAttribute('data-end') || wStart;
+
+        if (wEnd <= wStart) {
+            alert(`Jadwal Well #${wNo} sudah mencapai batas minimum (1 hari: ${formatShortIndoDate(wStart)}). Tidak dapat dikurangi lagi.`);
+            return;
+        }
+
+        // Cek apakah tanggal terakhir memiliki catatan log harian
+        const wellKey = `${wellId}_${wEnd}`;
+        const hasLog = Boolean(logsByWellDateMap[wellKey]);
+
+        let confirmMsg = '';
+        if (hasLog) {
+            const hrs = logsByWellDateMap[wellKey].total_hrs || 0;
+            confirmMsg = `PERINGATAN: Tanggal terakhir (${formatShortIndoDate(wEnd)}) memiliki catatan log harian (${hrs} jam).\n\n` +
+                         `Mengurangi hari akan MENGHAPUS seluruh catatan log pada tanggal tersebut dan menyinkronkan rekap bulanan secara otomatis.\n\n` +
+                         `Apakah Anda yakin ingin mengurangi 1 hari dari Well #${wNo}?`;
+        } else {
+            confirmMsg = `Kurangi 1 hari dari jadwal Well #${wNo}? Tanggal ${formatShortIndoDate(wEnd)} akan dihapus dari rentang kerja sumur ini.`;
+        }
+
+        if (!confirm(confirmMsg)) {
+            return;
+        }
+
+        const btn = document.getElementById('btnKurangHari');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> <span>- Hari...</span>`;
+        }
+
+        try {
+            const csrfTokenInput = document.querySelector('input[name="csrf_simor_token"]');
+            const csrfHash = csrfTokenInput ? csrfTokenInput.value : '';
+
+            const formData = new FormData();
+            formData.append('csrf_simor_token', csrfHash);
+
+            const res = await fetch('<?= base_url('daily-report/kurang-hari') ?>/' + wellId, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            });
+
+            const data = await res.json();
+            if (data.csrf_hash) {
+                updateCsrfTokensOnPage(data.csrf_hash);
+            }
+
+            if (data.status === 'success') {
+                // Bersihkan log dari cache lokal jika ada log yang dihapus
+                if (data.had_log) {
+                    delete logsByWellDateMap[wellKey];
+                    const idx = existingLogsData.findIndex(l => String(l.daily_report_id) === String(wellId) && l.tanggal === data.removed_date);
+                    if (idx !== -1) existingLogsData.splice(idx, 1);
+                }
+
+                // Update atribut data-end pada option sumur
+                opt.setAttribute('data-end', data.tanggal_selesai);
+
+                // Update text pada option sumur
+                const wLok = opt.getAttribute('data-lokasi') || '';
+                const d1 = formatShortIndoDate(data.tanggal_mulai);
+                const d2 = formatShortIndoDate(data.tanggal_selesai);
+                opt.textContent = `Well #${wNo} — ${wLok} (${d1} - ${d2})`;
+
+                // Render ulang pills tanggal kerja sumur
+                const scheduleDates = getDatesBetween(data.tanggal_mulai, data.tanggal_selesai);
+
+                const tglInput = document.getElementById('inputTanggal');
+                let targetDate = tglInput ? tglInput.value : data.tanggal_selesai;
+                if (targetDate === data.removed_date || targetDate > data.tanggal_selesai) {
+                    targetDate = data.tanggal_selesai;
+                    if (tglInput) tglInput.value = targetDate;
+                }
+
+                renderWellDatePills(wellId, scheduleDates, targetDate);
+
+                if (tglInput) {
+                    tglInput.max = (opt.getAttribute('data-status') === 'JOB COMPLETED') ? data.tanggal_selesai : periodMaxDate;
+                    onTanggalInputChange();
+                }
+
+                showQuickWellToast('Jadwal Dikurangi (-1 Hari)', data.message);
+            } else {
+                alert(data.message || 'Gagal mengurangi hari pada jadwal sumur.');
+            }
+        } catch (err) {
+            console.error('Error kurang hari:', err);
+            alert('Terjadi kesalahan jaringan saat mengurangi hari sumur.');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-minus text-[10px]"></i> <span>- Hari</span>`;
+            }
+        }
     }
 
     function lanjutHariBerikutnya() {

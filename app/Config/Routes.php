@@ -117,6 +117,8 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('selesaikan/(:num)', 'DailyReport::selesaikanSumur/$1');
         $routes->get('download-lampiran/(:num)', 'DailyReport::downloadLampiran/$1');
         $routes->post('hapus-lampiran/(:num)', 'DailyReport::hapusLampiran/$1');
+        $routes->post('tambah-hari/(:num)', 'DailyReport::tambahHari/$1');
+        $routes->post('kurang-hari/(:num)', 'DailyReport::kurangHari/$1');
     });
 
     // ---- MONTHLY REPORT ----

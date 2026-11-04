@@ -76,7 +76,7 @@ class DailyReport extends BaseController
         $dtDetails = [];
         if (!empty($reports)) {
             $reportIds = array_column($reports, 'id');
-            $db = \Config\Database::connect();
+            $db = \Config\Database::connect('default');
             $dtRows = $db->table('daily_report_dt')
                 ->whereIn('daily_report_id', $reportIds)
                 ->get()->getResultArray();
@@ -184,7 +184,7 @@ class DailyReport extends BaseController
         $nextDayOption = null;
 
         if ($lastWell && !empty($latestEndDate)) {
-            $db = \Config\Database::connect();
+            $db = \Config\Database::connect('default');
             $rowUsed = $db->table('daily_report_log drl')
                 ->select('SUM(drl.total_hrs) as used_hrs')
                 ->join('daily_report dr', 'dr.id = drl.daily_report_id')
@@ -348,7 +348,7 @@ class DailyReport extends BaseController
         $lokasi = $this->lokasiModel->find($report['lokasi_id']);
         $namaLokasi = $lokasi['nama_lokasi'] ?? ('Sumur #' . $report['no_well']);
 
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         
         // Ambil rincian log harian per tanggal
         $logs = $db->table('daily_report_log')
@@ -424,7 +424,7 @@ class DailyReport extends BaseController
         $kategoriList = $this->kategoriModel->getKategoriAktif();
 
         // Ambil existing downtime per kategori
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $dtRows = $db->table('daily_report_dt')->where('daily_report_id', $id)->get()->getResultArray();
         $dtMap = [];
         foreach ($dtRows as $row) {
@@ -510,7 +510,7 @@ class DailyReport extends BaseController
         $this->dailyReportModel->update($id, $updateFields);
 
         // Sinkronkan jarak ke log pertama sumur agar recalcParentWell tidak menimpa jarak baru
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $firstLog = $db->table('daily_report_log')->where('daily_report_id', $id)->orderBy('tanggal', 'ASC')->get()->getRowArray();
         if ($firstLog) {
             $db->table('daily_report_log')->where('id', $firstLog['id'])->update(['jarak' => $newJarak]);
@@ -545,7 +545,7 @@ class DailyReport extends BaseController
             $rigId = (int)$report['rig_id'];
             $bulan = (int)$report['bulan'];
             $tahun = (int)$report['tahun'];
-            $db = \Config\Database::connect();
+            $db = \Config\Database::connect('default');
 
             // 1. Ambil seluruh tanggal log yang tercatat pada sumur ini
             $logs = $db->table('daily_report_log')
@@ -658,7 +658,7 @@ class DailyReport extends BaseController
         $lokasiList = $this->lokasiModel->getAktif();
         $thirdParties = $this->thirdPartyModel->getAktif();
 
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $recentLogs = $db->table('daily_report_log drl')
             ->select('drl.*, dr.no_well, l.nama_lokasi')
             ->join('daily_report dr', 'dr.id = drl.daily_report_id')
@@ -815,7 +815,7 @@ class DailyReport extends BaseController
         $totalDt  = $dtRain + $dtDryRoad + $dtDryPad + $dtPhrOp + $dtTrans + $dtCePe + $dt3rdParty + $dtDaylight + $dtPhrWell + $dtFoam + $dtRig + $dtTool + $dtShutdown;
         $totalHrs = $miruJam + $opsJam + $totalDt;
 
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
 
         // Cek apakah ada sumur lain (Lokasi A) pada rig & tanggal yang sama (Transisi Pindah Sumur di Hari yang Sama)
         $otherWellsRow = $db->table('daily_report_log drl')
@@ -1040,7 +1040,7 @@ class DailyReport extends BaseController
      */
     private function syncRigDateToNpt(int $rigId, string $tanggal, array $latestTpJam = []): void
     {
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $rowsOnDate = $db->table('daily_report_log drl')
             ->select('drl.*')
             ->join('daily_report dr', 'dr.id = drl.daily_report_id')
@@ -1107,7 +1107,7 @@ class DailyReport extends BaseController
      */
     private function recalcParentWell(int $wellId): void
     {
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $allLogs = $db->table('daily_report_log')
             ->where('daily_report_id', $wellId)
             ->orderBy('tanggal', 'ASC')
@@ -1195,7 +1195,7 @@ class DailyReport extends BaseController
      */
     public function hapusLog(int $id)
     {
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $log = $db->table('daily_report_log drl')
             ->select('drl.*, dr.rig_id, dr.bulan, dr.tahun')
             ->join('daily_report dr', 'dr.id = drl.daily_report_id')
@@ -1271,12 +1271,12 @@ class DailyReport extends BaseController
         $finalLokasiId = $lokasiModel->findOrCreate($namaLokasiInput, $lokasiIdInput);
 
         if (!$rigId || !$bulan || !$tahun || !$noWell || $finalLokasiId <= 0) {
-            return $this->response->setJSON(['status' => 'error', 'message' => 'Silakan isi No. Well dan ketik/pilih Nama Lokasi Sumur!']);
+            return ($this->response ?? service('response'))->setJSON(['status' => 'error', 'message' => 'Silakan isi No. Well dan ketik/pilih Nama Lokasi Sumur!']);
         }
 
         $lokasi = $lokasiModel->find($finalLokasiId);
 
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         
         $data = [
             'rig_id'          => $rigId,
@@ -1309,7 +1309,7 @@ class DailyReport extends BaseController
                 $rigId
             );
 
-            return $this->response->setJSON([
+            return ($this->response ?? service('response'))->setJSON([
                 'status'          => 'success',
                 'id'              => $newId,
                 'lokasi_id'       => $finalLokasiId,
@@ -1319,13 +1319,13 @@ class DailyReport extends BaseController
                 'tanggal_mulai'   => $tglMulai,
                 'tanggal_selesai' => $tglSelesai,
                 'status_job'      => 'JOB PROGRESS',
-                'csrf_hash'       => csrf_hash(),
+                'csrf_hash'       => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
             ]);
         } catch (\Exception $e) {
-            return $this->response->setJSON([
+            return ($this->response ?? service('response'))->setJSON([
                 'status'    => 'error',
                 'message'   => $e->getMessage(),
-                'csrf_hash' => csrf_hash(),
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
             ]);
         }
     }
@@ -1401,7 +1401,7 @@ class DailyReport extends BaseController
 
     private function getReportMeta(int $rigId, int $bulan, int $tahun): array
     {
-        $db = \Config\Database::connect();
+        $db = \Config\Database::connect('default');
         $row = $db->table('monthly_summary')
             ->where('rig_id', $rigId)
             ->where('bulan', $bulan)
@@ -1609,5 +1609,164 @@ class DailyReport extends BaseController
         }
 
         return redirect()->back()->with('success', 'Lampiran dokumen laporan berhasil dihapus.');
+    }
+
+    /**
+     * TAMBAH HARI (+ Hari) PADA JADWAL WELL JOB AKTIF
+     */
+    public function tambahHari(int $wellId)
+    {
+        $well = $this->dailyReportModel->find($wellId);
+        if (!$well) {
+            return ($this->response ?? service('response'))->setJSON([
+                'status'    => 'error',
+                'message'   => 'Pekerjaan sumur tidak ditemukan.',
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
+        $bulan = (int)$well['bulan'];
+        $tahun = (int)$well['tahun'];
+        $maxDays = cal_days_in_month(CAL_GREGORIAN, $bulan, $tahun);
+        $maxDatePeriod = sprintf('%04d-%02d-%02d', $tahun, $bulan, $maxDays);
+        $minDatePeriod = sprintf('%04d-%02d-01', $tahun, $bulan);
+
+        $currentStart = $well['tanggal_mulai'] ?: $minDatePeriod;
+        $currentEnd   = $well['tanggal_selesai'] ?: $currentStart;
+
+        $newEnd = date('Y-m-d', strtotime($currentEnd . ' +1 day'));
+
+        if ($newEnd > $maxDatePeriod) {
+            return ($this->response ?? service('response'))->setJSON([
+                'status'    => 'error',
+                'message'   => "Jadwal sudah mencapai batas akhir bulan (" . date('d/m/Y', strtotime($maxDatePeriod)) . "). Jika operasi berlanjut ke bulan depan, silakan daftarkan di periode bulan berikutnya.",
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
+        // Simpan tanggal selesai baru ke database
+        $this->dailyReportModel->update($wellId, [
+            'tanggal_selesai' => $newEnd,
+        ]);
+
+        $this->recalcParentWell($wellId);
+
+        // Rekalkulasi Monthly Summary
+        $summaryModel = new MonthlySummaryModel();
+        $summaryModel->hitungDanSimpan((int)$well['rig_id'], $bulan, $tahun);
+
+        $rig = $this->rigModel->find($well['rig_id']);
+        $rigKode = $rig['kode'] ?? "Rig #{$well['rig_id']}";
+        $totalDays = (int)round((strtotime($newEnd) - strtotime($currentStart)) / 86400) + 1;
+
+        ActivityLogModel::record(
+            'DAILY_REPORT',
+            'TAMBAH_HARI_WELL',
+            "Menambah 1 hari kerja pada Well #{$well['no_well']} ({$rigKode}). Jadwal selesai diperpanjang ke " . date('d/m/Y', strtotime($newEnd)) . " (Total: {$totalDays} Hari).",
+            (int)$well['rig_id']
+        );
+
+        return ($this->response ?? service('response'))->setJSON([
+            'status'          => 'success',
+            'message'         => "Jadwal Well #{$well['no_well']} berhasil ditambah 1 hari hingga " . date('d/m/Y', strtotime($newEnd)) . " (Total {$totalDays} hari)!",
+            'tanggal_mulai'   => $currentStart,
+            'tanggal_selesai' => $newEnd,
+            'added_date'      => $newEnd,
+            'total_hari'      => $totalDays,
+            'csrf_hash'       => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+        ]);
+    }
+
+    /**
+     * KURANG / HAPUS HARI (- Hari) PADA JADWAL WELL JOB AKTIF
+     */
+    public function kurangHari(int $wellId)
+    {
+        $well = $this->dailyReportModel->find($wellId);
+        if (!$well) {
+            return ($this->response ?? service('response'))->setJSON([
+                'status'    => 'error',
+                'message'   => 'Pekerjaan sumur tidak ditemukan.',
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
+        $bulan = (int)$well['bulan'];
+        $tahun = (int)$well['tahun'];
+        $minDatePeriod = sprintf('%04d-%02d-01', $tahun, $bulan);
+
+        $currentStart = $well['tanggal_mulai'] ?: $minDatePeriod;
+        $currentEnd   = $well['tanggal_selesai'] ?: $currentStart;
+
+        if ($currentEnd <= $currentStart) {
+            return ($this->response ?? service('response'))->setJSON([
+                'status'    => 'error',
+                'message'   => "Jadwal sumur sudah mencapai batas minimum (1 hari kerja: " . date('d/m/Y', strtotime($currentStart)) . "). Tidak dapat dikurangi lagi.",
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
+        $dateToRemove = $currentEnd;
+        $newEnd = date('Y-m-d', strtotime($currentEnd . ' -1 day'));
+
+        $db = \Config\Database::connect('default');
+
+        // Cek apakah tanggal yang dihapus memiliki catatan log harian
+        $existingLog = $db->table('daily_report_log')
+            ->where('daily_report_id', $wellId)
+            ->where('tanggal', $dateToRemove)
+            ->get()->getRowArray();
+
+        $deletedLogHours = 0;
+        if ($existingLog) {
+            $deletedLogHours = (float)($existingLog['total_hrs'] ?? ($existingLog['miru_jam'] + $existingLog['ops_jam'] + $existingLog['total_dt']));
+
+            // Hapus rincian DT terkait pada tanggal tersebut
+            $this->dailyReportDtModel
+                ->where('daily_report_id', $wellId)
+                ->where('tanggal', $dateToRemove)
+                ->delete();
+
+            // Hapus baris daily_report_log
+            $db->table('daily_report_log')->where('id', $existingLog['id'])->delete();
+
+            // Sinkronkan ulang NPT Harian untuk tanggal tersebut
+            $this->syncRigDateToNpt((int)$well['rig_id'], $dateToRemove);
+        }
+
+        // Update tanggal selesai baru ke database
+        $this->dailyReportModel->update($wellId, [
+            'tanggal_selesai' => $newEnd,
+        ]);
+
+        $this->recalcParentWell($wellId);
+
+        // Rekalkulasi Monthly Summary seketika agar sinkron 100%
+        $summaryModel = new MonthlySummaryModel();
+        $summaryModel->hitungDanSimpan((int)$well['rig_id'], $bulan, $tahun);
+
+        $rig = $this->rigModel->find($well['rig_id']);
+        $rigKode = $rig['kode'] ?? "Rig #{$well['rig_id']}";
+        $totalDays = (int)round((strtotime($newEnd) - strtotime($currentStart)) / 86400) + 1;
+
+        $logNotes = $deletedLogHours > 0 ? " (Catatan log {$deletedLogHours} jam pada {$dateToRemove} telah dihapus)" : "";
+        ActivityLogModel::record(
+            'DAILY_REPORT',
+            'KURANG_HARI_WELL',
+            "Mengurangi 1 hari kerja pada Well #{$well['no_well']} ({$rigKode}). Jadwal selesai disesuaikan ke " . date('d/m/Y', strtotime($newEnd)) . "{$logNotes}.",
+            (int)$well['rig_id']
+        );
+
+        return ($this->response ?? service('response'))->setJSON([
+            'status'          => 'success',
+            'message'         => "Jadwal Well #{$well['no_well']} berhasil dikurangi 1 hari (Tanggal selesai sekarang: " . date('d/m/Y', strtotime($newEnd)) . ")" . ($deletedLogHours > 0 ? " serta {$deletedLogHours} jam log pada tanggal " . date('d/m/Y', strtotime($dateToRemove)) . " telah dibersihkan." : "."),
+            'tanggal_mulai'   => $currentStart,
+            'tanggal_selesai' => $newEnd,
+            'removed_date'    => $dateToRemove,
+            'had_log'         => ($deletedLogHours > 0),
+            'deleted_hours'   => $deletedLogHours,
+            'total_hari'      => $totalDays,
+            'csrf_hash'       => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+        ]);
     }
 }

@@ -6,6 +6,7 @@ use CodeIgniter\Model;
 
 class NptModel extends Model
 {
+    protected $DBGroup       = 'default';
     protected $table         = 'npt_harian';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';

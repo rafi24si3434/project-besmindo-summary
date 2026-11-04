@@ -172,6 +172,10 @@
 
     <!-- ═══ 3. PANEL FILTER & NAVIGASI PERIODE (BESAR, JELAS, MUDAH DIGUNAKAN) ══════ -->
     <style>
+        .font-num,
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
         .dr-surface-card {
             background-color: var(--card);
             border: 1px solid var(--border);

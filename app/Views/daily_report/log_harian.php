@@ -2,28 +2,29 @@
 
 <?= $this->section('content') ?>
 <style>
-    /* ═══ LOG HARIAN — EXECUTIVE LEDGER DUAL-THEME SYSTEM (DARK & LIGHT) ═══ */
+    /* ═══ LOG HARIAN — ULTRA-MINIMALIST EXECUTIVE DUAL-THEME SYSTEM (SENIOR-PROOF) ═══ */
     :root {
-        --lh-card-bg: #0d111a;
+        /* Dark Theme Default */
+        --lh-card-bg: #0c1017;
         --lh-card-border: rgba(255, 255, 255, 0.08);
-        --lh-card-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
-        --lh-sub-bg: #080b11;
+        --lh-card-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.5);
+        --lh-sub-bg: #070a0f;
         --lh-sub-border: rgba(255, 255, 255, 0.06);
-        --lh-input-bg: #06080d;
-        --lh-input-border: #222d40;
+        --lh-input-bg: #05080d;
+        --lh-input-border: #1e293b;
         --lh-input-text: #f8fafc;
         --lh-text-title: #f8fafc;
         --lh-text-sec: #cbd5e1;
         --lh-text-muted: #64748b;
         --lh-divider: rgba(255, 255, 255, 0.07);
-        --lh-btn-bg: #141c2b;
-        --lh-btn-border: #25334a;
+        --lh-btn-bg: #111722;
+        --lh-btn-border: #222f42;
         --lh-btn-text: #e2e8f0;
-        --lh-btn-hover-bg: #1e293b;
+        --lh-btn-hover-bg: #1a2332;
         --lh-btn-hover-border: #38bdf8;
-        --lh-table-head-bg: #080b12;
+        --lh-table-head-bg: #070a10;
         --lh-table-head-text: #94a3b8;
-        --lh-row-hover: rgba(56, 189, 248, 0.05);
+        --lh-row-hover: rgba(56, 189, 248, 0.04);
         --lh-row-active: rgba(56, 189, 248, 0.12);
         --lh-ledger-row-bg: #090d14;
         --lh-ledger-row-hover: #0e1420;
@@ -34,9 +35,10 @@
     }
 
     :root[data-theme="light"] {
+        /* Light Theme (Clean Minimalist Editorial) */
         --lh-card-bg: #ffffff;
         --lh-card-border: #e2e8f0;
-        --lh-card-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+        --lh-card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
         --lh-sub-bg: #f8fafc;
         --lh-sub-border: #e2e8f0;
         --lh-input-bg: #ffffff;
@@ -51,7 +53,7 @@
         --lh-btn-text: #1e293b;
         --lh-btn-hover-bg: #f0f9ff;
         --lh-btn-hover-border: #0284c7;
-        --lh-table-head-bg: #f1f5f9;
+        --lh-table-head-bg: #f8fafc;
         --lh-table-head-text: #475569;
         --lh-row-hover: rgba(2, 132, 199, 0.04);
         --lh-row-active: rgba(2, 132, 199, 0.09);
@@ -63,18 +65,24 @@
         --lh-dt-active-rose-border: #f43f5e;
     }
 
+    /* Tabular numbers for all precision figures */
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
     .lh-surface-card {
         background: var(--lh-card-bg);
         border: 1px solid var(--lh-card-border);
-        border-radius: 14px;
+        border-radius: 16px;
         box-shadow: var(--lh-card-shadow);
         color: var(--lh-text-sec);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .lh-sub-panel {
         background: var(--lh-sub-bg);
         border: 1px solid var(--lh-sub-border);
-        border-radius: 11px;
+        border-radius: 12px;
         color: var(--lh-text-sec);
     }
 
@@ -86,9 +94,10 @@
 
     .lh-control-box {
         background: var(--lh-input-bg);
-        border: 1px solid var(--lh-input-border);
+        border: 1.5px solid var(--lh-input-border);
         color: var(--lh-input-text);
-        border-radius: 9px;
+        border-radius: 10px;
+        min-height: 40px;
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .lh-control-box:focus {
@@ -112,7 +121,7 @@
         user-select: none;
     }
     .tp-dropdown-menu {
-        backdrop-filter: blur(10px);
+        backdrop-filter: blur(12px);
     }
     .tp-opt-item {
         user-select: none;
@@ -129,7 +138,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 6px 11px;
+        padding: 6px 12px;
         border-radius: 8px;
         font-size: 11px;
         font-weight: 700;
@@ -139,18 +148,22 @@
         transition: all 0.15s ease;
         cursor: pointer;
         text-decoration: none;
+        min-height: 34px;
     }
     .lh-preset-btn:hover {
         border-color: var(--lh-btn-hover-border);
         background: var(--lh-btn-hover-bg);
         color: var(--lh-text-title);
     }
+    .lh-preset-btn:active {
+        transform: scale(0.98);
+    }
 
     /* ═══ 13 POS DOWNTIME LEDGER TABLE ROWS ═══ */
     .lh-ledger-grid {
         display: grid;
         grid-template-columns: repeat(1, minmax(0, 1fr));
-        gap: 8px;
+        gap: 10px;
     }
     @media (min-width: 640px) {
         .lh-ledger-grid {
@@ -162,11 +175,11 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        padding: 8px 11px;
+        gap: 12px;
+        padding: 10px 14px;
         background: var(--lh-ledger-row-bg);
         border: 1px solid var(--lh-sub-border);
-        border-radius: 10px;
+        border-radius: 12px;
         transition: all 0.15s ease;
     }
     .lh-ledger-item:hover {
@@ -183,12 +196,12 @@
     }
 
     .lh-num-badge {
-        width: 24px;
-        height: 24px;
-        border-radius: 6px;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
         font-family: 'JetBrains Mono', monospace;
-        font-size: 10px;
-        font-weight: 700;
+        font-size: 11px;
+        font-weight: 800;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -209,20 +222,28 @@
     }
 
     .lh-sisa-mini-btn {
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 700;
-        padding: 3px 6px;
-        border-radius: 5px;
+        padding: 5px 9px;
+        border-radius: 7px;
         background: var(--lh-btn-bg);
         border: 1px solid var(--lh-btn-border);
-        color: var(--lh-text-muted);
+        color: var(--lh-text-sec);
         cursor: pointer;
         transition: all 0.12s ease;
         flex-shrink: 0;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
     .lh-sisa-mini-btn:hover {
         border-color: #0ea5e9;
         color: #0ea5e9;
+        background: rgba(14, 165, 233, 0.08);
+    }
+    .lh-sisa-mini-btn:active {
+        transform: scale(0.96);
     }
 
     .lh-table-head {
@@ -298,13 +319,13 @@
         color: #be123c;
     }
 
-    /* ═══ PROMINENT TACTILE "+ SUMUR BARU" CTA BUTTON (DESIGN-TASTE) ═══ */
+    /* ═══ PROMINENT TACTILE "+ SUMUR BARU" CTA BUTTON (SENIOR-PROOF) ═══ */
     .lh-btn-new-well {
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        padding: 8px 14px;
-        border-radius: 10px;
+        padding: 9px 16px;
+        border-radius: 12px;
         background: #0284c7;
         color: #ffffff;
         border: 1px solid rgba(255, 255, 255, 0.16);
@@ -313,23 +334,24 @@
         cursor: pointer;
         transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
         text-decoration: none;
+        min-height: 44px;
     }
     .lh-btn-new-well:hover {
         background: #0369a1;
         box-shadow: 0 4px 12px rgba(2, 132, 199, 0.38);
     }
     .lh-btn-new-well:active {
-        transform: translateY(1px);
+        transform: scale(0.98);
     }
     .lh-btn-new-well-icon {
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        background: rgba(255, 255, 255, 0.18);
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.2);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 12px;
+        font-size: 13px;
         flex-shrink: 0;
     }
 
@@ -337,13 +359,13 @@
     .lh-next-well-banner {
         background: rgba(16, 185, 129, 0.08);
         border: 1px solid rgba(16, 185, 129, 0.32);
-        border-radius: 11px;
-        padding: 10px 14px;
+        border-radius: 14px;
+        padding: 12px 16px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 12px;
     }
     :root[data-theme="light"] .lh-next-well-banner {
         background: #ecfdf5;
@@ -353,7 +375,8 @@
     /* ═══ TACTILE ACTION BUTTONS (STICKY SIDEBAR COMMAND SYSTEM) ═══ */
     .lh-btn-submit-main {
         width: 100%;
-        padding: 12px 16px;
+        min-height: 48px;
+        padding: 12px 18px;
         border-radius: 12px;
         font-size: 13px;
         font-weight: 800;
@@ -366,17 +389,17 @@
         border: 1px solid rgba(255, 255, 255, 0.15);
         background: #0284c7;
         color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+        box-shadow: 0 4px 14px rgba(2, 132, 199, 0.32);
     }
     .lh-btn-submit-main * {
         color: #ffffff !important;
     }
     .lh-btn-submit-main:hover {
         background: #0369a1;
-        box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45);
+        box-shadow: 0 6px 18px rgba(2, 132, 199, 0.42);
     }
     .lh-btn-submit-main:active {
-        transform: translateY(1px);
+        transform: scale(0.98);
     }
     .lh-btn-submit-main:disabled {
         opacity: 0.55;
@@ -392,7 +415,7 @@
         background: #0284c7 !important;
         border-color: #0369a1 !important;
         color: #ffffff !important;
-        box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+        box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
     }
     :root[data-theme="light"] .lh-btn-submit-main * {
         color: #ffffff !important;
@@ -404,7 +427,8 @@
     /* Tombol Lanjut Buat Sumur Baru */
     .lh-btn-save-next {
         width: 100%;
-        padding: 11px 14px;
+        min-height: 44px;
+        padding: 10px 14px;
         border-radius: 12px;
         font-size: 12px;
         font-weight: 800;
@@ -415,7 +439,7 @@
         cursor: pointer;
         transition: all 0.15s ease;
         background: rgba(16, 185, 129, 0.08);
-        border: 1px solid rgba(16, 185, 129, 0.35);
+        border: 1.5px solid rgba(16, 185, 129, 0.35);
         color: #34d399 !important;
     }
     .lh-btn-save-next * {
@@ -430,17 +454,16 @@
         color: #6ee7b7 !important;
     }
     .lh-btn-save-next:active {
-        transform: translateY(1px);
+        transform: scale(0.98);
     }
     .lh-btn-save-next:disabled {
         opacity: 0.5;
         cursor: not-allowed;
     }
 
-    /* Light Mode Default: Soft Mint Pastel Background with High-Contrast Deep Green Text */
     :root[data-theme="light"] .lh-btn-save-next {
         background: #f0fdf4 !important;
-        border: 1px solid #86efac !important;
+        border: 1.5px solid #86efac !important;
         color: #15803d !important;
     }
     :root[data-theme="light"] .lh-btn-save-next * {
@@ -455,7 +478,6 @@
         color: #166534 !important;
     }
 
-    /* State Highlight: Saat Jadwal Sumur Selesai (Beralih jadi Solid CTA Emerald) */
     .lh-btn-save-next.is-highlighted {
         background: #059669 !important;
         border: 1px solid #047857 !important;
@@ -481,7 +503,8 @@
     /* Reset Button */
     .lh-btn-reset {
         width: 100%;
-        padding: 9px 12px;
+        min-height: 38px;
+        padding: 8px 12px;
         border-radius: 10px;
         font-size: 11px;
         font-weight: 700;
@@ -491,29 +514,22 @@
         gap: 6px;
         cursor: pointer;
         transition: all 0.15s ease;
-        background: #141c2b;
-        border: 1px solid #25334a;
-        color: #94a3b8;
+        background: var(--lh-btn-bg);
+        border: 1px solid var(--lh-btn-border);
+        color: var(--lh-text-muted);
     }
     .lh-btn-reset:hover {
-        background: #1e293b;
-        color: #f8fafc;
-        border-color: #38bdf8;
+        background: var(--lh-btn-hover-bg);
+        color: var(--lh-text-title);
+        border-color: var(--lh-btn-hover-border);
     }
-    :root[data-theme="light"] .lh-btn-reset {
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        color: #475569;
-    }
-    :root[data-theme="light"] .lh-btn-reset:hover {
-        background: #f1f5f9;
-        border-color: #94a3b8;
-        color: #0f172a;
+    .lh-btn-reset:active {
+        transform: scale(0.98);
     }
 
     /* Contextual Sidebar Notice */
     .lh-sidebar-notice {
-        padding: 10px 12px;
+        padding: 12px 14px;
         border-radius: 12px;
         background: rgba(16, 185, 129, 0.08);
         border: 1px solid rgba(16, 185, 129, 0.3);
@@ -892,11 +908,11 @@ $nextNoWellAuto = $maxWellNo + 1;
                                 <div class="flex items-center gap-2 shrink-0">
                                     <button type="button" onclick="fillRemainingToField('inputMiru')"
                                         class="lh-sisa-mini-btn !px-3 !py-2 !text-xs !rounded-lg" title="Isi sisa jam ke MIRU">+Sisa</button>
-                                    <div class="relative w-36 sm:w-40">
+                                    <div class="relative w-36 sm:w-44">
                                         <input type="number" step="0.01" min="0" max="24" name="miru_jam" id="inputMiru" value="0"
                                             oninput="calcDailyTotal()"
-                                            class="lh-control-box w-full px-3.5 py-2.5 font-mono text-lg sm:text-xl font-black text-right pr-11">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold lh-text-muted pointer-events-none">jam</span>
+                                            class="lh-control-box w-full px-3.5 py-2.5 font-mono tabular-nums text-xl sm:text-2xl font-black text-right pr-12 min-h-[48px]">
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold lh-text-muted pointer-events-none">jam</span>
                                     </div>
                                 </div>
                             </div>
@@ -918,11 +934,11 @@ $nextNoWellAuto = $maxWellNo + 1;
                                 <div class="flex items-center gap-2 shrink-0">
                                     <button type="button" onclick="fillRemainingToField('inputOps')"
                                         class="lh-sisa-mini-btn !px-3 !py-2 !text-xs !rounded-lg" title="Isi sisa jam ke Operasi">+Sisa</button>
-                                    <div class="relative w-36 sm:w-40">
+                                    <div class="relative w-36 sm:w-44">
                                         <input type="number" step="0.01" min="0" max="24" name="ops_jam" id="inputOps" value="0"
                                             oninput="calcDailyTotal()"
-                                            class="lh-control-box w-full px-3.5 py-2.5 font-mono text-lg sm:text-xl font-black text-right pr-11">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold lh-text-muted pointer-events-none">jam</span>
+                                            class="lh-control-box w-full px-3.5 py-2.5 font-mono tabular-nums text-xl sm:text-2xl font-black text-right pr-12 min-h-[48px]">
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold lh-text-muted pointer-events-none">jam</span>
                                     </div>
                                 </div>
                             </div>
@@ -947,10 +963,10 @@ $nextNoWellAuto = $maxWellNo + 1;
 
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 rounded-md lh-badge-amber text-[11px] font-mono font-bold">
-                                Subtotal SBWC: <strong id="labelSbwcTotal">0.00</strong>j
+                                Subtotal SBWC: <strong id="labelSbwcTotal" class="tabular-nums">0.00</strong>j
                             </span>
                             <span class="px-2.5 py-1 rounded-md lh-badge-rose text-[11px] font-mono font-bold">
-                                Subtotal UNPAID: <strong id="labelUnpaidTotal">0.00</strong>j
+                                Subtotal UNPAID: <strong id="labelUnpaidTotal" class="tabular-nums">0.00</strong>j
                             </span>
                         </div>
                     </div>
@@ -995,12 +1011,12 @@ $nextNoWellAuto = $maxWellNo + 1;
                                         class="lh-sisa-mini-btn" title="Isi sisa jam hari ini ke <?= $item['label'] ?>">
                                         +Sisa
                                     </button>
-                                    <div class="relative w-24">
+                                    <div class="relative w-24 sm:w-28">
                                         <input type="number" step="0.25" min="0" max="24"
                                             name="<?= $item['name'] ?>" id="<?= $item['name'] ?>" value="0"
                                             oninput="calcDailyTotal()"
-                                            class="dt-input dt-sbwc lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold pr-7">
-                                        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono lh-text-muted pointer-events-none">j</span>
+                                            class="dt-input dt-sbwc lh-control-box w-full px-2.5 py-1.5 text-right font-mono tabular-nums text-xs sm:text-sm font-bold pr-7 min-h-[38px]">
+                                        <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold lh-text-muted pointer-events-none">j</span>
                                     </div>
                                 </div>
                             </div>
@@ -1017,7 +1033,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                                             Waiting on 3rd Party (Perusahaan Jasa / Umum)
                                         </span>
                                         <span class="text-[11px] lh-text-muted ml-1.5">
-                                            Total: <strong id="label3rdTotal" class="font-mono text-amber-500">0.00</strong> Jam
+                                            Total: <strong id="label3rdTotal" class="font-mono tabular-nums text-amber-500">0.00</strong> Jam
                                         </span>
                                     </div>
                                 </div>
@@ -1140,12 +1156,12 @@ $nextNoWellAuto = $maxWellNo + 1;
                                         class="lh-sisa-mini-btn" title="Isi sisa jam ke Repair Rig">
                                         +Sisa
                                     </button>
-                                    <div class="relative w-24">
+                                    <div class="relative w-24 sm:w-28">
                                         <input type="number" step="0.25" min="0" max="24"
                                             name="dt_rig" id="dt_rig" value="0"
                                             oninput="calcDailyTotal()"
-                                            class="dt-input dt-unpaid lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold pr-7">
-                                        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono lh-text-muted pointer-events-none">j</span>
+                                            class="dt-input dt-unpaid lh-control-box w-full px-2.5 py-1.5 text-right font-mono tabular-nums text-xs sm:text-sm font-bold pr-7 min-h-[38px]">
+                                        <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold lh-text-muted pointer-events-none">j</span>
                                     </div>
                                 </div>
                             </div>
@@ -1166,12 +1182,12 @@ $nextNoWellAuto = $maxWellNo + 1;
                                         class="lh-sisa-mini-btn" title="Isi sisa jam ke Waiting Tool">
                                         +Sisa
                                     </button>
-                                    <div class="relative w-24">
+                                    <div class="relative w-24 sm:w-28">
                                         <input type="number" step="0.25" min="0" max="24"
                                             name="dt_tool" id="dt_tool" value="0"
                                             oninput="calcDailyTotal()"
-                                            class="dt-input dt-unpaid lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold pr-7">
-                                        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono lh-text-muted pointer-events-none">j</span>
+                                            class="dt-input dt-unpaid lh-control-box w-full px-2.5 py-1.5 text-right font-mono tabular-nums text-xs sm:text-sm font-bold pr-7 min-h-[38px]">
+                                        <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold lh-text-muted pointer-events-none">j</span>
                                     </div>
                                 </div>
                             </div>
@@ -1282,45 +1298,45 @@ $nextNoWellAuto = $maxWellNo + 1;
                         </span>
                     </div>
 
-                    <!-- Angka Utama Total Jam -->
-                    <div class="lh-sub-panel p-4 text-center">
-                        <div class="text-[11px] font-bold uppercase tracking-wider lh-text-muted mb-1" id="remainingHoursHint">
+                    <!-- Angka Utama Total Jam & Sleek 24H Gauge -->
+                    <div class="lh-sub-panel p-4 sm:p-5 text-center border border-slate-200 dark:border-white/5">
+                        <div class="text-[11px] font-mono font-bold uppercase tracking-wider lh-text-muted mb-1.5 tabular-nums" id="remainingHoursHint">
                             Sisa Hari Ini: 24.00 Jam
                         </div>
-                        <div id="labelGrandTotal" class="font-mono font-black text-2xl tracking-tight text-sky-500">
+                        <div id="labelGrandTotal" class="font-mono font-black text-2xl sm:text-3xl tracking-tight text-sky-600 dark:text-sky-400 tabular-nums">
                             0.00 / 24.00 Jam
                         </div>
 
-                        <!-- Progress Bar 24 Jam -->
-                        <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden flex mt-3">
-                            <div id="barOtherWell" class="h-full bg-violet-500 transition-all duration-200" style="width:0%" title="Jam Sumur Lain"></div>
-                            <div id="barMiru" class="h-full bg-sky-500 transition-all duration-200" style="width:0%" title="MIRU"></div>
-                            <div id="barOps" class="h-full bg-emerald-500 transition-all duration-200" style="width:0%" title="Operasi"></div>
-                            <div id="barSbwc" class="h-full bg-amber-500 transition-all duration-200" style="width:0%" title="SBWC"></div>
-                            <div id="barUnpaid" class="h-full bg-rose-500 transition-all duration-200" style="width:0%" title="Unpaid"></div>
+                        <!-- Sleek Capsule Progress Bar 24 Jam -->
+                        <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800/80 p-0.5 overflow-hidden flex border border-slate-300/70 dark:border-slate-700/60 shadow-inner mt-3">
+                            <div id="barOtherWell" class="h-full bg-violet-500 rounded-full transition-all duration-300" style="width:0%" title="Jam Sumur Lain"></div>
+                            <div id="barMiru" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width:0%" title="MIRU"></div>
+                            <div id="barOps" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width:0%" title="Operasi"></div>
+                            <div id="barSbwc" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%" title="SBWC"></div>
+                            <div id="barUnpaid" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width:0%" title="Unpaid"></div>
                         </div>
 
-                        <div id="badgeValidation" class="text-[11px] font-mono font-bold lh-text-sec mt-2.5">
+                        <div id="badgeValidation" class="text-[11px] font-mono font-bold lh-text-sec mt-2.5 tabular-nums">
                             ✓ Siap diisi (Maksimal 24.00 Jam/Hari)
                         </div>
                     </div>
 
-                    <!-- Breakdown Rincian Jam -->
+                    <!-- Breakdown Rincian Jam (Senior-Proof Tabular) -->
                     <div class="grid grid-cols-3 gap-2 text-center">
-                        <div class="lh-sub-panel p-2.5">
+                        <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
                             <span class="text-[10px] font-bold uppercase lh-text-muted block">MIRU</span>
-                            <strong id="recapMiru" class="font-mono text-sm font-black text-sky-500">0.00</strong>
-                            <span class="text-[10px] lh-text-muted">j</span>
+                            <strong id="recapMiru" class="font-mono tabular-nums text-sm sm:text-base font-black text-sky-500">0.00</strong>
+                            <span class="text-[10px] font-mono lh-text-muted">j</span>
                         </div>
-                        <div class="lh-sub-panel p-2.5">
+                        <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
                             <span class="text-[10px] font-bold uppercase lh-text-muted block">Operasi</span>
-                            <strong id="recapOps" class="font-mono text-sm font-black text-emerald-500">0.00</strong>
-                            <span class="text-[10px] lh-text-muted">j</span>
+                            <strong id="recapOps" class="font-mono tabular-nums text-sm sm:text-base font-black text-emerald-500">0.00</strong>
+                            <span class="text-[10px] font-mono lh-text-muted">j</span>
                         </div>
-                        <div class="lh-sub-panel p-2.5">
+                        <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
                             <span class="text-[10px] font-bold uppercase lh-text-muted block">Downtime</span>
-                            <strong id="recapDt" class="font-mono text-sm font-black text-amber-500">0.00</strong>
-                            <span class="text-[10px] lh-text-muted">j</span>
+                            <strong id="recapDt" class="font-mono tabular-nums text-sm sm:text-base font-black text-amber-500">0.00</strong>
+                            <span class="text-[10px] font-mono lh-text-muted">j</span>
                         </div>
                     </div>
 
@@ -2442,7 +2458,7 @@ $nextNoWellAuto = $maxWellNo + 1;
             const dayLabel = formatShortIndoDate(dStr);
             if (isFilled) {
                 const hrs = parseFloat(existingLog.total_hrs || 0).toFixed(2);
-                btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                btn.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-mono tabular-nums font-bold min-h-[34px] transition flex items-center gap-1.5 cursor-pointer ${
                     isActive
                         ? 'bg-emerald-600 text-white ring-2 ring-emerald-400/50 shadow-sm'
                         : 'lh-badge-emerald'
@@ -2451,7 +2467,7 @@ $nextNoWellAuto = $maxWellNo + 1;
             } else {
                 const sisaJam = Math.max(0, 24.0 - otherInfo.hours).toFixed(0);
                 const subText = otherInfo.hours > 0 ? `Sisa ${sisaJam}j` : 'Kosong';
-                btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                btn.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-mono tabular-nums font-bold min-h-[34px] transition flex items-center gap-1.5 cursor-pointer ${
                     isActive
                         ? 'bg-sky-600 text-white ring-2 ring-sky-400/50 shadow-sm'
                         : 'lh-pill-empty'

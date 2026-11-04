@@ -101,6 +101,30 @@
         color: var(--lh-text-title);
     }
 
+    /* Searchable Select / Combobox Vendor 3rd Party (Senior-Proof) */
+    .tp-combobox-wrapper {
+        position: relative;
+    }
+    .tp-combobox-wrapper.is-open {
+        z-index: 50;
+    }
+    .tp-combobox-trigger {
+        user-select: none;
+    }
+    .tp-dropdown-menu {
+        backdrop-filter: blur(10px);
+    }
+    .tp-opt-item {
+        user-select: none;
+    }
+    .tp-opt-item:hover {
+        background-color: rgba(14, 165, 233, 0.12);
+    }
+    .tp-opt-item.is-selected {
+        background-color: rgba(14, 165, 233, 0.18);
+        color: #38bdf8;
+    }
+
     .lh-preset-btn {
         display: inline-flex;
         align-items: center;
@@ -1006,24 +1030,85 @@ $nextNoWellAuto = $maxWellNo + 1;
 
                             <input type="hidden" name="dt_3rd_party" id="dt_3rd_party" value="0" class="dt-input dt-sbwc">
                             <div id="tpRowsList" class="space-y-2 pt-1">
-                                <div class="tp-entry-row grid grid-cols-12 gap-2 items-center">
+                                <div class="tp-entry-row grid grid-cols-12 gap-2 items-center" id="tp_row_initial">
                                     <div class="col-span-7 sm:col-span-8">
-                                        <select name="tp_company[]" class="tp-company-select lh-control-box w-full px-2.5 py-1.5 text-xs font-semibold cursor-pointer">
-                                            <option value="0">— Tanpa Perusahaan (3rd Party Umum) —</option>
-                                            <?php foreach ($thirdParties ?? [] as $tp): ?>
-                                            <option value="<?= $tp['id'] ?>">Perusahaan: <?= esc($tp['nama']) ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
+                                        <div class="relative tp-combobox-wrapper">
+                                            <input type="hidden" name="tp_company[]" class="tp-company-select" value="0" data-company-name="">
+                                            
+                                            <button type="button"
+                                                onclick="toggleTpDropdown(this)"
+                                                class="tp-combobox-trigger lh-control-box w-full px-3 py-2 text-xs font-semibold flex items-center justify-between text-left transition hover:border-sky-500 min-h-[38px] cursor-pointer">
+                                                <span class="flex items-center gap-2 min-w-0 mr-1.5">
+                                                    <i class="fa-solid fa-handshake text-amber-500 text-xs shrink-0"></i>
+                                                    <span class="tp-selected-label truncate font-bold text-xs lh-text-title">— Tanpa Perusahaan (3rd Party Umum) —</span>
+                                                </span>
+                                                <i class="fa-solid fa-chevron-down text-[11px] lh-text-muted shrink-0 transition-transform duration-200 tp-chevron"></i>
+                                            </button>
+
+                                            <div class="tp-dropdown-menu hidden absolute left-0 right-0 top-full mt-1.5 z-[60] rounded-xl shadow-2xl border border-slate-700/60 overflow-hidden"
+                                                 style="background: var(--lh-card-bg); box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);">
+                                                
+                                                <div class="p-2 border-b border-slate-700/50" style="background: var(--lh-input-bg);">
+                                                    <div class="relative flex items-center">
+                                                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-2.5 pointer-events-none"></i>
+                                                        <input type="text"
+                                                            placeholder="Cari nama vendor..."
+                                                            autocomplete="off"
+                                                            oninput="filterTpOptions(this)"
+                                                            class="tp-search-input w-full pl-8 pr-7 py-1.5 text-xs rounded-lg font-medium outline-none border focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                                                            style="background: var(--lh-card-bg); border-color: var(--lh-input-border); color: var(--lh-input-text);">
+                                                        <button type="button"
+                                                            onclick="clearTpSearch(this)"
+                                                            class="tp-clear-search hidden absolute right-2 text-slate-400 hover:text-rose-500 text-xs p-1"
+                                                            title="Hapus pencarian">
+                                                            <i class="fa-solid fa-xmark"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div class="tp-options-list max-h-52 overflow-y-auto p-1 divide-y divide-slate-800/40">
+                                                    <div role="button" tabindex="0"
+                                                        onclick="selectTpOption(this, 0, '— Tanpa Perusahaan (3rd Party Umum) —')"
+                                                        data-id="0"
+                                                        data-name="tanpa perusahaan umum 3rd party"
+                                                        class="tp-opt-item w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between hover:bg-sky-500/15 transition cursor-pointer is-selected bg-sky-500/10 text-sky-400">
+                                                        <span class="flex items-center gap-2 truncate">
+                                                            <i class="fa-solid fa-circle-notch text-[10px] text-amber-500/80"></i>
+                                                            <span class="truncate font-bold">— Tanpa Perusahaan (3rd Party Umum) —</span>
+                                                        </span>
+                                                        <i class="fa-solid fa-check text-sky-500 text-xs tp-opt-check"></i>
+                                                    </div>
+                                                    <?php foreach ($thirdParties ?? [] as $tp): ?>
+                                                    <div role="button" tabindex="0"
+                                                        onclick="selectTpOption(this, <?= $tp['id'] ?>, '<?= esc($tp['nama'], 'js') ?>')"
+                                                        data-id="<?= $tp['id'] ?>"
+                                                        data-name="<?= esc(strtolower($tp['nama'])) ?>"
+                                                        class="tp-opt-item w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between hover:bg-sky-500/15 transition cursor-pointer lh-text-title">
+                                                        <span class="flex items-center gap-2 truncate">
+                                                            <i class="fa-solid fa-building text-[10px] text-sky-500/80"></i>
+                                                            <span class="truncate font-bold"><?= esc($tp['nama']) ?></span>
+                                                        </span>
+                                                        <i class="fa-solid fa-check text-sky-500 text-xs tp-opt-check hidden"></i>
+                                                    </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+
+                                                <div class="tp-empty-state hidden px-4 py-3 text-center text-xs lh-text-muted">
+                                                    <i class="fa-solid fa-circle-exclamation text-amber-500 mr-1"></i>
+                                                    <span>Vendor tidak ditemukan di Master.</span>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                     <div class="col-span-4 sm:col-span-3">
                                         <input type="number" step="0.25" min="0" max="24" name="tp_hours[]" value="0" oninput="calc3rdPartyTotal()"
                                             placeholder="0.00 Jam"
-                                            class="dt-tp-input lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold">
+                                            class="dt-tp-input lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold min-h-[38px]">
                                     </div>
                                     <div class="col-span-1 flex justify-end">
                                         <button type="button" onclick="removeTpRow(this)" title="Hapus / Reset Baris"
-                                            class="lh-sisa-mini-btn w-7 h-7 flex items-center justify-center">
-                                            <i class="fa-solid fa-xmark text-xs"></i>
+                                            class="lh-sisa-mini-btn w-8 h-8 flex items-center justify-center rounded-lg hover:border-rose-500 hover:text-rose-500">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
                                         </button>
                                     </div>
                                 </div>
@@ -1596,8 +1681,11 @@ $nextNoWellAuto = $maxWellNo + 1;
                     const sel = row.querySelector('.tp-company-select');
                     const compId = parseInt(sel?.value || '0', 10);
                     let compName = '';
-                    if (compId > 0 && sel && sel.selectedIndex >= 0) {
-                        compName = (sel.options[sel.selectedIndex].text || '').replace(/^Perusahaan:\s*/i, '').trim();
+                    if (compId > 0) {
+                        compName = sel?.getAttribute('data-company-name') || (typeof getTpNameById === 'function' ? getTpNameById(compId) : '');
+                        if (!compName && sel?.options && sel.selectedIndex >= 0) {
+                            compName = (sel.options[sel.selectedIndex].text || '').replace(/^Perusahaan:\s*/i, '').trim();
+                        }
                     }
                     if (compName) {
                         nptParts.push(`${formatHrIndo(hrs)} HR WO 3rd Party (${compName}).`);
@@ -1678,37 +1766,255 @@ $nextNoWellAuto = $maxWellNo + 1;
         window.location.href = `<?= base_url('daily-report/log-harian') ?>/${rigId}/${bulan}/${tahun}`;
     }
 
-    const thirdPartyOptionsHtml = `
-        <option value="0">— Tanpa Perusahaan (3rd Party Umum) —</option>
+    const masterThirdParties = [
         <?php foreach ($thirdParties ?? [] as $tp): ?>
-        <option value="<?= $tp['id'] ?>">Perusahaan: <?= esc($tp['nama']) ?></option>
+        { id: <?= (int)$tp['id'] ?>, nama: <?= json_encode((string)$tp['nama']) ?> },
         <?php endforeach; ?>
-    `;
+    ];
+
+    function getTpNameById(id) {
+        id = parseInt(id, 10);
+        if (id <= 0) return '';
+        const found = masterThirdParties.find(tp => tp.id === id);
+        return found ? found.nama : '';
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderTpOptionsHtml(selectedId = 0) {
+        selectedId = parseInt(selectedId, 10) || 0;
+        let html = `
+            <div role="button" tabindex="0"
+                onclick="selectTpOption(this, 0, '— Tanpa Perusahaan (3rd Party Umum) —')"
+                data-id="0"
+                data-name="tanpa perusahaan umum 3rd party"
+                class="tp-opt-item w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between hover:bg-sky-500/15 transition cursor-pointer ${selectedId === 0 ? 'is-selected bg-sky-500/10 text-sky-400' : 'lh-text-title'}">
+                <span class="flex items-center gap-2 truncate">
+                    <i class="fa-solid fa-circle-notch text-[10px] text-amber-500/80"></i>
+                    <span class="truncate font-bold">— Tanpa Perusahaan (3rd Party Umum) —</span>
+                </span>
+                <i class="fa-solid fa-check text-sky-500 text-xs tp-opt-check ${selectedId === 0 ? '' : 'hidden'}"></i>
+            </div>
+        `;
+
+        masterThirdParties.forEach(tp => {
+            const isSel = (selectedId === tp.id);
+            const escapedName = escapeHtml(tp.nama);
+            html += `
+                <div role="button" tabindex="0"
+                    onclick="selectTpOption(this, ${tp.id}, '${escapedName.replace(/'/g, "\\'")}')"
+                    data-id="${tp.id}"
+                    data-name="${escapedName.toLowerCase()}"
+                    class="tp-opt-item w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between hover:bg-sky-500/15 transition cursor-pointer ${isSel ? 'is-selected bg-sky-500/10 text-sky-400' : 'lh-text-title'}">
+                    <span class="flex items-center gap-2 truncate">
+                        <i class="fa-solid fa-building text-[10px] text-sky-500/80"></i>
+                        <span class="truncate font-bold">${escapedName}</span>
+                    </span>
+                    <i class="fa-solid fa-check text-sky-500 text-xs tp-opt-check ${isSel ? '' : 'hidden'}"></i>
+                </div>
+            `;
+        });
+
+        return html;
+    }
+
+    let tpRowSeq = 0;
 
     function addTpRow(companyId = 0, hours = 0) {
+        companyId = parseInt(companyId, 10) || 0;
+        tpRowSeq++;
+        const rowId = `tp_row_${Date.now()}_${tpRowSeq}`;
+        const compName = getTpNameById(companyId);
+        const labelText = companyId > 0 ? compName : '— Tanpa Perusahaan (3rd Party Umum) —';
+
         const list = document.getElementById('tpRowsList');
+        if (!list) return;
+
         const row = document.createElement('div');
         row.className = 'tp-entry-row grid grid-cols-12 gap-2 items-center';
+        row.id = rowId;
+
         row.innerHTML = `
             <div class="col-span-7 sm:col-span-8">
-                <select name="tp_company[]" onchange="calc3rdPartyTotal()" class="tp-company-select lh-control-box w-full px-2.5 py-1.5 text-xs font-semibold cursor-pointer">
-                    ${thirdPartyOptionsHtml}
-                </select>
+                <div class="relative tp-combobox-wrapper">
+                    <input type="hidden" name="tp_company[]" class="tp-company-select" value="${companyId}" data-company-name="${escapeHtml(compName)}">
+                    
+                    <button type="button"
+                        onclick="toggleTpDropdown(this)"
+                        class="tp-combobox-trigger lh-control-box w-full px-3 py-2 text-xs font-semibold flex items-center justify-between text-left transition hover:border-sky-500 min-h-[38px] cursor-pointer">
+                        <span class="flex items-center gap-2 min-w-0 mr-1.5">
+                            <i class="fa-solid fa-handshake text-amber-500 text-xs shrink-0"></i>
+                            <span class="tp-selected-label truncate font-bold text-xs lh-text-title">${escapeHtml(labelText)}</span>
+                        </span>
+                        <i class="fa-solid fa-chevron-down text-[11px] lh-text-muted shrink-0 transition-transform duration-200 tp-chevron"></i>
+                    </button>
+
+                    <div class="tp-dropdown-menu hidden absolute left-0 right-0 top-full mt-1.5 z-[60] rounded-xl shadow-2xl border border-slate-700/60 overflow-hidden"
+                         style="background: var(--lh-card-bg); box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);">
+                        
+                        <div class="p-2 border-b border-slate-700/50" style="background: var(--lh-input-bg);">
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-2.5 pointer-events-none"></i>
+                                <input type="text"
+                                    placeholder="Ketik cari nama vendor..."
+                                    autocomplete="off"
+                                    oninput="filterTpOptions(this)"
+                                    class="tp-search-input w-full pl-8 pr-7 py-1.5 text-xs rounded-lg font-medium outline-none border focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                                    style="background: var(--lh-card-bg); border-color: var(--lh-input-border); color: var(--lh-input-text);">
+                                <button type="button"
+                                    onclick="clearTpSearch(this)"
+                                    class="tp-clear-search hidden absolute right-2 text-slate-400 hover:text-rose-500 text-xs p-1"
+                                    title="Hapus pencarian">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="tp-options-list max-h-52 overflow-y-auto p-1 divide-y divide-slate-800/40">
+                            ${renderTpOptionsHtml(companyId)}
+                        </div>
+
+                        <div class="tp-empty-state hidden px-4 py-3 text-center text-xs lh-text-muted">
+                            <i class="fa-solid fa-circle-exclamation text-amber-500 mr-1"></i>
+                            <span>Vendor tidak ditemukan di Master.</span>
+                        </div>
+                    </div>
+                </div>
             </div>
+
             <div class="col-span-4 sm:col-span-3">
                 <input type="number" step="0.25" min="0" max="24" name="tp_hours[]" value="${hours}" oninput="calc3rdPartyTotal()"
                     placeholder="0.00 Jam"
-                    class="dt-tp-input lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold">
+                    class="dt-tp-input lh-control-box w-full px-2.5 py-1.5 text-right font-mono text-xs font-bold min-h-[38px]">
             </div>
+
             <div class="col-span-1 flex justify-end">
                 <button type="button" onclick="removeTpRow(this)" title="Hapus / Reset Baris"
-                    class="lh-sisa-mini-btn w-7 h-7 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark text-xs"></i>
+                    class="lh-sisa-mini-btn w-8 h-8 flex items-center justify-center rounded-lg hover:border-rose-500 hover:text-rose-500">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
             </div>
         `;
-        row.querySelector('.tp-company-select').value = String(companyId);
+
         list.appendChild(row);
+        calc3rdPartyTotal();
+    }
+
+    function toggleTpDropdown(triggerBtn) {
+        const wrapper = triggerBtn.closest('.tp-combobox-wrapper');
+        if (!wrapper) return;
+        const menu = wrapper.querySelector('.tp-dropdown-menu');
+        const chevron = wrapper.querySelector('.tp-chevron');
+        const searchInput = wrapper.querySelector('.tp-search-input');
+        const isHidden = menu.classList.contains('hidden');
+
+        closeAllTpDropdowns();
+
+        if (isHidden) {
+            wrapper.classList.add('is-open', 'z-50');
+            menu.classList.remove('hidden');
+            if (chevron) chevron.classList.add('rotate-180');
+            if (searchInput) {
+                searchInput.value = '';
+                filterTpOptions(searchInput);
+                setTimeout(() => searchInput.focus(), 40);
+            }
+        }
+    }
+
+    function closeAllTpDropdowns() {
+        document.querySelectorAll('.tp-dropdown-menu').forEach(menu => {
+            menu.classList.add('hidden');
+        });
+        document.querySelectorAll('.tp-chevron').forEach(chev => {
+            chev.classList.remove('rotate-180');
+        });
+        document.querySelectorAll('.tp-combobox-wrapper').forEach(w => {
+            w.classList.remove('is-open', 'z-50');
+        });
+    }
+
+    function filterTpOptions(searchInput) {
+        const wrapper = searchInput.closest('.tp-combobox-wrapper');
+        if (!wrapper) return;
+        const query = (searchInput.value || '').toLowerCase().trim();
+        const clearBtn = wrapper.querySelector('.tp-clear-search');
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', query === '');
+        }
+
+        const items = wrapper.querySelectorAll('.tp-opt-item');
+        const emptyState = wrapper.querySelector('.tp-empty-state');
+        let visibleCount = 0;
+
+        items.forEach(item => {
+            const name = (item.getAttribute('data-name') || '').toLowerCase();
+            if (query === '' || name.includes(query)) {
+                item.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                item.classList.add('hidden');
+            }
+        });
+
+        if (emptyState) {
+            emptyState.classList.toggle('hidden', visibleCount > 0);
+        }
+    }
+
+    function clearTpSearch(clearBtn) {
+        const wrapper = clearBtn.closest('.tp-combobox-wrapper');
+        if (!wrapper) return;
+        const searchInput = wrapper.querySelector('.tp-search-input');
+        if (searchInput) {
+            searchInput.value = '';
+            filterTpOptions(searchInput);
+            searchInput.focus();
+        }
+    }
+
+    function selectTpOption(optElement, id, name) {
+        const wrapper = optElement.closest('.tp-combobox-wrapper');
+        if (!wrapper) return;
+        id = parseInt(id, 10) || 0;
+
+        const hidden = wrapper.querySelector('.tp-company-select');
+        const label  = wrapper.querySelector('.tp-selected-label');
+        const menu   = wrapper.querySelector('.tp-dropdown-menu');
+        const chevron = wrapper.querySelector('.tp-chevron');
+
+        if (hidden) {
+            hidden.value = String(id);
+            hidden.setAttribute('data-company-name', id > 0 ? name : '');
+        }
+        if (label) {
+            label.textContent = (id > 0) ? name : '— Tanpa Perusahaan (3rd Party Umum) —';
+        }
+
+        // Update active checkmarks
+        wrapper.querySelectorAll('.tp-opt-item').forEach(item => {
+            const isMatch = (parseInt(item.getAttribute('data-id'), 10) === id);
+            item.classList.toggle('is-selected', isMatch);
+            item.classList.toggle('bg-sky-500/10', isMatch);
+            item.classList.toggle('text-sky-400', isMatch);
+            item.classList.toggle('lh-text-title', !isMatch);
+            const check = item.querySelector('.tp-opt-check');
+            if (check) check.classList.toggle('hidden', !isMatch);
+        });
+
+        // Close dropdown
+        if (menu) menu.classList.add('hidden');
+        if (chevron) chevron.classList.remove('rotate-180');
+        wrapper.classList.remove('is-open', 'z-50');
+
         calc3rdPartyTotal();
     }
 
@@ -1719,8 +2025,30 @@ $nextNoWellAuto = $maxWellNo + 1;
         if (rows.length > 1) {
             currentRow.remove();
         } else {
-            currentRow.querySelector('.tp-company-select').value = '0';
-            currentRow.querySelector('.dt-tp-input').value = '0';
+            // Reset single row back to 0 (Tanpa Perusahaan)
+            const wrapper = currentRow.querySelector('.tp-combobox-wrapper');
+            if (wrapper) {
+                const hidden = wrapper.querySelector('.tp-company-select');
+                const label  = wrapper.querySelector('.tp-selected-label');
+                if (hidden) {
+                    hidden.value = '0';
+                    hidden.setAttribute('data-company-name', '');
+                }
+                if (label) {
+                    label.textContent = '— Tanpa Perusahaan (3rd Party Umum) —';
+                }
+                wrapper.querySelectorAll('.tp-opt-item').forEach(opt => {
+                    const isZero = (opt.getAttribute('data-id') === '0');
+                    opt.classList.toggle('is-selected', isZero);
+                    opt.classList.toggle('bg-sky-500/10', isZero);
+                    opt.classList.toggle('text-sky-400', isZero);
+                    opt.classList.toggle('lh-text-title', !isZero);
+                    const check = opt.querySelector('.tp-opt-check');
+                    if (check) check.classList.toggle('hidden', !isZero);
+                });
+            }
+            const hourInput = currentRow.querySelector('.dt-tp-input');
+            if (hourInput) hourInput.value = '0';
         }
         calc3rdPartyTotal();
     }
@@ -3084,6 +3412,13 @@ $nextNoWellAuto = $maxWellNo + 1;
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeQuickWellModal();
+            closeAllTpDropdowns();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.tp-combobox-wrapper')) {
+            closeAllTpDropdowns();
         }
     });
 

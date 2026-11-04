@@ -168,6 +168,43 @@
             </div>
         </div>
 
+        <!-- Lampiran Dokumen Laporan Well Job -->
+        <div class="p-4 rounded-2xl bg-slate-850 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl <?= !empty($report['file_report']) ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-500 border border-slate-700' ?> flex items-center justify-center shrink-0 text-base">
+                    <i class="fa-solid <?= !empty($report['file_report']) ? 'fa-file-circle-check' : 'fa-file-circle-xmark' ?>"></i>
+                </div>
+                <div class="min-w-0">
+                    <span class="text-xs font-bold text-slate-400 block mb-0.5 uppercase tracking-wider">Dokumen / Laporan Well Job:</span>
+                    <?php if (!empty($report['file_report'])): ?>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-sm font-extrabold text-emerald-400 truncate"><?= esc($report['file_report_name'] ?? $report['file_report']) ?></span>
+                            <?php if (!empty($report['file_report_size'])): ?>
+                                <span class="text-xs font-mono text-slate-400">(<?= number_format($report['file_report_size'] / 1024, 1) ?> KB)</span>
+                            <?php endif; ?>
+                        </div>
+                    <?php else: ?>
+                        <span class="text-sm font-bold text-slate-500 italic">Belum ada dokumen laporan yang dilampirkan.</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <?php if (!empty($report['file_report'])): ?>
+                    <a href="<?= base_url('daily-report/download-lampiran/' . $report['id']) ?>" target="_blank"
+                       class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Unduh / Buka Laporan</span>
+                    </a>
+                <?php endif; ?>
+                <a href="<?= base_url('daily-report/edit/' . $report['id']) ?>"
+                   class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/30 text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span><?= !empty($report['file_report']) ? 'Ganti File' : 'Upload Laporan' ?></span>
+                </a>
+            </div>
+        </div>
+
         <!-- Catatan / Remark Operasi -->
         <?php if (!empty($report['remark'])): ?>
         <div class="p-4 rounded-2xl bg-slate-850 border border-slate-800">

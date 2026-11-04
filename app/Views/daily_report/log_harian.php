@@ -734,7 +734,9 @@ $nextNoWellAuto = $maxWellNo + 1;
                                     data-jarak="<?= (float)($w['jarak'] ?? 0) ?>"
                                     data-nowell="<?= esc($w['no_well']) ?>"
                                     data-lokasi="<?= esc($w['nama_lokasi']) ?>"
-                                    data-status="<?= esc($w['status_job'] ?: 'JOB PROGRESS') ?>">
+                                    data-status="<?= esc($w['status_job'] ?: 'JOB PROGRESS') ?>"
+                                    data-file="<?= !empty($w['file_report']) ? '1' : '0' ?>"
+                                    data-filename="<?= esc($w['file_report_name'] ?? '') ?>">
                                     Well #<?= $w['no_well'] ?> — <?= esc($w['nama_lokasi']) ?>
                                     (<?= date('d/m', strtotime($wStart)) ?> - <?= date('d/m/Y', strtotime($wEnd)) ?>)
                                 </option>
@@ -805,6 +807,12 @@ $nextNoWellAuto = $maxWellNo + 1;
                                     title="Pekerjaan sumur telah rampung, tetapkan tanggal berakhir dan selesaikan">
                                     <i class="fa-solid fa-flag-checkered text-[10px]"></i> Selesaikan Sumur
                                 </button>
+                                <a id="btnDownloadReportWell" href="#" target="_blank"
+                                    class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5"
+                                    title="Unduh Dokumen Laporan Well">
+                                    <i class="fa-solid fa-file-check text-emerald-400"></i>
+                                    <span id="labelDownloadReportWell">Laporan</span>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -1955,6 +1963,19 @@ $nextNoWellAuto = $maxWellNo + 1;
         }
         if (lockLabel) {
             lockLabel.textContent = `${wStart.slice(8,10)}/${wStart.slice(5,7)} - ${wEnd ? (wEnd.slice(8,10)+'/'+wEnd.slice(5,7)) : 'Berlanjut'}`;
+        }
+
+        const hasReportFile = opt.getAttribute('data-file') === '1';
+        const reportFileName = opt.getAttribute('data-filename') || 'Dokumen Laporan';
+        const btnDl = document.getElementById('btnDownloadReportWell');
+        if (btnDl) {
+            if (hasReportFile) {
+                btnDl.classList.remove('hidden');
+                btnDl.href = '<?= base_url('daily-report/download-lampiran') ?>/' + sel.value;
+                btnDl.title = `Unduh Laporan Well: ${reportFileName}`;
+            } else {
+                btnDl.classList.add('hidden');
+            }
         }
 
         const scheduleDates = getDatesBetween(wStart, wEnd);

@@ -265,23 +265,49 @@ class DailyReport extends BaseController
             return redirect()->back()->withInput()->with('error', 'Silakan ketik atau pilih Nama Sumur / Lokasi.');
         }
 
+        // Upload Dokumen Laporan Well Job (Opsional saat pendaftaran)
+        $fileReport = $this->request->getFile('file_report');
+        $savedFileName = null;
+        $savedOrigName = null;
+        $savedFileSize = null;
+        if ($fileReport && $fileReport->isValid() && !$fileReport->hasMoved()) {
+            $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+            $ext = strtolower($fileReport->getClientExtension());
+            if (in_array($ext, $allowedExts, true)) {
+                $uploadDir = WRITEPATH . 'uploads/report_well';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                $savedFileName = $fileReport->getRandomName();
+                $fileReport->move($uploadDir, $savedFileName);
+                $savedOrigName = $fileReport->getClientName();
+                $savedFileSize = $fileReport->getSize();
+            }
+        }
+
+        $isReportRequired = $this->request->getPost('is_report_required') ? 1 : 0;
+
         $dailyReportId = $this->dailyReportModel->insert([
-            'rig_id'          => $rigId,
-            'lokasi_id'       => $finalLokasiId,
-            'no_well'         => (int)$this->request->getPost('no_well'),
-            'tanggal_mulai'   => $tglMulai,
-            'tanggal_selesai' => $tglSelesai,
-            'jarak'           => (float)str_replace(',', '.', (string)$this->request->getPost('jarak')),
-            'miru_jam'        => 0,
-            'ops_jam'         => 0,
-            'total_dt'        => 0,
-            'total_jam'       => 0,
-            'status_job'      => $this->request->getPost('status_job') ?: 'JOB PROGRESS',
-            'remark'          => null,
-            'remark_unpaid'   => null,
-            'bulan'           => $bulan,
-            'tahun'           => $tahun,
-            'created_at'      => date('Y-m-d H:i:s'),
+            'rig_id'             => $rigId,
+            'lokasi_id'          => $finalLokasiId,
+            'no_well'            => (int)$this->request->getPost('no_well'),
+            'tanggal_mulai'      => $tglMulai,
+            'tanggal_selesai'    => $tglSelesai,
+            'jarak'              => (float)str_replace(',', '.', (string)$this->request->getPost('jarak')),
+            'miru_jam'           => 0,
+            'ops_jam'            => 0,
+            'total_dt'           => 0,
+            'total_jam'          => 0,
+            'status_job'         => $this->request->getPost('status_job') ?: 'JOB PROGRESS',
+            'remark'             => null,
+            'remark_unpaid'      => null,
+            'file_report'        => $savedFileName,
+            'file_report_name'   => $savedOrigName,
+            'file_report_size'   => $savedFileSize,
+            'is_report_required' => $isReportRequired,
+            'bulan'              => $bulan,
+            'tahun'              => $tahun,
+            'created_at'         => date('Y-m-d H:i:s'),
         ]);
 
         // Sinkronisasi ke Monthly Summary
@@ -292,10 +318,11 @@ class DailyReport extends BaseController
         $rig = $this->rigModel->find($rigId);
         $rigKode = $rig['kode'] ?? "Rig #{$rigId}";
         $noWell = (int)$this->request->getPost('no_well');
+        $docAudit = $savedFileName ? " (Dokumen Laporan: {$savedOrigName})" : "";
         ActivityLogModel::record(
             'DAILY_REPORT',
             'TAMBAH_SUMUR',
-            "Mendaftarkan pekerjaan sumur No. {$noWell} pada {$rigKode} (Jadwal: {$tglMulai} s/d {$tglSelesai}).",
+            "Mendaftarkan pekerjaan sumur No. {$noWell} pada {$rigKode} (Jadwal: {$tglMulai} s/d {$tglSelesai}){$docAudit}.",
             $rigId
         );
 
@@ -449,6 +476,33 @@ class DailyReport extends BaseController
             'jarak'           => $newJarak,
         ];
 
+        // Handle upload berkas laporan baru jika ada
+        $fileReport = $this->request->getFile('file_report');
+        if ($fileReport && $fileReport->isValid() && !$fileReport->hasMoved()) {
+            $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+            $ext = strtolower($fileReport->getClientExtension());
+            if (in_array($ext, $allowedExts, true)) {
+                $uploadDir = WRITEPATH . 'uploads/report_well';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                // Hapus berkas lama jika ada
+                if (!empty($report['file_report']) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $report['file_report'])) {
+                    @unlink($uploadDir . DIRECTORY_SEPARATOR . $report['file_report']);
+                }
+                $savedFileName = $fileReport->getRandomName();
+                $fileReport->move($uploadDir, $savedFileName);
+                $updateFields['file_report']      = $savedFileName;
+                $updateFields['file_report_name'] = $fileReport->getClientName();
+                $updateFields['file_report_size'] = $fileReport->getSize();
+            }
+        }
+
+        $isReportRequired = $this->request->getPost('is_report_required');
+        if ($isReportRequired !== null) {
+            $updateFields['is_report_required'] = $isReportRequired ? 1 : 0;
+        }
+
         if ($this->request->getPost('status_job')) {
             $updateFields['status_job'] = $this->request->getPost('status_job');
         }
@@ -502,6 +556,14 @@ class DailyReport extends BaseController
 
             // 2. Hapus seluruh baris log harian milik sumur ini
             $db->table('daily_report_log')->where('daily_report_id', $id)->delete();
+
+            // Hapus file fisik laporan jika ada
+            if (!empty($report['file_report'])) {
+                $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $report['file_report'];
+                if (file_exists($filepath)) {
+                    @unlink($filepath);
+                }
+            }
 
             // 3. Hapus rincian daily_report_dt & header sumur
             $this->dailyReportDtModel->where('daily_report_id', $id)->delete();
@@ -1281,9 +1343,41 @@ class DailyReport extends BaseController
         $tglSelesai = $this->request->getPost('tanggal_selesai') ?: date('Y-m-d');
         $statusJob  = $this->request->getPost('status_job') ?: 'JOB COMPLETED';
 
+        // Handle upload berkas laporan jika disertakan saat tutup sumur
+        $fileReport = $this->request->getFile('file_report');
+        $savedFileName = $well['file_report'] ?? null;
+        $savedOrigName = $well['file_report_name'] ?? null;
+        $savedFileSize = $well['file_report_size'] ?? null;
+
+        if ($fileReport && $fileReport->isValid() && !$fileReport->hasMoved()) {
+            $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+            $ext = strtolower($fileReport->getClientExtension());
+            if (in_array($ext, $allowedExts, true)) {
+                $uploadDir = WRITEPATH . 'uploads/report_well';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                if (!empty($savedFileName) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $savedFileName)) {
+                    @unlink($uploadDir . DIRECTORY_SEPARATOR . $savedFileName);
+                }
+                $savedFileName = $fileReport->getRandomName();
+                $fileReport->move($uploadDir, $savedFileName);
+                $savedOrigName = $fileReport->getClientName();
+                $savedFileSize = $fileReport->getSize();
+            }
+        }
+
+        // Cek syarat wajib upload laporan
+        if (!empty($well['is_report_required']) && empty($savedFileName)) {
+            return redirect()->back()->with('error', 'Pekerjaan sumur tidak dapat diselesaikan: Dokumen Laporan Well diwajibkan sebagai syarat kelengkapan sebelum status diselesaikan! Silakan lampirkan file dokumen laporan.');
+        }
+
         $this->dailyReportModel->update($wellId, [
-            'tanggal_selesai' => $tglSelesai,
-            'status_job'      => $statusJob,
+            'tanggal_selesai'  => $tglSelesai,
+            'status_job'       => $statusJob,
+            'file_report'      => $savedFileName,
+            'file_report_name' => $savedOrigName,
+            'file_report_size' => $savedFileSize,
         ]);
 
         // Rekalkulasi Monthly Summary
@@ -1464,5 +1558,56 @@ class DailyReport extends BaseController
 
         return redirect()->to(base_url("daily-report/{$rigId}/{$bulan}/{$tahun}"))
             ->with('success', "Tarif ODR {$rig['kode']} berhasil diubah menjadi Rp " . number_format($cleanOdr, 0, ',', '.') . " dan otomatis disinkronkan ke seluruh ringkasan KPI!");
+    }
+
+    /**
+     * Download / Buka Dokumen Laporan Well Job
+     */
+    public function downloadLampiran(int $id)
+    {
+        $report = $this->dailyReportModel->find($id);
+        if (!$report || empty($report['file_report'])) {
+            return redirect()->back()->with('error', 'Dokumen laporan tidak ditemukan.');
+        }
+
+        $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $report['file_report'];
+        if (!file_exists($filepath)) {
+            return redirect()->back()->with('error', 'File fisik laporan tidak ditemukan di server.');
+        }
+
+        $downloadName = !empty($report['file_report_name']) ? $report['file_report_name'] : $report['file_report'];
+        return $this->response->download($filepath, null)->setFileName($downloadName);
+    }
+
+    /**
+     * Hapus Lampiran Dokumen Laporan Well Job
+     */
+    public function hapusLampiran(int $id)
+    {
+        $report = $this->dailyReportModel->find($id);
+        if (!$report) {
+            return redirect()->back()->with('error', 'Pekerjaan sumur tidak ditemukan.');
+        }
+
+        if (!empty($report['file_report'])) {
+            $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $report['file_report'];
+            if (file_exists($filepath)) {
+                @unlink($filepath);
+            }
+            $this->dailyReportModel->update($id, [
+                'file_report'      => null,
+                'file_report_name' => null,
+                'file_report_size' => null,
+            ]);
+
+            ActivityLogModel::record(
+                'DAILY_REPORT',
+                'HAPUS_LAMPIRAN',
+                "Menghapus lampiran dokumen laporan pada Well #{$report['no_well']}.",
+                (int)$report['rig_id']
+            );
+        }
+
+        return redirect()->back()->with('success', 'Lampiran dokumen laporan berhasil dihapus.');
     }
 }

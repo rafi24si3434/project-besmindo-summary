@@ -662,6 +662,16 @@
                                                     <span>·</span>
                                                     <span class="text-emerald-400 font-bold"><?= count($logs) ?> Hari Terisi</span>
                                                 <?php endif; ?>
+                                                <?php if (!empty($rep['file_report'])): ?>
+                                                    <span>·</span>
+                                                    <a href="<?= base_url('daily-report/download-lampiran/' . $repId) ?>"
+                                                       onclick="event.stopPropagation()" target="_blank"
+                                                       class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-[10px] font-bold transition"
+                                                       title="Unduh Laporan: <?= esc($rep['file_report_name'] ?? 'Dokumen') ?>">
+                                                        <i class="fa-solid fa-file-check text-emerald-400"></i>
+                                                        <span>Laporan</span>
+                                                    </a>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
                                     </div>
@@ -874,6 +884,14 @@
                             <span class="px-2.5 py-0.5 rounded-lg bg-blue-600/20 text-blue-400 text-[11px] font-black font-mono border border-blue-500/30">
                                 WELL #<?= $rep['no_well'] ?>
                             </span>
+                            <?php if (!empty($rep['file_report'])): ?>
+                            <a href="<?= base_url('daily-report/download-lampiran/' . $repId) ?>" target="_blank"
+                               class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-[11px] font-bold font-mono border border-emerald-500/30 flex items-center gap-1 transition"
+                               title="Unduh Laporan: <?= esc($rep['file_report_name'] ?? 'Dokumen') ?>">
+                                <i class="fa-solid fa-file-check"></i>
+                                <span>Laporan</span>
+                            </a>
+                            <?php endif; ?>
                             <span class="text-xs text-slate-400 font-semibold flex items-center gap-1">
                                 <i class="fa-regular fa-calendar-check text-slate-500"></i>
                                 <?= $rep['tanggal_mulai'] ? date('d M Y', strtotime($rep['tanggal_mulai'])) : '-' ?>

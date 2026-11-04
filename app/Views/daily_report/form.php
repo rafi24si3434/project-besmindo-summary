@@ -212,7 +212,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
 
             <!-- KOLOM KIRI (8 COL): FORMULIR PADAT 2 BARIS + TOMBOL AKSI BESAR -->
             <div class="lg:col-span-8 p-5 sm:p-6 lg:wf-div-r flex flex-col justify-between">
-                <form action="<?= isset($report) ? base_url('daily-report/update/' . $report['id']) : base_url('daily-report/simpan') ?>" method="POST" class="space-y-4" data-autosave="well_form_<?= $bRigId ?>">
+                <form action="<?= isset($report) ? base_url('daily-report/update/' . $report['id']) : base_url('daily-report/simpan') ?>" method="POST" enctype="multipart/form-data" class="space-y-4" data-autosave="well_form_<?= $bRigId ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="rig_id" value="<?= $bRigId ?>">
                     <input type="hidden" name="bulan" value="<?= $bBulan ?>">
@@ -428,7 +428,85 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                         </div>
                     </div>
 
-                    <!-- ─── BARIS 3: ACTION BAR (LANGSUNG TERLIHAT TANPA SCROLL!) ─── -->
+                    <!-- ─── BARIS 3: UPLOAD DOKUMEN / LAPORAN WELL JOB (SENIOR-PROOF) ─── -->
+                    <div class="wf-sub-box p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 text-xs">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-extrabold wf-title">
+                                        Dokumen / Laporan Well Job <span class="text-xs font-normal wf-muted">(Opsional saat pendaftaran)</span>
+                                    </label>
+                                    <span class="text-[10px] wf-muted block">
+                                        Format berkas: <strong>PDF, Excel (.xlsx/.xls), Word (.docx/.doc), Gambar (.jpg/.png)</strong>. Maksimal 10 MB.
+                                    </span>
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 cursor-pointer select-none px-2.5 py-1 rounded-lg wf-sub-box border border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 transition shrink-0">
+                                <input type="checkbox" name="is_report_required" value="1" <?= (!empty($report['is_report_required'])) ? 'checked' : '' ?> class="rounded accent-amber-500 cursor-pointer">
+                                <span class="text-[11px] font-extrabold text-amber-500">
+                                    Wajibkan Laporan saat Tutup Well
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                            <div class="sm:col-span-7">
+                                <input type="file" name="file_report" id="inputFileReport" 
+                                       accept=".pdf,.xls,.xlsx,.doc,.docx,.jpg,.jpeg,.png"
+                                       onchange="handleReportFileSelected(this)"
+                                       class="wf-input w-full px-2.5 py-1 text-xs wf-sec file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-sky-600 file:text-white hover:file:bg-sky-500 cursor-pointer">
+                            </div>
+
+                            <div class="sm:col-span-5" id="reportFileStatusContainer">
+                                <?php if (!empty($report['file_report'])): ?>
+                                    <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs">
+                                        <div class="truncate flex items-center gap-1.5 min-w-0">
+                                            <i class="fa-solid fa-file-check text-emerald-400 shrink-0"></i>
+                                            <span class="font-bold text-emerald-400 truncate text-[11px]" title="<?= esc($report['file_report_name'] ?? $report['file_report']) ?>">
+                                                <?= esc($report['file_report_name'] ?? $report['file_report']) ?>
+                                            </span>
+                                            <?php if (!empty($report['file_report_size'])): ?>
+                                                <span class="text-[10px] font-mono wf-muted shrink-0">(<?= number_format($report['file_report_size'] / 1024, 1) ?> KB)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            <a href="<?= base_url('daily-report/download-lampiran/' . $report['id']) ?>" target="_blank"
+                                               class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] transition" 
+                                               title="Unduh / Buka Dokumen">
+                                                <i class="fa-solid fa-download"></i>
+                                            </a>
+                                            <button type="button" onclick="confirmHapusLampiran(<?= $report['id'] ?>)"
+                                               class="px-2 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-bold text-[10px] transition" 
+                                               title="Hapus Dokumen">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <div id="fileUploadPlaceholder" class="text-[11px] wf-muted italic flex items-center gap-1.5">
+                                        <i class="fa-solid fa-info-circle text-sky-500 text-xs"></i>
+                                        <span>Belum ada berkas laporan yang dilampirkan.</span>
+                                    </div>
+                                    <div id="fileSelectedPreview" class="hidden flex items-center justify-between gap-2 p-2 rounded-lg bg-sky-500/10 border border-sky-500/30 text-xs">
+                                        <div class="truncate flex items-center gap-1.5 min-w-0">
+                                            <i class="fa-solid fa-file-arrow-up text-sky-400 shrink-0" id="previewFileIcon"></i>
+                                            <span class="font-bold text-sky-400 truncate text-[11px]" id="previewFileName"></span>
+                                            <span class="text-[10px] font-mono wf-muted shrink-0" id="previewFileSize"></span>
+                                        </div>
+                                        <button type="button" onclick="clearSelectedReportFile()" class="text-rose-400 hover:text-rose-300 text-xs px-1.5 py-0.5 rounded cursor-pointer" title="Batal Pilih File">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ─── BARIS 4: ACTION BAR (LANGSUNG TERLIHAT TANPA SCROLL!) ─── -->
                     <div class="pt-3 wf-div-t flex flex-wrap items-center justify-between gap-3">
                         <a href="<?= $logHarianUrl ?>" class="wf-chip-btn !h-[44px] !px-4">
                             <i class="fa-solid fa-arrow-left"></i>
@@ -491,9 +569,18 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                                         · <strong class="wf-sec"><?= number_format((float)($ew['total_jam'] ?? 0), 2) ?>j</strong>
                                     </div>
                                 </div>
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-500/15 text-emerald-500 shrink-0">
-                                    Terdaftar
-                                </span>
+                                <?php if (!empty($ew['file_report'])): ?>
+                                    <a href="<?= base_url('daily-report/download-lampiran/' . $ew['id']) ?>" target="_blank"
+                                       class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-[9px] font-bold flex items-center gap-1 transition"
+                                       title="Unduh Laporan: <?= esc($ew['file_report_name'] ?? 'Dokumen') ?>">
+                                        <i class="fa-solid fa-file-check"></i>
+                                        <span>Laporan</span>
+                                    </a>
+                                <?php else: ?>
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-500/15 text-emerald-500 shrink-0">
+                                        Terdaftar
+                                    </span>
+                                <?php endif; ?>
                             </div>
                             <?php endforeach; ?>
                         <?php endif; ?>
@@ -752,5 +839,69 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
             }
         });
     });
+    function handleReportFileSelected(input) {
+        const file = input.files && input.files[0];
+        const previewBox = document.getElementById('fileSelectedPreview');
+        const placeholder = document.getElementById('fileUploadPlaceholder');
+        const nameEl = document.getElementById('previewFileName');
+        const sizeEl = document.getElementById('previewFileSize');
+        const iconEl = document.getElementById('previewFileIcon');
+
+        if (!file) {
+            if (previewBox) previewBox.classList.add('hidden');
+            if (placeholder) placeholder.classList.remove('hidden');
+            return;
+        }
+
+        if (placeholder) placeholder.classList.add('hidden');
+        if (previewBox) previewBox.classList.remove('hidden');
+
+        if (nameEl) nameEl.textContent = file.name;
+        const kb = (file.size / 1024).toFixed(1);
+        const mb = (file.size / (1024 * 1024)).toFixed(2);
+        if (sizeEl) sizeEl.textContent = file.size > 1048576 ? `(${mb} MB)` : `(${kb} KB)`;
+
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (iconEl) {
+            if (ext === 'pdf') {
+                iconEl.className = 'fa-solid fa-file-pdf text-rose-500 shrink-0';
+            } else if (['xls', 'xlsx'].includes(ext)) {
+                iconEl.className = 'fa-solid fa-file-excel text-emerald-500 shrink-0';
+            } else if (['doc', 'docx'].includes(ext)) {
+                iconEl.className = 'fa-solid fa-file-word text-blue-500 shrink-0';
+            } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
+                iconEl.className = 'fa-solid fa-file-image text-purple-500 shrink-0';
+            } else {
+                iconEl.className = 'fa-solid fa-file text-sky-400 shrink-0';
+            }
+        }
+    }
+
+    function clearSelectedReportFile() {
+        const input = document.getElementById('inputFileReport');
+        if (input) input.value = '';
+        const previewBox = document.getElementById('fileSelectedPreview');
+        const placeholder = document.getElementById('fileUploadPlaceholder');
+        if (previewBox) previewBox.classList.add('hidden');
+        if (placeholder) placeholder.classList.remove('hidden');
+    }
+
+    function confirmHapusLampiran(wellId) {
+        if (!confirm('Apakah Anda yakin ingin menghapus lampiran dokumen laporan sumur ini?')) {
+            return;
+        }
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '<?= base_url('daily-report/hapus-lampiran') ?>/' + wellId;
+        
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = '<?= csrf_token() ?>';
+        csrf.value = '<?= csrf_hash() ?>';
+        form.appendChild(csrf);
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
 </script>
 <?= $this->endSection() ?>

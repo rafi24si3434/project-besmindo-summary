@@ -252,213 +252,229 @@ html[data-theme="light"] {
 <div class="space-y-6 pb-12">
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- 01. RINGKASAN ATAS: 3 SUMMARY CARDS (KONTRAK AKTIF, AKAN HABIS, RIG BELUM BERKONTRAK) -->
+    <!-- 01. NAVIGATION TABS: KONTRAK RIG & MODUL INVOICING (ACUAN EXCEL 2026) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <!-- 1. Kontrak Aktif -->
-        <div class="mk-surface-card p-5 border-l-4 !border-l-emerald-500 relative overflow-hidden group">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-mono mk-muted uppercase tracking-wider font-semibold block">01 // Kontrak Aktif</span>
-                    <div class="mt-1.5 flex items-baseline gap-2">
-                        <span class="text-3xl font-extrabold text-emerald-500 font-mono tabular-nums"><?= (int)$kpiSummary['aktif'] ?></span>
-                        <span class="text-xs mk-muted font-medium">Paket Berjalan</span>
-                    </div>
-                </div>
-                <div class="w-12 h-12 rounded-2xl mk-badge-emerald flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-file-contract"></i>
-                </div>
-            </div>
-            <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
-                <span class="mk-sec font-semibold flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <?= (int)$kpiSummary['rig_terkontrak'] ?> Rig Beroperasi
-                </span>
-                <span class="mk-muted text-[11px]"><?= $kpiSummary['persen_terkontrak'] ?>% Terpasang</span>
-            </div>
-        </div>
-
-        <!-- 2. Kontrak Akan Habis (<= 30 Hari) -->
-        <div class="mk-surface-card p-5 border-l-4 !border-l-amber-500 relative overflow-hidden group">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-mono text-amber-500 uppercase tracking-wider font-semibold block">02 // Akan Habis (<= 30 Hari)</span>
-                    <div class="mt-1.5 flex items-baseline gap-2">
-                        <span class="text-3xl font-extrabold text-amber-500 font-mono tabular-nums"><?= (int)$kpiSummary['akan_habis'] ?></span>
-                        <span class="text-xs text-amber-500/80 font-medium">Paket Kritis</span>
-                    </div>
-                </div>
-                <div class="w-12 h-12 rounded-2xl mk-badge-amber flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-hourglass-half"></i>
-                </div>
-            </div>
-            <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
-                <span class="text-amber-500 font-medium flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    Perlu Renewal Segera
-                </span>
-                <span class="mk-muted text-[11px]">Sisa <= 30 Hari</span>
-            </div>
-        </div>
-
-        <!-- 3. Rig Belum Berkontrak / Berakhir -->
-        <div class="mk-surface-card p-5 border-l-4 !border-l-rose-500 relative overflow-hidden group">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-mono text-rose-500 uppercase tracking-wider font-semibold block">03 // Rig Belum Berkontrak</span>
-                    <div class="mt-1.5 flex items-baseline gap-2">
-                        <span class="text-3xl font-extrabold text-rose-500 font-mono tabular-nums"><?= (int)$kpiSummary['rig_belum_berkontrak'] ?></span>
-                        <span class="text-xs text-rose-500/80 font-medium">/ <?= (int)$kpiSummary['total_rig'] ?> Rig Aktif</span>
-                    </div>
-                </div>
-                <div class="w-12 h-12 rounded-2xl mk-badge-rose flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                </div>
-            </div>
-            <div class="mt-3.5 pt-3 border-t mk-divider flex items-center gap-1.5 flex-wrap text-xs">
-                <?php if (empty($kpiSummary['rig_belum_berkontrak_list'])): ?>
-                    <span class="text-emerald-500 font-mono text-[11px] font-semibold flex items-center gap-1">
-                        <i class="fa-solid fa-circle-check"></i> Seluruh armada rig telah terikat kontrak aktif!
+    <div class="mk-surface-card p-2 sm:p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between gap-3 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar">
+            <div class="flex items-center gap-1.5 shrink-0">
+                <!-- Group 1: Kontrak Armada -->
+                <button type="button" onclick="switchMainTab('kontrak')" id="mainTabBtnKontrak"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'kontrak' || empty($activeTab)) ? 'is-active' : '' ?>">
+                    <i class="fa-solid fa-file-contract text-blue-500"></i>
+                    <span>Kontrak Aktif</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-blue font-bold">
+                        <?= count($kontrakList) ?>
                     </span>
-                <?php else: ?>
-                    <span class="mk-muted text-[11px] font-mono shrink-0">Rig Unassigned:</span>
-                    <?php foreach (array_slice($kpiSummary['rig_belum_berkontrak_list'], 0, 4) as $ub): ?>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold mk-badge-rose">
-                            <?= esc($ub['kode']) ?>
-                        </span>
-                    <?php endforeach; ?>
-                    <?php if (count($kpiSummary['rig_belum_berkontrak_list']) > 4): ?>
-                        <span class="text-[10px] font-mono mk-muted">+<?= count($kpiSummary['rig_belum_berkontrak_list']) - 4 ?> lainnya</span>
-                    <?php endif; ?>
-                <?php endif; ?>
+                </button>
+
+                <button type="button" onclick="switchMainTab('bobot')" id="mainTabBtnBobot"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'bobot') ? 'is-active' : '' ?>">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Setting Bobot</span>
+                </button>
+
+                <button type="button" onclick="switchMainTab('history')" id="mainTabBtnHistory"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'history') ? 'is-active' : '' ?>">
+                    <i class="fa-solid fa-box-archive text-amber-500"></i>
+                    <span>Arsip &amp; Riwayat</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-amber font-bold">
+                        <?= count($kontrakArchived ?? []) ?>
+                    </span>
+                </button>
+
+                <!-- Visual Separator & Badge Modul Invoicing -->
+                <div class="h-6 w-px bg-slate-300 dark:bg-slate-700 mx-1 shrink-0"></div>
+                <div class="hidden md:flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 gap-1.5 shrink-0">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                    <span>Invoicing (Sept 2026) :</span>
+                </div>
+
+                <!-- Group 2: Modul Invoicing (Acuan Excel Sept 2026) -->
+                <!-- Tab Invoicing 1: Contract Value Status -->
+                <button type="button" onclick="switchMainTab('contractValue')" id="mainTabBtnContractValue"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'contractValue' || $activeTab === 'contract-value') ? 'is-active' : '' ?>"
+                        title="Tab 1: Pagu, Realisasi, Sisa Hari & Estimasi Budget vs EOC">
+                    <i class="fa-solid fa-scale-balanced text-sky-500"></i>
+                    <span>Contract Value</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-300 dark:border-sky-500/30 font-bold">
+                        <?= count($contractValueList ?? []) ?>
+                    </span>
+                </button>
+
+                <!-- Tab Invoicing 2: Pipeline Tagihan -->
+                <button type="button" onclick="switchMainTab('pipeline')" id="mainTabBtnPipeline"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'pipeline') ? 'is-active' : '' ?>"
+                        title="Tab 2: Tracking 7 Tahapan Invoice (Prepare to CA -> Bayar)">
+                    <i class="fa-solid fa-diagram-project text-amber-500"></i>
+                    <span>Pipeline Invoice</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 font-bold">
+                        <?= count($pipelineList ?? []) ?>
+                    </span>
+                </button>
+
+                <!-- Tab Invoicing 3: Summary Revenue Bulanan -->
+                <button type="button" onclick="switchMainTab('revenue')" id="mainTabBtnRevenue"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'revenue') ? 'is-active' : '' ?>"
+                        title="Tab 3: Summary Revenue 6 Periode Termin per Rig">
+                    <i class="fa-solid fa-chart-column text-emerald-500"></i>
+                    <span>Summary Revenue</span>
+                </button>
+
+                <!-- Tab Invoicing 4: Provisional Sum Status -->
+                <button type="button" onclick="switchMainTab('provSum')" id="mainTabBtnProvSum"
+                        class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'provSum' || $activeTab === 'provsum') ? 'is-active' : '' ?>"
+                        title="Tab 4: Provisional Sum & WO Non-ODR">
+                    <i class="fa-solid fa-boxes-stacked text-purple-500"></i>
+                    <span>Prov. Sum</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30 font-bold">
+                        <?= count($provSumList ?? []) ?>
+                    </span>
+                </button>
+            </div>
+
+            <!-- Global Quick Export Button di Tab Bar -->
+            <div class="shrink-0 hidden lg:block">
+                <?= $this->include('master_kontrak/invoicing/_export_button') ?>
             </div>
         </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- 02. BAR FILTER & PENCARIAN SEDERHANA + TOMBOL TAMBAH KONTRAK -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div class="mk-surface-card p-3 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
-            <!-- Search Box -->
-            <div class="relative flex-1 min-w-[200px] sm:min-w-[260px]">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
-                <input type="text" id="searchInputKontrak" oninput="applyFilters()"
-                       placeholder="Cari nomor, nama kontrak, atau klien..."
-                       class="mk-input w-full h-11 pl-9 pr-4 text-xs font-medium">
-            </div>
-
-            <!-- Dropdown Filter Rig (BMS 01 s/d BMS 21) -->
-            <div class="relative min-w-[190px]">
-                <select id="filterRigSelect" onchange="applyFilters()" class="mk-input w-full h-11 px-3 text-xs font-semibold cursor-pointer">
-                    <option value="all">Semua Rig (BMS 01 s/d BMS 21)</option>
-                    <?php foreach ($rigs as $r): ?>
-                        <option value="<?= esc($r['kode']) ?>"><?= esc($r['kode']) ?> - <?= esc($r['nama_rig']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <!-- Status Filter Pills (Hanya Status Aktif) -->
-            <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="setStatusFilter('all')" id="btnFilterAll"
-                        class="mk-filter-pill is-active h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Semua Aktif (<?= count($kontrakList) ?>)
-                </button>
-                <button type="button" onclick="setStatusFilter('Aktif')" id="btnFilterAktif"
-                        class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Normal (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Aktif')) ?>)
-                </button>
-                <button type="button" onclick="setStatusFilter('Akan Habis')" id="btnFilterAkanHabis"
-                        class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Akan Habis (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Akan Habis')) ?>)
-                </button>
-            </div>
-        </div>
-
-        <!-- Tombol Aksi Kanan: Export Excel & Tambah Kontrak Baru -->
-        <div class="flex items-center gap-2.5">
-            <?= $this->include('master_kontrak/invoicing/_export_button') ?>
-            <button type="button" onclick="openModalTambahKontrak()" 
-                    class="h-10 sm:h-11 px-4 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-950/20 shrink-0 cursor-pointer">
-                <i class="fa-solid fa-plus text-xs"></i>
-                <span>+ Tambah Kontrak Baru</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- 03. TOP NAVIGATION TAB BERSIH & MODUL INVOICING (ACUAN EXCEL 2026) -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div class="flex items-center gap-2 border-b mk-divider pb-0 overflow-x-auto">
-        <!-- Tab 1 -->
-        <button type="button" onclick="switchMainTab('kontrak')" id="mainTabBtnKontrak"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'kontrak' || empty($activeTab)) ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-file-contract text-blue-500"></i>
-            <span>Daftar Kontrak Aktif</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-blue">
-                <?= count($kontrakList) ?>
-            </span>
-        </button>
-
-        <!-- Tab 2 -->
-        <button type="button" onclick="switchMainTab('bobot')" id="mainTabBtnBobot"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'bobot') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-sliders"></i>
-            <span>Setting Bobot</span>
-        </button>
-
-        <!-- Tab 3 -->
-        <button type="button" onclick="switchMainTab('history')" id="mainTabBtnHistory"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'history') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-box-archive text-amber-500"></i>
-            <span>Arsip &amp; Riwayat</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-amber">
-                <?= count($kontrakArchived ?? []) ?> Arsip
-            </span>
-        </button>
-
-        <!-- Tab 4: Contract Value Status -->
-        <button type="button" onclick="switchMainTab('contractValue')" id="mainTabBtnContractValue"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'contractValue' || $activeTab === 'contract-value') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-scale-balanced text-sky-400"></i>
-            <span>Contract Value</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                <?= count($contractValueList ?? []) ?>
-            </span>
-        </button>
-
-        <!-- Tab 5: Proses Invoice Berjalan -->
-        <button type="button" onclick="switchMainTab('pipeline')" id="mainTabBtnPipeline"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'pipeline') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-diagram-project text-amber-400"></i>
-            <span>Pipeline Invoice</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                <?= count($pipelineList ?? []) ?>
-            </span>
-        </button>
-
-        <!-- Tab 6: Summary Revenue Bulanan -->
-        <button type="button" onclick="switchMainTab('revenue')" id="mainTabBtnRevenue"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'revenue') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-chart-column text-emerald-400"></i>
-            <span>Summary Revenue</span>
-        </button>
-
-        <!-- Tab 7: Provisional Sum Status -->
-        <button type="button" onclick="switchMainTab('provSum')" id="mainTabBtnProvSum"
-                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'provSum' || $activeTab === 'provsum') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-boxes-stacked text-purple-400"></i>
-            <span>Prov. Sum</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                <?= count($provSumList ?? []) ?>
-            </span>
-        </button>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <!-- TAB 1: DAFTAR KONTRAK & RIG (ATUR KONTRAK) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <div id="sectionTabKontrak" class="space-y-4 <?= ($activeTab !== 'kontrak' && !empty($activeTab)) ? 'hidden' : '' ?>">
+    <div id="sectionTabKontrak" class="space-y-6 <?= ($activeTab !== 'kontrak' && !empty($activeTab)) ? 'hidden' : '' ?>">
+
+        <!-- 01. RINGKASAN ATAS KONTRAK: 3 SUMMARY CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- 1. Kontrak Aktif -->
+            <div class="mk-surface-card p-5 border-l-4 !border-l-emerald-500 relative overflow-hidden group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono mk-muted uppercase tracking-wider font-semibold block">01 // Kontrak Aktif</span>
+                        <div class="mt-1.5 flex items-baseline gap-2">
+                            <span class="text-3xl font-extrabold text-emerald-500 font-mono tabular-nums"><?= (int)$kpiSummary['aktif'] ?></span>
+                            <span class="text-xs mk-muted font-medium">Paket Berjalan</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl mk-badge-emerald flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-file-contract"></i>
+                    </div>
+                </div>
+                <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
+                    <span class="mk-sec font-semibold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <?= (int)$kpiSummary['rig_terkontrak'] ?> Rig Beroperasi
+                    </span>
+                    <span class="mk-muted text-[11px]"><?= $kpiSummary['persen_terkontrak'] ?>% Terpasang</span>
+                </div>
+            </div>
+
+            <!-- 2. Kontrak Akan Habis (<= 30 Hari) -->
+            <div class="mk-surface-card p-5 border-l-4 !border-l-amber-500 relative overflow-hidden group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono text-amber-500 uppercase tracking-wider font-semibold block">02 // Akan Habis (<= 30 Hari)</span>
+                        <div class="mt-1.5 flex items-baseline gap-2">
+                            <span class="text-3xl font-extrabold text-amber-500 font-mono tabular-nums"><?= (int)$kpiSummary['akan_habis'] ?></span>
+                            <span class="text-xs text-amber-500/80 font-medium">Paket Kritis</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl mk-badge-amber flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                </div>
+                <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
+                    <span class="text-amber-500 font-medium flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        Perlu Renewal Segera
+                    </span>
+                    <span class="mk-muted text-[11px]">Sisa <= 30 Hari</span>
+                </div>
+            </div>
+
+            <!-- 3. Rig Belum Berkontrak / Berakhir -->
+            <div class="mk-surface-card p-5 border-l-4 !border-l-rose-500 relative overflow-hidden group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono text-rose-500 uppercase tracking-wider font-semibold block">03 // Rig Belum Berkontrak</span>
+                        <div class="mt-1.5 flex items-baseline gap-2">
+                            <span class="text-3xl font-extrabold text-rose-500 font-mono tabular-nums"><?= (int)$kpiSummary['rig_belum_berkontrak'] ?></span>
+                            <span class="text-xs text-rose-500/80 font-medium">/ <?= (int)$kpiSummary['total_rig'] ?> Rig Aktif</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl mk-badge-rose flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                </div>
+                <div class="mt-3.5 pt-3 border-t mk-divider flex items-center gap-1.5 flex-wrap text-xs">
+                    <?php if (empty($kpiSummary['rig_belum_berkontrak_list'])): ?>
+                        <span class="text-emerald-500 font-mono text-[11px] font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> Seluruh armada rig telah terikat kontrak aktif!
+                        </span>
+                    <?php else: ?>
+                        <span class="mk-muted text-[11px] font-mono shrink-0">Rig Unassigned:</span>
+                        <?php foreach (array_slice($kpiSummary['rig_belum_berkontrak_list'], 0, 4) as $ub): ?>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold mk-badge-rose">
+                                <?= esc($ub['kode']) ?>
+                            </span>
+                        <?php endforeach; ?>
+                        <?php if (count($kpiSummary['rig_belum_berkontrak_list']) > 4): ?>
+                            <span class="text-[10px] font-mono mk-muted">+<?= count($kpiSummary['rig_belum_berkontrak_list']) - 4 ?> lainnya</span>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- 02. BAR FILTER & PENCARIAN SEDERHANA + TOMBOL TAMBAH KONTRAK -->
+        <div class="mk-surface-card p-3 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+                <!-- Search Box -->
+                <div class="relative flex-1 min-w-[200px] sm:min-w-[260px]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
+                    <input type="text" id="searchInputKontrak" oninput="applyFilters()"
+                           placeholder="Cari nomor, nama kontrak, atau klien..."
+                           class="mk-input w-full h-11 pl-9 pr-4 text-xs font-medium">
+                </div>
+
+                <!-- Dropdown Filter Rig (BMS 01 s/d BMS 21) -->
+                <div class="relative min-w-[190px]">
+                    <select id="filterRigSelect" onchange="applyFilters()" class="mk-input w-full h-11 px-3 text-xs font-semibold cursor-pointer">
+                        <option value="all">Semua Rig (BMS 01 s/d BMS 21)</option>
+                        <?php foreach ($rigs as $r): ?>
+                            <option value="<?= esc($r['kode']) ?>"><?= esc($r['kode']) ?> - <?= esc($r['nama_rig']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <!-- Status Filter Pills (Hanya Status Aktif) -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" onclick="setStatusFilter('all')" id="btnFilterAll"
+                            class="mk-filter-pill is-active h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                        Semua Aktif (<?= count($kontrakList) ?>)
+                    </button>
+                    <button type="button" onclick="setStatusFilter('Aktif')" id="btnFilterAktif"
+                            class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                        Normal (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Aktif')) ?>)
+                    </button>
+                    <button type="button" onclick="setStatusFilter('Akan Habis')" id="btnFilterAkanHabis"
+                            class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
+                        Akan Habis (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Akan Habis')) ?>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tombol Tambah Kontrak Baru -->
+            <div class="flex items-center gap-2.5">
+                <button type="button" onclick="openModalTambahKontrak()" 
+                        class="h-10 sm:h-11 px-4 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-950/20 shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span>+ Tambah Kontrak Baru</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 03. GRID CARDS KONTRAK AKTIF -->
         <?= $this->include('master_kontrak/partials/_tab_kontrak_aktif') ?>
     </div>
 

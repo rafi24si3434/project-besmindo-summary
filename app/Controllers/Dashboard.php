@@ -19,6 +19,8 @@ class Dashboard extends BaseController
         $monthlySummaryModel  = new MonthlySummaryModel();
         $nptModel             = new NptModel();
         $kategoriModel        = new KategoriDowntimeModel();
+        $rauSettingModel      = new \App\Models\RauSettingModel();
+        $rauSetting           = $rauSettingModel->getSetting();
 
         $rigs = $rigModel->getRigAktif();
 
@@ -144,6 +146,7 @@ class Dashboard extends BaseController
             'avgUtil'            => round($avgUtil, 2),
             'totalNilaiKontrak'  => $totalNilaiKontrak,
             'totalOdrHarian'     => $totalOdrHarian,
+            'rauSetting'         => $rauSetting,
             // Chart data (json-encoded)
             'catLabels'          => json_encode($catLabels),
             'catData'            => json_encode($catData),

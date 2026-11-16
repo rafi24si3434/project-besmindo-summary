@@ -379,23 +379,26 @@ html[data-theme="light"] {
             </div>
         </div>
 
-        <!-- Tombol Tambah Kontrak Baru (Prominent & Senior-Proof) -->
-        <button type="button" onclick="openModalTambahKontrak()" 
-                class="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-950/20 shrink-0 cursor-pointer">
-            <i class="fa-solid fa-plus text-xs"></i>
-            <span>+ Tambah Kontrak Baru</span>
-        </button>
+        <!-- Tombol Aksi Kanan: Export Excel & Tambah Kontrak Baru -->
+        <div class="flex items-center gap-2.5">
+            <?= $this->include('master_kontrak/invoicing/_export_button') ?>
+            <button type="button" onclick="openModalTambahKontrak()" 
+                    class="h-10 sm:h-11 px-4 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-950/20 shrink-0 cursor-pointer">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>+ Tambah Kontrak Baru</span>
+            </button>
+        </div>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- 03. TOP NAVIGATION 3 TAB BERSIH -->
+    <!-- 03. TOP NAVIGATION TAB BERSIH & MODUL INVOICING (ACUAN EXCEL 2026) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <div class="flex items-center gap-2 border-b mk-divider pb-0 overflow-x-auto">
         <!-- Tab 1 -->
         <button type="button" onclick="switchMainTab('kontrak')" id="mainTabBtnKontrak"
-                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shrink-0 <?= ($activeTab === 'kontrak' || empty($activeTab)) ? 'is-active' : '' ?>">
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'kontrak' || empty($activeTab)) ? 'is-active' : '' ?>">
             <i class="fa-solid fa-file-contract"></i>
-            <span>Tab 1: Daftar Kontrak &amp; Rig</span>
+            <span>Daftar Kontrak</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-blue">
                 <?= count($kontrakList) ?>
             </span>
@@ -403,21 +406,55 @@ html[data-theme="light"] {
 
         <!-- Tab 2 -->
         <button type="button" onclick="switchMainTab('bobot')" id="mainTabBtnBobot"
-                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shrink-0 <?= ($activeTab === 'bobot') ? 'is-active' : '' ?>">
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'bobot') ? 'is-active' : '' ?>">
             <i class="fa-solid fa-sliders"></i>
-            <span>Tab 2: Setting Bobot SBWC &amp; NPT</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-emerald">
-                Acuan Excel 2026
-            </span>
+            <span>Setting Bobot</span>
         </button>
 
         <!-- Tab 3 -->
         <button type="button" onclick="switchMainTab('history')" id="mainTabBtnHistory"
-                class="mk-tab-btn px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shrink-0 <?= ($activeTab === 'history') ? 'is-active' : '' ?>">
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'history') ? 'is-active' : '' ?>">
             <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>Tab 3: Riwayat Kontrak</span>
+            <span>Riwayat</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-amber">
-                <?= count($allHistory ?? []) ?> Log
+                <?= count($allHistory ?? []) ?>
+            </span>
+        </button>
+
+        <!-- Tab 4: Contract Value Status -->
+        <button type="button" onclick="switchMainTab('contractValue')" id="mainTabBtnContractValue"
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'contractValue' || $activeTab === 'contract-value') ? 'is-active' : '' ?>">
+            <i class="fa-solid fa-scale-balanced text-sky-400"></i>
+            <span>Contract Value</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                <?= count($contractValueList ?? []) ?>
+            </span>
+        </button>
+
+        <!-- Tab 5: Proses Invoice Berjalan -->
+        <button type="button" onclick="switchMainTab('pipeline')" id="mainTabBtnPipeline"
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'pipeline') ? 'is-active' : '' ?>">
+            <i class="fa-solid fa-diagram-project text-amber-400"></i>
+            <span>Pipeline Invoice</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <?= count($pipelineList ?? []) ?>
+            </span>
+        </button>
+
+        <!-- Tab 6: Summary Revenue Bulanan -->
+        <button type="button" onclick="switchMainTab('revenue')" id="mainTabBtnRevenue"
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'revenue') ? 'is-active' : '' ?>">
+            <i class="fa-solid fa-chart-column text-emerald-400"></i>
+            <span>Summary Revenue</span>
+        </button>
+
+        <!-- Tab 7: Provisional Sum Status -->
+        <button type="button" onclick="switchMainTab('provSum')" id="mainTabBtnProvSum"
+                class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'provSum' || $activeTab === 'provsum') ? 'is-active' : '' ?>">
+            <i class="fa-solid fa-boxes-stacked text-purple-400"></i>
+            <span>Prov. Sum</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                <?= count($provSumList ?? []) ?>
             </span>
         </button>
     </div>
@@ -989,10 +1026,46 @@ html[data-theme="light"] {
         </div>
     </div>
 
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 4: CONTRACT VALUE STATUS (MONITORING PAGU & ESTIMASI BUDGET)    -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="sectionTabContractValue" class="space-y-4 <?= ($activeTab !== 'contractValue' && $activeTab !== 'contract-value') ? 'hidden' : '' ?>">
+        <?= $this->include('master_kontrak/invoicing/_tab_contract_value') ?>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 5: PROSES INVOICE BERJALAN (TRACKING PIPELINE 7 TAHAPAN)        -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="sectionTabPipeline" class="space-y-4 <?= ($activeTab !== 'pipeline') ? 'hidden' : '' ?>">
+        <?= $this->include('master_kontrak/invoicing/_tab_pipeline') ?>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 6: SUMMARY REVENUE BULANAN (BREAKDOWN PERIOD 1 S/D 6)          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="sectionTabRevenue" class="space-y-4 <?= ($activeTab !== 'revenue') ? 'hidden' : '' ?>">
+        <?= $this->include('master_kontrak/invoicing/_tab_revenue') ?>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 7: PROVISIONAL SUM VALUE STATUS (ITEM WO NON-ODR)              -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div id="sectionTabProvSum" class="space-y-4 <?= ($activeTab !== 'provSum' && $activeTab !== 'provsum') ? 'hidden' : '' ?>">
+        <?= $this->include('master_kontrak/invoicing/_tab_prov_sum') ?>
+    </div>
+
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('modals') ?>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- MODALS MODUL INVOICING & KOMERSIAL (COMPONENTS TERPISAH)             -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<?= $this->include('master_kontrak/invoicing/_modal_export_excel') ?>
+<?= $this->include('master_kontrak/invoicing/_modal_pipeline') ?>
+<?= $this->include('master_kontrak/invoicing/_modal_revenue') ?>
+<?= $this->include('master_kontrak/invoicing/_modal_prov_sum') ?>
 
 
 <!-- ══════════════════════════════════════════════════════════════════════ -->
@@ -1442,7 +1515,10 @@ let currentStatusFilter = 'all';
 
 // 1. Tab Switching Functionality
 function switchMainTab(tab) {
-    const tabs = ['kontrak', 'bobot', 'history'];
+    if (tab === 'contract-value') tab = 'contractValue';
+    if (tab === 'provsum') tab = 'provSum';
+
+    const tabs = ['kontrak', 'bobot', 'history', 'contractValue', 'pipeline', 'revenue', 'provSum'];
     tabs.forEach(t => {
         const sec = document.getElementById('sectionTab' + t.charAt(0).toUpperCase() + t.slice(1));
         const btn = document.getElementById('mainTabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -2065,5 +2141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     validateTambahRigSchedule();
 });
 </script>
+
+<?= $this->include('master_kontrak/invoicing/_scripts_invoicing') ?>
 
 <?= $this->endSection() ?>

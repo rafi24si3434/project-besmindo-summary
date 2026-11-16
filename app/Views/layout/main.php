@@ -191,10 +191,15 @@
                         <i class="fa-solid fa-database text-xs w-4 text-center flex-shrink-0"></i>
                         <span class="sidebar-text flex-1 truncate">Master Data (Rig &amp; Vendor)</span>
                     </a>
-                    <a href="<?= base_url('master-kontrak') ?>" title="Kelola Kontrak Payung Rig, Addendum & Sinkronisasi Tarif ODR" class="nav-item <?= str_starts_with(uri_string(), 'master-kontrak') ? 'active' : '' ?>">
+                    <a href="<?= base_url('master-kontrak') ?>" title="Kelola Kontrak Payung Rig, Addendum & Sinkronisasi Tarif ODR" class="nav-item <?= (str_starts_with(uri_string(), 'master-kontrak') && (!isset($_GET['tab']) || in_array($_GET['tab'], ['kontrak', 'bobot', 'history']))) ? 'active' : '' ?>">
                         <i class="fa-solid fa-file-contract text-xs w-4 text-center flex-shrink-0 text-amber-400"></i>
                         <span class="sidebar-text flex-1 truncate">Manajemen Kontrak Rig</span>
                         <span class="sidebar-text flex-shrink-0 text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">ODR</span>
+                    </a>
+                    <a href="<?= base_url('master-kontrak?tab=contractValue') ?>" title="Monitoring Invoicing, Pipeline Tagihan & Prov. Sum (Acuan Excel 2026)" class="nav-item <?= (str_starts_with(uri_string(), 'invoicing') || (str_starts_with(uri_string(), 'master-kontrak') && isset($_GET['tab']) && in_array($_GET['tab'], ['contractValue', 'contract-value', 'pipeline', 'revenue', 'provSum', 'provsum']))) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-file-invoice-dollar text-xs w-4 text-center flex-shrink-0 text-emerald-400"></i>
+                        <span class="sidebar-text flex-1 truncate">Monitoring Invoicing</span>
+                        <span class="sidebar-text flex-shrink-0 text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">INV</span>
                     </a>
                     <a href="<?= base_url('audit-log') ?>" title="Log Audit Aktivitas & Keamanan Sistem" class="nav-item <?= str_starts_with(uri_string(), 'audit-log') ? 'active' : '' ?>">
                         <i class="fa-solid fa-shield-halved text-xs w-4 text-center flex-shrink-0"></i>

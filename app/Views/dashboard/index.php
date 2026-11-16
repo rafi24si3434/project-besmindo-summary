@@ -10,6 +10,10 @@
         9=>'September',10=>'Oktober',11=>'November',12=>'Desember'
     ];
     $revRatio = $totalRevenueTarget > 0 ? min(100, ($totalRevenueActual / $totalRevenueTarget) * 100) : 0;
+    $tgtRel = (float)($rauSetting['target_reliability'] ?? 99.00);
+    $tgtAva = (float)($rauSetting['target_availability'] ?? 98.00);
+    $tgtUti = (float)($rauSetting['target_utilization'] ?? 90.00);
+    $maxUnpaid = (float)($rauSetting['max_unpaid_hours'] ?? 16.00);
     ?>
 
     <!-- ═══ EXECUTIVE COMMAND & TELEMETRY BAR ══════════════════════ -->
@@ -34,6 +38,10 @@
             <div class="flex flex-wrap items-center gap-2.5">
                 <!-- Quick Workflow Shortcuts -->
                 <div class="hidden xl:flex items-center gap-1.5 mr-2 pr-3 border-r border-white/[0.08]">
+                    <button type="button" onclick="openModalKebijakanMutu()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-semibold text-amber-400 hover:text-amber-300 transition flex items-center gap-1.5 shadow-xs" title="Lihat Standar Kebijakan Mutu Resmi PT. BMS (Drilling & Workover)">
+                        <i class="fa-solid fa-award text-[12px] text-amber-400"></i>
+                        <span>Kebijakan Mutu BMS</span>
+                    </button>
                     <a href="<?= base_url('daily-report') ?>" class="px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-xs font-medium text-slate-300 hover:text-white transition flex items-center gap-1.5">
                         <i class="fa-solid fa-bore-hole text-[11px] text-slate-400"></i>
                         <span>Data Sumur</span>
@@ -122,11 +130,18 @@
                 <div class="bms-bezel-core p-4 h-full flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">UTILITAS ARMADA</span>
-                        <i class="fa-solid fa-gauge-high text-xs text-blue-400"></i>
+                        <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold <?= $avgUtil >= $tgtUti ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20' ?>" title="Target Kebijakan Mutu BMS: &ge; <?= number_format($tgtUti, 0) ?>%">
+                            Min <?= number_format($tgtUti, 0) ?>%
+                        </span>
                     </div>
                     <div class="mt-3">
-                        <h4 class="text-3xl font-extrabold text-white font-num tracking-tight" data-counter="<?= round((float)$avgUtil, 2) ?>" data-format="percent"><?= number_format($avgUtil, 1, ',', '.') ?><span class="text-base text-slate-400 font-semibold">%</span></h4>
-                        <p class="text-[11px] text-slate-500 mt-1">Rasio Jam OPS / Kalender</p>
+                        <h4 class="text-3xl font-extrabold font-num tracking-tight <?= $avgUtil >= $tgtUti ? 'text-emerald-400' : 'text-rose-400' ?>" data-counter="<?= round((float)$avgUtil, 2) ?>" data-format="percent"><?= number_format($avgUtil, 1, ',', '.') ?><span class="text-base text-slate-400 font-semibold">%</span></h4>
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                            <span>Target: &ge; <?= number_format($tgtUti, 0) ?>%</span>
+                            <span class="<?= $avgUtil >= $tgtUti ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold' ?>">
+                                <?= $avgUtil >= $tgtUti ? '✓ Tercapai' : '⚠ Di Bawah' ?>
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -293,14 +308,14 @@
                 <thead class="bg-slate-950 text-slate-300 font-bold uppercase text-[10px] border-b border-slate-700 tracking-wider">
                     <tr>
                         <th class="py-2.5 px-4">Nama Rig</th>
-                        <th class="py-2.5 px-2 text-center">Reliability</th>
-                        <th class="py-2.5 px-2 text-center">Availability</th>
-                        <th class="py-2.5 px-2 text-center">Utilization</th>
+                        <th class="py-2.5 px-2 text-center" title="Target Kebijakan Mutu BMS: &ge; <?= number_format($tgtRel, 0) ?>%">Reliability (&ge;<?= number_format($tgtRel, 0) ?>%)</th>
+                        <th class="py-2.5 px-2 text-center" title="Target Kebijakan Mutu BMS: &ge; <?= number_format($tgtAva, 0) ?>%">Availability (&ge;<?= number_format($tgtAva, 0) ?>%)</th>
+                        <th class="py-2.5 px-2 text-center" title="Target Kebijakan Mutu BMS: &ge; <?= number_format($tgtUti, 0) ?>%">Utilization (&ge;<?= number_format($tgtUti, 0) ?>%)</th>
                         <th class="py-2.5 px-3 text-center">Sumur</th>
                         <th class="py-2.5 px-3 text-right">MIRU (Jam)</th>
                         <th class="py-2.5 px-3 text-right">OPS (Jam)</th>
                         <th class="py-2.5 px-3 text-right">SBWC (Jam)</th>
-                        <th class="py-2.5 px-3 text-right">UNPAID (Jam)</th>
+                        <th class="py-2.5 px-3 text-right" title="Target Batasan Mutu BMS: &lt; <?= number_format($maxUnpaid, 0) ?> Jam">UNPAID (&lt;<?= number_format($maxUnpaid, 0) ?>h)</th>
                         <th class="py-2.5 px-4 text-right">Revenue Aktual</th>
                     </tr>
                 </thead>
@@ -338,19 +353,39 @@
                             </div>
                         </td>
                         <td class="py-2 px-2 text-center font-num text-[13px] font-bold">
-                            <span class="<?= $rel >= 90 ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($rel, 1) ?>%</span>
+                            <span class="<?= $rel >= $tgtRel ? 'text-emerald-400' : 'text-rose-400' ?>" title="Reliability <?= number_format($rel, 1) ?>% (Target: &ge;<?= number_format($tgtRel, 0) ?>%)"><?= number_format($rel, 1) ?>%</span>
                         </td>
                         <td class="py-2 px-2 text-center font-num text-[13px] font-bold">
-                            <span class="<?= $ava >= 90 ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($ava, 1) ?>%</span>
+                            <span class="<?= $ava >= $tgtAva ? 'text-emerald-400' : 'text-rose-400' ?>" title="Availability <?= number_format($ava, 1) ?>% (Target: &ge;<?= number_format($tgtAva, 0) ?>%)"><?= number_format($ava, 1) ?>%</span>
                         </td>
-                        <td class="py-2 px-2 text-center font-num text-[13px] font-bold text-indigo-400">
-                            <?= number_format($uti, 1) ?>%
+                        <td class="py-2 px-2 text-center font-num text-[13px] font-bold">
+                            <span class="<?= $uti >= $tgtUti ? 'text-emerald-400' : 'text-rose-400' ?>" title="Utilization <?= number_format($uti, 1) ?>% (Target: &ge;<?= number_format($tgtUti, 0) ?>%)"><?= number_format($uti, 1) ?>%</span>
                         </td>
                         <td class="py-2 px-3 text-center font-num font-bold text-white text-[13.5px]"><?= (int)($s['total_well_job'] ?? 0) ?></td>
                         <td class="py-2 px-3 text-right font-num font-semibold text-amber-400 text-[13.5px]"><?= number_format((float)($s['total_miru'] ?? 0), 1) ?></td>
                         <td class="py-2 px-3 text-right font-num font-semibold text-emerald-400 text-[13.5px]"><?= number_format((float)($s['total_ops'] ?? 0), 1) ?></td>
                         <td class="py-2 px-3 text-right font-num font-semibold text-orange-400 text-[13.5px]"><?= number_format((float)($s['sbwc_jam'] ?? 0), 1) ?></td>
-                        <td class="py-2 px-3 text-right font-num font-semibold text-rose-400 text-[13.5px]"><?= number_format((float)($s['unpaid_jam'] ?? 0), 1) ?></td>
+                        <?php
+                        $unpaidVal = (float)($s['unpaid_jam'] ?? 0);
+                        $isUnpaidBreached = $unpaidVal >= $maxUnpaid;
+                        $isUnpaidNear = !$isUnpaidBreached && $unpaidVal >= ($maxUnpaid - 2.0) && $unpaidVal > 0;
+                        ?>
+                        <td class="py-2 px-3 text-right font-num font-semibold text-[13.5px]">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <?php if ($isUnpaidBreached): ?>
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse" title="PERINGATAN: Melebihi batasan mutu (&lt; <?= (int)$maxUnpaid ?> Jam/bulan)">
+                                        <i class="fa-solid fa-triangle-exclamation text-[9px]"></i> &ge;<?= (int)$maxUnpaid ?>h
+                                    </span>
+                                <?php elseif ($isUnpaidNear): ?>
+                                    <span class="inline-flex items-center gap-1 px-1 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40" title="Mendekati batasan mutu <?= (int)$maxUnpaid ?> Jam">
+                                        <i class="fa-solid fa-circle-exclamation text-[9px]"></i>
+                                    </span>
+                                <?php endif; ?>
+                                <span class="<?= $isUnpaidBreached ? 'text-rose-400 font-black' : ($unpaidVal > 0 ? 'text-rose-400' : 'text-slate-500') ?>">
+                                    <?= number_format($unpaidVal, 1) ?>
+                                </span>
+                            </div>
+                        </td>
                         <td class="py-2 px-4 text-right font-num font-extrabold text-teal-400 text-[14px]">
                             Rp <?= number_format((float)($s['revenue_actual'] ?? 0), 0, ',', '.') ?>
                         </td>
@@ -360,6 +395,8 @@
             </table>
         </div>
     </div>
+
+    <?= $this->include('layout/partials/_modal_kebijakan_mutu') ?>
 
 </div>
 <?= $this->endSection() ?>

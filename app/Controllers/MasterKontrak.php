@@ -9,6 +9,10 @@ use App\Models\KontrakHistoryModel;
 use App\Models\RigModel;
 use App\Models\ActivityLogModel;
 use App\Models\MonthlySummaryModel;
+use App\Models\InvoicePipelineModel;
+use App\Models\InvoiceRevenueModel;
+use App\Models\ProvSumModel;
+use App\Models\KontrakBaselineInvoicingModel;
 
 class MasterKontrak extends BaseController
 {
@@ -18,15 +22,23 @@ class MasterKontrak extends BaseController
     protected $rigModel;
     protected $activityLogModel;
     protected $bobotModel;
+    protected $pipelineModel;
+    protected $revenueModel;
+    protected $provSumModel;
+    protected $baselineInvoicingModel;
 
     public function __construct()
     {
-        $this->kontrakModel        = new KontrakModel();
-        $this->kontrakRigModel     = new KontrakRigModel();
-        $this->kontrakHistoryModel = new KontrakHistoryModel();
-        $this->rigModel            = new RigModel();
-        $this->activityLogModel    = new ActivityLogModel();
-        $this->bobotModel          = new \App\Models\BobotModel();
+        $this->kontrakModel           = new KontrakModel();
+        $this->kontrakRigModel        = new KontrakRigModel();
+        $this->kontrakHistoryModel    = new KontrakHistoryModel();
+        $this->rigModel               = new RigModel();
+        $this->activityLogModel       = new ActivityLogModel();
+        $this->bobotModel             = new \App\Models\BobotModel();
+        $this->pipelineModel          = new InvoicePipelineModel();
+        $this->revenueModel           = new InvoiceRevenueModel();
+        $this->provSumModel           = new ProvSumModel();
+        $this->baselineInvoicingModel = new KontrakBaselineInvoicingModel();
     }
 
     /**
@@ -63,20 +75,41 @@ class MasterKontrak extends BaseController
 
         $allRigAssignments = $this->kontrakModel->getAllRigActiveAssignments();
 
+        // ── Data Modul Komersial & Invoicing (Acuan Excel September 2026) ──
+        $contractValueList    = $this->baselineInvoicingModel->getContractValueStatusList();
+        $executiveTotals      = $this->baselineInvoicingModel->getExecutiveSummaryTotals();
+        $pipelineList         = $this->pipelineModel->getAllWithDetails();
+        $pipelineStageSummary = $this->pipelineModel->getStageSummary();
+        $pipelineTotals       = $this->pipelineModel->getTotalSummary();
+        $revenueList          = $this->revenueModel->getByBulanTahun(9, 2026);
+        $revenueGrandTotal    = $this->revenueModel->getGrandTotal(9, 2026);
+        $provSumList          = $this->provSumModel->getAllWithDetails();
+        $provSumKpi           = $this->provSumModel->getKpiSummary();
+
         $data = [
-            'title'              => 'Manajemen Kontrak Rig & Bobot ODR',
-            'page_title'         => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
-            'page_subtitle'      => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
-            'kontrakList'        => $kontrakList,
-            'kpiSummary'         => $kpiSummary,
-            'rigs'               => $rigs,
-            'recentLogs'         => $recentLogs,
-            'allHistory'         => $allHistory,
-            'assignedRigMap'     => $assignedRigMap,
-            'allRigAssignments' => $allRigAssignments,
-            'activeTab'          => $activeTab,
-            'detailedPos'        => $detailedPos,
-            'bobotMap'           => $bobotMap,
+            'title'                => 'Manajemen Kontrak Rig & Bobot ODR',
+            'page_title'           => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
+            'page_subtitle'        => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
+            'kontrakList'          => $kontrakList,
+            'kpiSummary'           => $kpiSummary,
+            'rigs'                 => $rigs,
+            'recentLogs'           => $recentLogs,
+            'allHistory'           => $allHistory,
+            'assignedRigMap'       => $assignedRigMap,
+            'allRigAssignments'   => $allRigAssignments,
+            'activeTab'            => $activeTab,
+            'detailedPos'          => $detailedPos,
+            'bobotMap'             => $bobotMap,
+            // Invoicing Variables
+            'contractValueList'    => $contractValueList,
+            'executiveTotals'      => $executiveTotals,
+            'pipelineList'         => $pipelineList,
+            'pipelineStageSummary' => $pipelineStageSummary,
+            'pipelineTotals'       => $pipelineTotals,
+            'revenueList'          => $revenueList,
+            'revenueGrandTotal'    => $revenueGrandTotal,
+            'provSumList'          => $provSumList,
+            'provSumKpi'           => $provSumKpi,
         ];
 
         return view('master_kontrak/index', $data);
@@ -796,4 +829,260 @@ class MasterKontrak extends BaseController
         return redirect()->to(base_url('master-kontrak'))->with('success', "Kontrak {$nomorKontrak} berhasil diperbarui beserta seluruh alokasi armada rig-nya!");
     }
 
+    // ═══════════════════════════════════════════════════════════════════
+    // ACTION METHODS: MODUL INVOICING & KOMERSIAL (ACUAN EXCEL 2026)
+    // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Simpan proses invoice pipeline baru
+     */
+    public function simpanPipeline()
+    {
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $kontrakId = (int)$this->request->getPost('kontrak_id');
+        $rigId     = (int)$this->request->getPost('rig_id');
+        $periode   = (string)$this->request->getPost('periode_label');
+        $nominal   = (float)$this->request->getPost('nominal');
+        $tahap     = (string)$this->request->getPost('tahap');
+        $durasi    = (int)($this->request->getPost('durasi_hari_kerja') ?? 0);
+        $remark    = (string)($this->request->getPost('remark') ?? '');
+
+        if ($kontrakId <= 0 || $rigId <= 0 || empty($periode) || $nominal <= 0) {
+            return redirect()->to(base_url('master-kontrak?tab=pipeline'))
+                ->with('error', 'Semua data penagihan pipeline wajib diisi dengan benar.');
+        }
+
+        $this->pipelineModel->insert([
+            'kontrak_id'        => $kontrakId,
+            'rig_id'            => $rigId,
+            'periode_label'     => $periode,
+            'nominal'           => $nominal,
+            'tahap'             => $tahap,
+            'durasi_hari_kerja' => $durasi,
+            'remark'            => $remark,
+            'user_id'           => $userId,
+            'created_at'        => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'CREATE',
+            'modul'      => 'INVOICING',
+            'detail'     => "Menambahkan tagihan pipeline Rp " . number_format($nominal, 0, ',', '.') . " ({$periode}) pada tahap {$tahap}",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=pipeline'))
+            ->with('success', 'Data proses invoice berjalan berhasil ditambahkan!');
+    }
+
+    /**
+     * Naikkan tahap proses invoice pipeline
+     */
+    public function advancePipelineStage($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $current = $this->pipelineModel->find($id);
+        if (!$current) {
+            return redirect()->to(base_url('master-kontrak?tab=pipeline'))
+                ->with('error', 'Data invoice pipeline tidak ditemukan.');
+        }
+
+        $nextStageMap = [
+            'Prepare to CA'  => 'Verifikasi CA',
+            'Verifikasi CA'  => 'BAST',
+            'BAST'           => 'SAP',
+            'SAP'            => 'SP3',
+            'SP3'            => 'Finance JKT',
+            'Finance JKT'    => 'Sudah Dibayar',
+        ];
+
+        $currentStage = $current['tahap'];
+        if (!isset($nextStageMap[$currentStage])) {
+            return redirect()->to(base_url('master-kontrak?tab=pipeline'))
+                ->with('info', 'Status tagihan ini sudah berada di tahap akhir ("Sudah Dibayar").');
+        }
+
+        $nextStage = $nextStageMap[$currentStage];
+        $this->pipelineModel->update($id, [
+            'tahap'      => $nextStage,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'UPDATE',
+            'modul'      => 'INVOICING',
+            'detail'     => "Memajukan status tagihan pipeline #{$id} dari '{$currentStage}' ke '{$nextStage}'",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=pipeline'))
+            ->with('success', "Status invoice berhasil dimajukan ke tahap '{$nextStage}'!");
+    }
+
+    /**
+     * Hapus proses invoice pipeline
+     */
+    public function hapusPipeline($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $item = $this->pipelineModel->find($id);
+        if ($item) {
+            $this->pipelineModel->delete($id);
+
+            $this->activityLogModel->insert([
+                'user_id'    => $userId,
+                'action'     => 'DELETE',
+                'modul'      => 'INVOICING',
+                'detail'     => "Menghapus data tagihan pipeline #{$id} ({$item['periode_label']})",
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string)$this->request->getUserAgent(),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=pipeline'))
+            ->with('success', 'Data tagihan pipeline berhasil dihapus.');
+    }
+
+    /**
+     * Simpan breakdown revenue bulanan
+     */
+    public function simpanRevenue()
+    {
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $kontrakId = (int)$this->request->getPost('kontrak_id');
+        $rigId     = (int)$this->request->getPost('rig_id');
+        $bulan     = (int)($this->request->getPost('bulan') ?? 9);
+        $tahun     = (int)($this->request->getPost('tahun') ?? 2026);
+
+        if ($kontrakId <= 0 || $rigId <= 0) {
+            return redirect()->to(base_url('master-kontrak?tab=revenue'))
+                ->with('error', 'Kontrak dan Rig wajib dipilih.');
+        }
+
+        $p1 = (float)($this->request->getPost('period_1_amount') ?? 0);
+        $p2 = (float)($this->request->getPost('period_2_amount') ?? 0);
+        $p3 = (float)($this->request->getPost('period_3_amount') ?? 0);
+        $p4 = (float)($this->request->getPost('period_4_amount') ?? 0);
+        $p5 = (float)($this->request->getPost('period_5_amount') ?? 0);
+        $p6 = (float)($this->request->getPost('period_6_amount') ?? 0);
+
+        $this->revenueModel->simpanPerRig(
+            $kontrakId,
+            $rigId,
+            $bulan,
+            $tahun,
+            $p1, $p2, $p3, $p4, $p5, $p6,
+            (string)$this->request->getPost('period_1_label'),
+            (string)$this->request->getPost('period_2_label'),
+            (string)$this->request->getPost('period_3_label'),
+            (string)$this->request->getPost('period_4_label'),
+            (string)$this->request->getPost('period_5_label'),
+            (string)$this->request->getPost('period_6_label')
+        );
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'UPDATE',
+            'modul'      => 'INVOICING',
+            'detail'     => "Menyimpan data Summary Revenue Rig #{$rigId} periode {$bulan}/{$tahun}",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=revenue'))
+            ->with('success', 'Summary revenue bulanan berhasil diperbarui!');
+    }
+
+    /**
+     * Simpan item Provisional Sum baru
+     */
+    public function simpanProvSum()
+    {
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $kontrakId = (int)$this->request->getPost('kontrak_id');
+        $rigId     = (int)$this->request->getPost('rig_id');
+        $itemWo    = (string)$this->request->getPost('item_wo');
+        $paguItem  = (float)$this->request->getPost('pagu_item');
+
+        if ($kontrakId <= 0 || $rigId <= 0 || empty($itemWo) || $paguItem <= 0) {
+            return redirect()->to(base_url('master-kontrak?tab=provsum'))
+                ->with('error', 'Semua kolom wajib diisi dengan benar.');
+        }
+
+        $this->provSumModel->insert([
+            'kontrak_id'         => $kontrakId,
+            'rig_id'             => $rigId,
+            'item_wo'            => $itemWo,
+            'pagu_item'          => $paguItem,
+            'invoice_value'      => (float)($this->request->getPost('invoice_value') ?? 0),
+            'charge_rate'        => (float)($this->request->getPost('charge_rate') ?? 0),
+            'charge_type'        => (string)($this->request->getPost('charge_type') ?? 'Daily Lump sum'),
+            'periode_pemakaian'  => (string)($this->request->getPost('periode_pemakaian') ?? ''),
+            'target_date_finish' => $this->request->getPost('target_date_finish') ?: null,
+            'note'               => (string)($this->request->getPost('note') ?? ''),
+            'user_id'            => $userId,
+            'created_at'         => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'CREATE',
+            'modul'      => 'INVOICING',
+            'detail'     => "Menambahkan item Prov. Sum: '{$itemWo}' dengan pagu Rp " . number_format($paguItem, 0, ',', '.'),
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=provsum'))
+            ->with('success', "Item Prov. Sum '{$itemWo}' berhasil ditambahkan!");
+    }
+
+    /**
+     * Hapus item Provisional Sum
+     */
+    public function hapusProvSum($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $item = $this->provSumModel->find($id);
+        if ($item) {
+            $this->provSumModel->delete($id);
+
+            $this->activityLogModel->insert([
+                'user_id'    => $userId,
+                'action'     => 'DELETE',
+                'modul'      => 'INVOICING',
+                'detail'     => "Menghapus item Prov. Sum #{$id} ({$item['item_wo']})",
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string)$this->request->getUserAgent(),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=provsum'))
+            ->with('success', 'Item Provisional Sum berhasil dihapus.');
+    }
 }

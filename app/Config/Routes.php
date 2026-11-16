@@ -81,6 +81,25 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('bobot/update', 'MasterKontrak::updateBobot');
         $routes->post('bobot/reset', 'MasterKontrak::resetBobot');
         $routes->post('bobot/simulasi', 'MasterKontrak::ajaxSimulasiBobot');
+        $routes->get('export-invoicing', 'InvoicingExport::download');
+        $routes->get('export-invoicing/(:num)/(:num)', 'InvoicingExport::download/$1/$2');
+    });
+
+    // ---- MODUL KOMERSIAL & MONITORING INVOICING (ACUAN EXCEL 2026) ----
+    $routes->group('invoicing', function ($routes) {
+        $routes->get('export', 'InvoicingExport::download');
+        $routes->get('export/(:num)/(:num)', 'InvoicingExport::download/$1/$2');
+        $routes->get('export/(:num)/(:num)/(:segment)', 'InvoicingExport::download/$1/$2/$3');
+        $routes->get('export-info', 'InvoicingExport::info');
+
+        $routes->post('pipeline/simpan', 'MasterKontrak::simpanPipeline');
+        $routes->post('pipeline/advance/(:num)', 'MasterKontrak::advancePipelineStage/$1');
+        $routes->post('pipeline/hapus/(:num)', 'MasterKontrak::hapusPipeline/$1');
+
+        $routes->post('revenue/simpan', 'MasterKontrak::simpanRevenue');
+
+        $routes->post('prov-sum/simpan', 'MasterKontrak::simpanProvSum');
+        $routes->post('prov-sum/hapus/(:num)', 'MasterKontrak::hapusProvSum/$1');
     });
 
     // ---- NPT HARIAN ----

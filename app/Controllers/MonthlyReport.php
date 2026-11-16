@@ -134,25 +134,39 @@ class MonthlyReport extends BaseController
         $bulan = (int)$this->request->getPost('bulan') ?: (int)date('n');
         $tahun = (int)$this->request->getPost('tahun') ?: (int)date('Y');
 
-        $targetPercent = (float)$this->request->getPost('target_percent');
-        $colorPass     = trim((string)$this->request->getPost('color_pass')) ?: 'emerald';
-        $colorFail     = trim((string)$this->request->getPost('color_fail')) ?: 'red';
+        $targetPercent      = (float)$this->request->getPost('target_percent') ?: 95.00;
+        $targetReliability  = (float)$this->request->getPost('target_reliability') ?: 99.00;
+        $targetAvailability = (float)$this->request->getPost('target_availability') ?: 98.00;
+        $targetUtilization  = (float)$this->request->getPost('target_utilization') ?: 90.00;
+        $maxUnpaidHours     = (float)$this->request->getPost('max_unpaid_hours') ?: 16.00;
+        $maxLvUnpaidHours   = (float)$this->request->getPost('max_lv_unpaid_hours') ?: 3.00;
+        $colorPass          = trim((string)$this->request->getPost('color_pass')) ?: 'emerald';
+        $colorFail          = trim((string)$this->request->getPost('color_fail')) ?: 'red';
 
-        if ($targetPercent <= 0 || $targetPercent > 100) {
+        if ($targetReliability <= 0 || $targetReliability > 100 || $targetAvailability <= 0 || $targetAvailability > 100 || $targetUtilization <= 0 || $targetUtilization > 100) {
             return redirect()->to(base_url("monthly-report/{$bulan}/{$tahun}"))
-                ->with('error', 'Target RAU harus berada di antara 0.01% hingga 100.00%.');
+                ->with('error', 'Target persentase KPI (Reliability, Availability, Utilization) harus berada di antara 0.01% hingga 100.00%.');
         }
 
-        $this->rauSettingModel->saveSetting($targetPercent, $colorPass, $colorFail);
+        $this->rauSettingModel->saveSetting(
+            $targetPercent,
+            $colorPass,
+            $colorFail,
+            $targetReliability,
+            $targetAvailability,
+            $targetUtilization,
+            $maxUnpaidHours,
+            $maxLvUnpaidHours
+        );
 
         ActivityLogModel::record(
             'MONTHLY_REPORT',
             'UPDATE_RAU_TARGET',
-            "Memperbarui Target KPI RAU menjadi {$targetPercent}% (Pass: {$colorPass}, Fail: {$colorFail})"
+            "Memperbarui Target KPI Kebijakan Mutu: Reliability {$targetReliability}%, Availability {$targetAvailability}%, Utilization {$targetUtilization}%, Max Unpaid {$maxUnpaidHours}h"
         );
 
         return redirect()->to(base_url("monthly-report/{$bulan}/{$tahun}"))
-            ->with('success', "Target RAU berhasil diperbarui menjadi " . number_format($targetPercent, 2) . "%. Standar warna evaluasi RAU telah diterapkan.");
+            ->with('success', "Target Standar Kebijakan Mutu BMS berhasil diperbarui (Reliability ≥ {$targetReliability}%, Availability ≥ {$targetAvailability}%, Utilization ≥ {$targetUtilization}%, Max Unpaid < {$maxUnpaidHours} Jam).");
     }
 
     public function hitung()

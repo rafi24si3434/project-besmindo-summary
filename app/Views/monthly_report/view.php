@@ -28,6 +28,11 @@ $productivePctAll   = $totJam > 0 ? round(($productiveHoursAll / $totJam) * 100,
 $dtHoursAll         = $totSbwc + $totUnpaid;
 $dtPctAll           = $totJam > 0 ? round(($dtHoursAll / $totJam) * 100, 1) : 0;
 $targetRau          = isset($rauSetting['target_percent']) ? (float)$rauSetting['target_percent'] : 95.00;
+$targetReliability  = isset($rauSetting['target_reliability']) ? (float)$rauSetting['target_reliability'] : 99.00;
+$targetAvailability = isset($rauSetting['target_availability']) ? (float)$rauSetting['target_availability'] : 98.00;
+$targetUtilization  = isset($rauSetting['target_utilization']) ? (float)$rauSetting['target_utilization'] : 90.00;
+$maxUnpaidHours     = isset($rauSetting['max_unpaid_hours']) ? (float)$rauSetting['max_unpaid_hours'] : 16.00;
+$maxLvUnpaidHours   = isset($rauSetting['max_lv_unpaid_hours']) ? (float)$rauSetting['max_lv_unpaid_hours'] : 3.00;
 $colorPass          = $rauSetting['color_pass'] ?? 'emerald';
 $colorFail          = $rauSetting['color_fail'] ?? 'red';
 
@@ -210,10 +215,16 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     </button>
                 </form>
 
+                <button type="button" onclick="openModalKebijakanMutu()"
+                    class="dr-action-secondary px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:border-blue-500 shadow-xs" title="Lihat Standar Kebijakan Mutu Resmi PT. BMS (Drilling & Workover)">
+                    <i class="fa-solid fa-award text-amber-500"></i>
+                    <span>Kebijakan Mutu BMS</span>
+                </button>
+
                 <button type="button" onclick="openModalTargetRau()"
-                    class="dr-action-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:border-amber-500 shadow-xs" title="Konfigurasi Ambang Batas Target KPI RAU">
+                    class="dr-action-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:border-amber-500 shadow-xs" title="Konfigurasi Ambang Batas Target KPI Kebijakan Mutu (RAU 99/98/90% & Unpaid 16h)">
                     <i class="fa-solid fa-bullseye text-amber-500"></i>
-                    <span>Target RAU: <strong class="tabular-nums font-mono"><?= number_format($targetRau, 1) ?>%</strong></span>
+                    <span>Target KPI: <strong class="tabular-nums font-mono"><?= number_format($targetReliability, 0) ?>/<?= number_format($targetAvailability, 0) ?>/<?= number_format($targetUtilization, 0) ?>%</strong></span>
                 </button>
 
                 <button type="button" onclick="openExportModal()"
@@ -289,10 +300,10 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         Rata-Rata Indeks RAU Armada
                     </span>
                     <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black tabular-nums <?= ($avgReliability * 100) >= $targetRau ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>">
+                        <span class="text-2xl sm:text-3xl font-black tabular-nums <?= ($avgReliability * 100) >= $targetReliability ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>">
                             <?= number_format($avgReliability * 100, 1) ?>%
                         </span>
-                        <span class="text-xs font-bold" style="color: var(--muted-foreground);">Reliability</span>
+                        <span class="text-xs font-bold" style="color: var(--muted-foreground);" title="Target Mutu: &ge; <?= number_format($targetReliability, 0) ?>%">Reliability (&ge;<?= number_format($targetReliability, 0) ?>%)</span>
                     </div>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
@@ -300,8 +311,8 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                 </div>
             </div>
             <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>Availability: <strong class="tabular-nums <?= ($avgAvailability * 100) >= $targetRau ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>"><?= number_format($avgAvailability * 100, 1) ?>%</strong></span>
-                <span>Utilization: <strong class="tabular-nums <?= ($avgUtilization * 100) >= $targetRau ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>"><?= number_format($avgUtilization * 100, 1) ?>%</strong></span>
+                <span>Availability: <strong class="tabular-nums <?= ($avgAvailability * 100) >= $targetAvailability ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>"><?= number_format($avgAvailability * 100, 1) ?>%</strong> <span class="text-[10px] text-slate-400">(&ge;<?= number_format($targetAvailability, 0) ?>%)</span></span>
+                <span>Utilization: <strong class="tabular-nums <?= ($avgUtilization * 100) >= $targetUtilization ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>"><?= number_format($avgUtilization * 100, 1) ?>%</strong> <span class="text-[10px] text-slate-400">(&ge;<?= number_format($targetUtilization, 0) ?>%)</span></span>
             </div>
         </div>
 
@@ -444,11 +455,11 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                             <th rowspan="2" class="py-2.5 px-3 border border-slate-700 bg-[#0B1E4A] min-w-[115px]">DETAIL SUMUR</th>
                         </tr>
                         <tr class="text-[10px] bg-[#0A1A3F] border-t border-slate-700 text-slate-300">
-                            <th class="py-1.5 px-2 border border-slate-700 text-sky-300">RELIABILITY (%)</th>
-                            <th class="py-1.5 px-2 border border-slate-700 text-sky-300">AVAILABILITY (%)</th>
-                            <th class="py-1.5 px-2 border border-slate-700 text-sky-300">UTILIZATION (%)</th>
+                            <th class="py-1.5 px-2 border border-slate-700 text-sky-300" title="Standar Kebijakan Mutu: &ge; <?= number_format($targetReliability, 0) ?>%">RELIABILITY (&ge;<?= number_format($targetReliability, 0) ?>%)</th>
+                            <th class="py-1.5 px-2 border border-slate-700 text-sky-300" title="Standar Kebijakan Mutu: &ge; <?= number_format($targetAvailability, 0) ?>%">AVAILABILITY (&ge;<?= number_format($targetAvailability, 0) ?>%)</th>
+                            <th class="py-1.5 px-2 border border-slate-700 text-sky-300" title="Standar Kebijakan Mutu: &ge; <?= number_format($targetUtilization, 0) ?>%">UTILIZATION (&ge;<?= number_format($targetUtilization, 0) ?>%)</th>
                             <th class="py-1.5 px-2 border border-slate-700 text-amber-300">SBWC (HRS)</th>
-                            <th class="py-1.5 px-2 border border-slate-700 text-rose-300">UNPAID (HRS)</th>
+                            <th class="py-1.5 px-2 border border-slate-700 text-rose-300" title="Batasan Mutu: &lt; <?= number_format($maxUnpaidHours, 0) ?> Jam/bulan">UNPAID (&lt;<?= number_format($maxUnpaidHours, 0) ?>h)</th>
                             <th class="py-1.5 px-2.5 border border-slate-700 text-slate-300">INCENTIVE TARGET</th>
                             <th class="py-1.5 px-2.5 border border-slate-700 text-emerald-300">ACTUAL REVENUE</th>
                         </tr>
@@ -497,13 +508,13 @@ $decodeRemarkDisplay = static function (?string $raw): string {
 
                             <!-- Kolom RAU Index -->
                             <td class="py-2.5 px-2 text-center border border-slate-800 bg-slate-850/60">
-                                <span class="text-[13px] font-bold tabular-nums <?= $rel >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($rel, 2) ?>%</span>
+                                <span class="text-[13px] font-bold tabular-nums <?= $rel >= $targetReliability ? 'text-emerald-400' : 'text-rose-400' ?>" title="Reliability: <?= number_format($rel, 2) ?>% (Target Mutu: &ge; <?= number_format($targetReliability, 0) ?>%)"><?= number_format($rel, 2) ?>%</span>
                             </td>
                             <td class="py-2.5 px-2 text-center border border-slate-800 bg-slate-850/60">
-                                <span class="text-[13px] font-bold tabular-nums <?= $ava >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($ava, 2) ?>%</span>
+                                <span class="text-[13px] font-bold tabular-nums <?= $ava >= $targetAvailability ? 'text-emerald-400' : 'text-rose-400' ?>" title="Availability: <?= number_format($ava, 2) ?>% (Target Mutu: &ge; <?= number_format($targetAvailability, 0) ?>%)"><?= number_format($ava, 2) ?>%</span>
                             </td>
                             <td class="py-2.5 px-2 text-center border border-slate-800 bg-slate-850/60">
-                                <span class="text-[13px] font-bold tabular-nums <?= $uti >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($uti, 2) ?>%</span>
+                                <span class="text-[13px] font-bold tabular-nums <?= $uti >= $targetUtilization ? 'text-emerald-400' : 'text-rose-400' ?>" title="Utilization: <?= number_format($uti, 2) ?>% (Target Mutu: &ge; <?= number_format($targetUtilization, 0) ?>%)"><?= number_format($uti, 2) ?>%</span>
                             </td>
 
                             <!-- Total MIRU & Total OPS -->
@@ -519,7 +530,27 @@ $decodeRemarkDisplay = static function (?string $raw): string {
 
                             <!-- Downtime SBWC & UNPAID -->
                             <td class="py-2.5 px-2.5 text-right text-[13px] border border-slate-800 tabular-nums <?= (float)($s['sbwc_jam'] ?? 0) > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-500 font-normal' ?>"><?= number_format((float)($s['sbwc_jam'] ?? 0), 2) ?></td>
-                            <td class="py-2.5 px-2.5 text-right text-[13px] border border-slate-800 tabular-nums <?= (float)($s['unpaid_jam'] ?? 0) > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-500 font-normal' ?>"><?= number_format((float)($s['unpaid_jam'] ?? 0), 2) ?></td>
+                            <?php
+                            $unpVal = (float)($s['unpaid_jam'] ?? 0);
+                            $isUnpOver = $unpVal >= $maxUnpaidHours;
+                            $isUnpWarn = !$isUnpOver && $unpVal >= ($maxUnpaidHours - 2.0) && $unpVal > 0;
+                            ?>
+                            <td class="py-2.5 px-2.5 text-right text-[13px] border border-slate-800 tabular-nums">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <?php if ($isUnpOver): ?>
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse" title="PERINGATAN: Melebihi batasan mutu (&lt; <?= (int)$maxUnpaidHours ?> Jam/bulan)">
+                                            <i class="fa-solid fa-triangle-exclamation text-[9px]"></i> &ge;<?= (int)$maxUnpaidHours ?>h
+                                        </span>
+                                    <?php elseif ($isUnpWarn): ?>
+                                        <span class="inline-flex items-center gap-1 px-1 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40" title="Mendekati batasan mutu <?= (int)$maxUnpaidHours ?> Jam">
+                                            <i class="fa-solid fa-circle-exclamation text-[9px]"></i>
+                                        </span>
+                                    <?php endif; ?>
+                                    <span class="<?= $isUnpOver ? 'text-rose-400 font-black' : ($unpVal > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-500 font-normal') ?>">
+                                        <?= number_format($unpVal, 2) ?>
+                                    </span>
+                                </div>
+                            </td>
 
                             <!-- Revenue Incentive Target & Actual -->
                             <td class="py-2.5 px-2.5 text-right text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">
@@ -546,9 +577,9 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <tfoot class="bg-[#0B1E4A] font-extrabold text-white border-t-2 border-slate-600 text-xs font-num">
                         <tr>
                             <td colspan="2" class="py-3 px-3 text-center border border-slate-700 font-sans uppercase">AVERAGE / TOTAL</td>
-                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgReliability * 100) >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($avgReliability * 100, 2) ?>%</td>
-                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgAvailability * 100) >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($avgAvailability * 100, 2) ?>%</td>
-                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgUtilization * 100) >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($avgUtilization * 100, 2) ?>%</td>
+                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgReliability * 100) >= $targetReliability ? 'text-emerald-400' : 'text-rose-400' ?>" title="Avg Reliability: <?= number_format($avgReliability * 100, 2) ?>% (Target: &ge; <?= number_format($targetReliability, 0) ?>%)"><?= number_format($avgReliability * 100, 2) ?>%</td>
+                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgAvailability * 100) >= $targetAvailability ? 'text-emerald-400' : 'text-rose-400' ?>" title="Avg Availability: <?= number_format($avgAvailability * 100, 2) ?>% (Target: &ge; <?= number_format($targetAvailability, 0) ?>%)"><?= number_format($avgAvailability * 100, 2) ?>%</td>
+                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgUtilization * 100) >= $targetUtilization ? 'text-emerald-400' : 'text-rose-400' ?>" title="Avg Utilization: <?= number_format($avgUtilization * 100, 2) ?>% (Target: &ge; <?= number_format($targetUtilization, 0) ?>%)"><?= number_format($avgUtilization * 100, 2) ?>%</td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-sky-300"><?= number_format($totMiru, 2) ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-emerald-300"><?= number_format($totOps, 2) ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-slate-300"><?= number_format($avgMiruAll, 2) ?></td>
@@ -952,14 +983,14 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         <button type="button" onclick="setChartDisplayMode('rau', 'bar')" id="btnMode_rau_bar" class="px-2 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">Batang</button>
                         <button type="button" onclick="setChartDisplayMode('rau', 'line')" id="btnMode_rau_line" class="px-2 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">Garis</button>
                     </div>
-                    <span class="px-2.5 py-1 rounded-xl <?= ($avgReliability * 100) >= $targetRau ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums">
-                        Avg Rel: <?= number_format($avgReliability * 100, 2) ?>%
+                    <span class="px-2.5 py-1 rounded-xl <?= ($avgReliability * 100) >= $targetReliability ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums" title="Target Kebijakan Mutu: &ge; <?= number_format($targetReliability, 0) ?>%">
+                        Avg Rel: <?= number_format($avgReliability * 100, 2) ?>% (&ge;<?= number_format($targetReliability, 0) ?>%)
                     </span>
-                    <span class="px-2.5 py-1 rounded-xl <?= ($avgAvailability * 100) >= $targetRau ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums">
-                        Avg Avail: <?= number_format($avgAvailability * 100, 2) ?>%
+                    <span class="px-2.5 py-1 rounded-xl <?= ($avgAvailability * 100) >= $targetAvailability ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums" title="Target Kebijakan Mutu: &ge; <?= number_format($targetAvailability, 0) ?>%">
+                        Avg Avail: <?= number_format($avgAvailability * 100, 2) ?>% (&ge;<?= number_format($targetAvailability, 0) ?>%)
                     </span>
-                    <span class="px-2.5 py-1 rounded-xl <?= ($avgUtilization * 100) >= $targetRau ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums">
-                        Avg Util: <?= number_format($avgUtilization * 100, 2) ?>%
+                    <span class="px-2.5 py-1 rounded-xl <?= ($avgUtilization * 100) >= $targetUtilization ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums" title="Target Kebijakan Mutu: &ge; <?= number_format($targetUtilization, 0) ?>%">
+                        Avg Util: <?= number_format($avgUtilization * 100, 2) ?>% (&ge;<?= number_format($targetUtilization, 0) ?>%)
                     </span>
                 </div>
             </div>
@@ -1200,27 +1231,98 @@ $decodeRemarkDisplay = static function (?string $raw): string {
             <input type="hidden" name="bulan" value="<?= $bulan ?>">
             <input type="hidden" name="tahun" value="<?= $tahun ?>">
 
-            <!-- Field Input Target RAU (%) -->
-            <div class="space-y-2">
-                <label for="inputTargetPercent" class="block text-xs font-extrabold uppercase tracking-wider text-slate-300">
-                    Target Ambang Batas RAU (%) <span class="text-rose-400">*</span>
-                </label>
-                <div class="relative rounded-2xl border-2 border-slate-700 bg-slate-950 focus-within:border-blue-500 transition shadow-inner">
-                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
-                        <i class="fa-solid fa-percent text-sm"></i>
+            <!-- Field Grid Target Kebijakan Mutu BMS -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-award text-amber-500"></i>
+                        <span>Target Standar Kebijakan Mutu BMS</span>
+                    </span>
+                    <span class="text-[10px] font-mono font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20">
+                        Official Quality Policy
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <!-- Reliability -->
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-700/80">
+                        <label for="inputTargetReliability" class="block text-[11px] font-bold text-emerald-400 uppercase tracking-wide mb-1">
+                            Reliability (%) <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="inputTargetReliability" name="target_reliability"
+                                   step="0.1" min="1" max="100" required
+                                   value="<?= number_format($targetReliability, 2, '.', '') ?>"
+                                   class="w-full h-10 px-3 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono font-black text-base focus:border-emerald-500 focus:outline-none tabular-nums">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">%</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Baku mutu: &ge; 99.00%</span>
                     </div>
-                    <input type="number" id="inputTargetPercent" name="target_percent"
-                           step="0.05" min="1" max="100" required
-                           value="<?= number_format($targetRau, 2, '.', '') ?>"
-                           class="w-full h-12 pl-11 pr-16 bg-transparent text-white font-mono text-xl font-black tabular-nums focus:outline-none"
-                           placeholder="95.00">
-                    <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-bold text-xs">
-                        PERSEN
+
+                    <!-- Availability -->
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-700/80">
+                        <label for="inputTargetAvailability" class="block text-[11px] font-bold text-sky-400 uppercase tracking-wide mb-1">
+                            Availability (%) <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="inputTargetAvailability" name="target_availability"
+                                   step="0.1" min="1" max="100" required
+                                   value="<?= number_format($targetAvailability, 2, '.', '') ?>"
+                                   class="w-full h-10 px-3 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono font-black text-base focus:border-sky-500 focus:outline-none tabular-nums">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">%</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Baku mutu: &ge; 98.00%</span>
+                    </div>
+
+                    <!-- Utilization -->
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-700/80">
+                        <label for="inputTargetUtilization" class="block text-[11px] font-bold text-amber-400 uppercase tracking-wide mb-1">
+                            Utilization (%) <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="inputTargetUtilization" name="target_utilization"
+                                   step="0.1" min="1" max="100" required
+                                   value="<?= number_format($targetUtilization, 2, '.', '') ?>"
+                                   class="w-full h-10 px-3 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono font-black text-base focus:border-amber-500 focus:outline-none tabular-nums">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">%</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Baku mutu: &ge; 90.00%</span>
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
-                    Standar KPI migas adalah <strong class="text-amber-400 font-mono">95.00%</strong>. Nilai ini dipakai untuk mengevaluasi Reliabilitas, Availability, dan Utilisasi.
-                </p>
+
+                <!-- Batasan Unpaid NPT -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-700/80">
+                        <label for="inputMaxUnpaid" class="block text-[11px] font-bold text-rose-400 uppercase tracking-wide mb-1">
+                            Max Unpaid Drilling &amp; WO (Jam) <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="inputMaxUnpaid" name="max_unpaid_hours"
+                                   step="0.5" min="0" max="720" required
+                                   value="<?= number_format($maxUnpaidHours, 1, '.', '') ?>"
+                                   class="w-full h-10 px-3 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono font-black text-base focus:border-rose-500 focus:outline-none tabular-nums">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">Jam/Bulan</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Baku mutu: &lt; 16 Jam per rig</span>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-700/80">
+                        <label for="inputMaxLvUnpaid" class="block text-[11px] font-bold text-purple-400 uppercase tracking-wide mb-1">
+                            Max Unpaid LV Rental (Jam) <span class="text-rose-400">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" id="inputMaxLvUnpaid" name="max_lv_unpaid_hours"
+                                   step="0.5" min="0" max="720" required
+                                   value="<?= number_format($maxLvUnpaidHours, 1, '.', '') ?>"
+                                   class="w-full h-10 px-3 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono font-black text-base focus:border-purple-500 focus:outline-none tabular-nums">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">Jam/Bulan</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">Baku mutu: &le; 3 Jam per unit</span>
+                    </div>
+                </div>
+
+                <!-- Input Hidden / Fallback Target RAU Overall -->
+                <input type="hidden" name="target_percent" value="<?= number_format($targetRau, 2, '.', '') ?>">
             </div>
 
             <!-- Standar Warna Indikator (Preview & Konfigurasi) -->
@@ -1280,6 +1382,8 @@ $decodeRemarkDisplay = static function (?string $raw): string {
         </form>
     </div>
 </div>
+
+<?= $this->include('layout/partials/_modal_kebijakan_mutu') ?>
 
 <?= $this->endSection() ?>
 

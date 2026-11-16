@@ -39,7 +39,8 @@ class MonthlySummaryModel extends Model
 
         foreach ($rows as &$row) {
             $row['has_yearly_mtc'] = isset($yearlyRigMap[(int)$row['rig_id']]);
-            $kontrakSah = $kontrakModel->getKontrakSahByRigAndDate((int)$row['rig_id'], $targetDate);
+            $kontrakSah = $kontrakModel->getKontrakSahByRigAndMonth((int)$row['rig_id'], $bulan, $tahun)
+                       ?? $kontrakModel->getKontrakSahByRigAndDate((int)$row['rig_id'], $targetDate);
             if ($kontrakSah) {
                 $row['kontrak_id']      = (int)$kontrakSah['kontrak_id'];
                 $row['nomor_kontrak']   = $kontrakSah['nomor_kontrak'];
@@ -156,7 +157,8 @@ class MonthlySummaryModel extends Model
         $bobotMap = $bobotModel->getBobotForDate($targetDate);
 
         // Cari Kontrak Sah untuk Rig ini pada periode tersebut (Single Source of Truth)
-        $kontrakSah = $kontrakModel->getKontrakSahByRigAndDate($rig_id, $targetDate);
+        $kontrakSah = $kontrakModel->getKontrakSahByRigAndMonth($rig_id, $bulan, $tahun)
+                   ?? $kontrakModel->getKontrakSahByRigAndDate($rig_id, $targetDate);
         if ($kontrakSah && (float)$kontrakSah['odr'] > 0) {
             $odr = (float)$kontrakSah['odr'];
         } else {

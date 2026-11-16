@@ -78,7 +78,7 @@ class MasterKontrak extends BaseController
 
         // ── Data Modul Komersial & Invoicing (Acuan Excel September 2026) ──
         $contractValueList    = $this->baselineInvoicingModel->getContractValueStatusList();
-        $executiveTotals      = $this->baselineInvoicingModel->getExecutiveSummaryTotals();
+        $executiveTotals      = $this->baselineInvoicingModel->getExecutiveTotals();
         $pipelineList         = $this->pipelineModel->getAllWithDetails();
         $pipelineStageSummary = $this->pipelineModel->getStageSummary();
         $pipelineTotals       = $this->pipelineModel->getTotalSummary();

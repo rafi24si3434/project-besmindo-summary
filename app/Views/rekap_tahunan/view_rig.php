@@ -56,6 +56,27 @@ $totDt  = $totSbwc + $totUnpaid;
 $revPct = $totRevTarget > 0 ? round(($totRevActual / $totRevTarget) * 100, 1) : 0;
 $avgMiruWell  = $totWell > 0 ? ($totMiru / $totWell) : 0;
 $avgCycleWell = $totWell > 0 ? ($totOps / $totWell) : 0;
+
+/* ─── Target RAU & Kebijakan Mutu BMS (Single Source of Truth) ─── */
+$targetRel = (float)($rauSetting['target_reliability'] ?? 99.0);
+$targetAva = (float)($rauSetting['target_availability'] ?? 98.0);
+$targetUti = (float)($rauSetting['target_utilization'] ?? 90.0);
+
+/* Helper warna RAU: HANYA 2 WARNA (Hijau >= Target, Merah < Target) */
+$getRelClass = function(float $val) use ($targetRel): string {
+    return $val >= $targetRel ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-red-600 dark:text-red-400 font-bold';
+};
+$getAvaClass = function(float $val) use ($targetAva): string {
+    return $val >= $targetAva ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-red-600 dark:text-red-400 font-bold';
+};
+$getUtiClass = function(float $val) use ($targetUti): string {
+    return $val >= $targetUti ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-red-600 dark:text-red-400 font-bold';
+};
+
+/* Helper warna Downtime: HANYA 2 WARNA (Hitam = 0, Merah > 0) */
+$getDtClass = function(float $hours): string {
+    return $hours > 0.00 ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-900 dark:text-slate-100 font-semibold';
+};
 ?>
 
 <style>
@@ -139,15 +160,15 @@ $avgCycleWell = $totWell > 0 ? ($totOps / $totWell) : 0;
         white-space: nowrap;
     }
     .excel-header-yellow {
-        background: #ffff00;
-        color: #000000;
+        background: #f1f5f9;
+        color: #0f172a;
         font-weight: 800;
         text-transform: uppercase;
         text-align: center;
     }
     .excel-header-gold {
-        background: #ffc000;
-        color: #000000;
+        background: #e2e8f0;
+        color: #0f172a;
         font-weight: 800;
         text-transform: uppercase;
         text-align: center;
@@ -163,16 +184,16 @@ $avgCycleWell = $totWell > 0 ? ($totOps / $totWell) : 0;
         background-color: #f8fafc;
     }
     .excel-row-data:hover {
-        background-color: #fef9c3 !important;
+        background-color: #f1f5f9 !important;
     }
     .excel-footer-yellow {
-        background: #ffff00;
-        color: #000000;
+        background: #f1f5f9;
+        color: #0f172a;
         font-weight: 800;
     }
     .excel-footer-gold {
-        background: #ffc000;
-        color: #000000;
+        background: #0f172a;
+        color: #ffffff;
         font-weight: 900;
     }
     .font-num {
@@ -434,20 +455,20 @@ $avgCycleWell = $totWell > 0 ? ($totOps / $totWell) : 0;
                     <tr class="excel-row-data">
                         <td class="text-center font-num font-bold text-slate-700"><?= $bln ?></td>
                         <td class="text-left font-black text-[#0f172a]"><?= $bulanNames[$bln] ?> <?= $tahun ?></td>
-                        <td class="text-right font-num <?= $relClass ?>"><?= number_format($rel, 2) ?>%</td>
-                        <td class="text-right font-num <?= $avaClass ?>"><?= number_format($ava, 2) ?>%</td>
-                        <td class="text-right font-num font-bold"><?= number_format($uti, 2) ?>%</td>
+                        <td class="text-right font-num <?= $getRelClass($rel) ?>"><?= number_format($rel, 2) ?>%</td>
+                        <td class="text-right font-num <?= $getAvaClass($ava) ?>"><?= number_format($ava, 2) ?>%</td>
+                        <td class="text-right font-num <?= $getUtiClass($uti) ?>"><?= number_format($uti, 2) ?>%</td>
                         <td class="text-right font-num"><?= number_format($miru, 2) ?></td>
                         <td class="text-right font-num font-bold"><?= number_format($ops, 2) ?></td>
                         <td class="text-right font-num"><?= number_format($avgM, 2) ?></td>
                         <td class="text-right font-num"><?= number_format($avgC, 2) ?></td>
                         <td class="text-center font-num font-black text-blue-900 bg-blue-50/70"><?= $well ?></td>
-                        <td class="text-right font-num"><?= number_format($sbwc, 2) ?></td>
-                        <td class="text-right font-num <?= $unpClass ?>"><?= number_format($unp, 2) ?></td>
+                        <td class="text-right font-num <?= $getDtClass($sbwc) ?>"><?= number_format($sbwc, 2) ?></td>
+                        <td class="text-right font-num <?= $getDtClass($unp) ?>"><?= number_format($unp, 2) ?></td>
                         <td class="text-right font-num text-slate-700">
                             <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($revT, 0, ',', '.') ?></span></div>
                         </td>
-                        <td class="text-right font-num font-extrabold text-[#006100] bg-emerald-50/70">
+                        <td class="text-right font-num font-extrabold text-emerald-700">
                             <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($revA, 0, ',', '.') ?></span></div>
                         </td>
                         <td class="text-center">
@@ -470,41 +491,41 @@ $avgCycleWell = $totWell > 0 ? ($totOps / $totWell) : 0;
                 <tfoot>
                     <tr class="excel-footer-yellow font-num">
                         <td colspan="2" class="text-center font-black">RATA-RATA BULANAN</td>
-                        <td class="text-right"><?= number_format($avgRel, 2) ?>%</td>
-                        <td class="text-right"><?= number_format($avgAva, 2) ?>%</td>
-                        <td class="text-right"><?= number_format($avgUti, 2) ?>%</td>
+                        <td class="text-right <?= $getRelClass($avgRel) ?>"><?= number_format($avgRel, 2) ?>%</td>
+                        <td class="text-right <?= $getAvaClass($avgAva) ?>"><?= number_format($avgAva, 2) ?>%</td>
+                        <td class="text-right <?= $getUtiClass($avgUti) ?>"><?= number_format($avgUti, 2) ?>%</td>
                         <td class="text-right"><?= number_format($totMiru / 12, 2) ?></td>
                         <td class="text-right"><?= number_format($totOps / 12, 2) ?></td>
                         <td class="text-right"><?= number_format($avgMiruWell, 2) ?></td>
                         <td class="text-right"><?= number_format($avgCycleWell, 2) ?></td>
                         <td class="text-center"><?= number_format($totWell / 12, 1) ?></td>
-                        <td class="text-right"><?= number_format($totSbwc / 12, 2) ?></td>
-                        <td class="text-right"><?= number_format($totUnpaid / 12, 2) ?></td>
+                        <td class="text-right <?= $getDtClass($totSbwc / 12) ?>"><?= number_format($totSbwc / 12, 2) ?></td>
+                        <td class="text-right <?= $getDtClass($totUnpaid / 12) ?>"><?= number_format($totUnpaid / 12, 2) ?></td>
                         <td class="text-right">
                             <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($totRevTarget / 12, 0, ',', '.') ?></span></div>
                         </td>
-                        <td class="text-right">
+                        <td class="text-right font-bold text-emerald-700">
                             <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($totRevActual / 12, 0, ',', '.') ?></span></div>
                         </td>
                         <td class="text-center text-[10px]">AVG</td>
                     </tr>
                     <tr class="excel-footer-gold font-num">
                         <td colspan="2" class="text-center font-black">TOTAL 1 TAHUN (<?= $tahun ?>)</td>
-                        <td colspan="3" class="text-center bg-[#d9d9d9]">12 BULAN</td>
+                        <td colspan="3" class="text-center bg-slate-800 text-slate-300">12 BULAN</td>
                         <td class="text-right"><?= number_format($totMiru, 2) ?></td>
                         <td class="text-right"><?= number_format($totOps, 2) ?></td>
-                        <td class="text-center bg-[#d9d9d9]">&mdash;</td>
-                        <td class="text-center bg-[#d9d9d9]">&mdash;</td>
-                        <td class="text-center text-sm"><?= $totWell ?></td>
-                        <td class="text-right"><?= number_format($totSbwc, 2) ?></td>
-                        <td class="text-right text-[#c00000]"><?= number_format($totUnpaid, 2) ?></td>
+                        <td class="text-center bg-slate-800 text-slate-400">&mdash;</td>
+                        <td class="text-center bg-slate-800 text-slate-400">&mdash;</td>
+                        <td class="text-center text-sm text-sky-300"><?= $totWell ?></td>
+                        <td class="text-right <?= $totSbwc > 0 ? 'text-red-400' : 'text-white' ?>"><?= number_format($totSbwc, 2) ?></td>
+                        <td class="text-right <?= $totUnpaid > 0 ? 'text-red-400' : 'text-white' ?>"><?= number_format($totUnpaid, 2) ?></td>
                         <td class="text-right">
                             <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($totRevTarget, 0, ',', '.') ?></span></div>
                         </td>
-                        <td class="text-right">
+                        <td class="text-right font-black text-emerald-400">
                             <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($totRevActual, 0, ',', '.') ?></span></div>
                         </td>
-                        <td class="text-center text-[10px] font-black"><?= $revPct ?>%</td>
+                        <td class="text-center text-[10px] font-black text-emerald-400"><?= $revPct ?>%</td>
                     </tr>
                 </tfoot>
             </table>

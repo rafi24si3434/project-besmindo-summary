@@ -13,7 +13,28 @@ $bulanFull = [
     9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
 ];
 
-/* ═══ Pre-compute Annual Data per Rig + Monthly Fleet Aggregates ═══ */
+/* ─── Target RAU & Kebijakan Mutu BMS (Single Source of Truth) ─── */
+$targetRel = (float)($rauSetting['target_reliability'] ?? 99.0);
+$targetAva = (float)($rauSetting['target_availability'] ?? 98.0);
+$targetUti = (float)($rauSetting['target_utilization'] ?? 90.0);
+
+/* Helper warna RAU: HANYA 2 WARNA (Hijau >= Target, Merah < Target) */
+$getRelClass = function(float $val) use ($targetRel): string {
+    return $val >= $targetRel ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-red-600 dark:text-red-400 font-bold';
+};
+$getAvaClass = function(float $val) use ($targetAva): string {
+    return $val >= $targetAva ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-red-600 dark:text-red-400 font-bold';
+};
+$getUtiClass = function(float $val) use ($targetUti): string {
+    return $val >= $targetUti ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-red-600 dark:text-red-400 font-bold';
+};
+
+/* Helper warna Downtime: HANYA 2 WARNA (Hitam = 0, Merah > 0) */
+$getDtClass = function(float $hours): string {
+    return $hours > 0.00 ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-900 dark:text-slate-100 font-semibold';
+};
+
+/* ─── Pre-compute Annual Data per Rig + Monthly Fleet Aggregates ─── */
 $grandWellJob   = 0;
 $grandRevTarget = 0;
 $grandRevActual = 0;
@@ -110,10 +131,10 @@ foreach ($annualData as $rigId => $item) {
         $monthlyFleetAgg[$m]['rig_cnt']++;
     }
 
-    $avgRel  = $mCount > 0 ? ($sumRel / $mCount) * 100 : 0;
-    $avgAva  = $mCount > 0 ? ($sumAva / $mCount) * 100 : 0;
-    $avgUtil = $mCount > 0 ? ($sumUtil / $mCount) * 100 : 0;
-    $sumDt   = $sumSbwc + $sumUnpaid;
+    $avgRel       = $mCount > 0 ? ($sumRel / $mCount) * 100 : 0;
+    $avgAva       = $mCount > 0 ? ($sumAva / $mCount) * 100 : 0;
+    $avgUtil      = $mCount > 0 ? ($sumUtil / $mCount) * 100 : 0;
+    $sumDt        = $sumSbwc + $sumUnpaid;
     $avgMiruWell  = $sumWellJob > 0 ? ($sumMiru / $sumWellJob) : 0;
     $avgCycleWell = $sumWellJob > 0 ? ($sumOps / $sumWellJob) : 0;
     $revPctRig    = $sumRevTarget > 0 ? round(($sumRevActual / $sumRevTarget) * 100, 1) : 0;
@@ -178,273 +199,80 @@ $topRelRig = $sortedByRel[0] ?? null;
 ?>
 
 <style>
-    /* ═══ Panel & Card Surface Styling (Selaras dengan Daily & Monthly Report) ═══ */
-    .dr-filter-panel {
-        background: var(--card);
-        border: 1.5px solid var(--border-strong);
-        border-radius: 1rem;
-        box-shadow: var(--shadow-card);
-    }
-    .dr-stat-card {
-        background: var(--card);
-        border: 1.5px solid var(--border-strong);
-        border-radius: 0.875rem;
-        box-shadow: var(--shadow-card);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .dr-stat-card:hover {
-        transform: translateY(-1px);
-        box-shadow: var(--shadow-elevated);
-    }
-    .dr-filter-label {
-        font-size: 0.75rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--muted-foreground);
-        margin-bottom: 0.375rem;
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-    }
-    .dr-filter-select {
-        width: 100%;
-        height: 44px;
-        padding: 0 0.875rem;
-        border-radius: 0.65rem;
-        background: var(--background);
-        border: 1.5px solid var(--border-strong);
-        color: var(--foreground);
-        font-size: 0.92rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .dr-filter-select:focus {
-        outline: none;
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px var(--ring);
-    }
-    .dr-step-btn {
-        height: 44px;
-        padding: 0 0.95rem;
-        border-radius: 0.65rem;
-        background: var(--background);
-        border: 1.5px solid var(--border-strong);
-        color: var(--foreground);
-        font-size: 0.82rem;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        transition: all 0.15s ease;
-        text-decoration: none;
-        white-space: nowrap;
-        cursor: pointer;
-    }
-    .dr-step-btn:hover {
-        background: var(--accent);
-        border-color: var(--primary);
-        color: var(--primary);
-    }
-    .dr-action-primary {
-        height: 44px;
-        padding: 0 1.25rem;
-        border-radius: 0.65rem;
-        font-size: 0.85rem;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-        color: #ffffff !important;
-        border: 1.5px solid #166534;
-        box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
-        text-decoration: none;
-        transition: all 0.15s ease;
-    }
-    .dr-action-primary:hover {
-        background: linear-gradient(135deg, #15803d 0%, #14532d 100%);
-        transform: translateY(-1px);
-    }
-    .dr-action-secondary {
-        height: 44px;
-        padding: 0 1.1rem;
-        border-radius: 0.65rem;
-        font-size: 0.85rem;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        background: var(--background);
-        color: var(--foreground);
-        border: 1.5px solid var(--border-strong);
-        text-decoration: none;
-        transition: all 0.15s ease;
-    }
-    .dr-action-secondary:hover {
-        background: var(--accent);
-        border-color: var(--primary);
-        color: var(--primary);
-    }
-    /* Tab Switcher Pill Group */
-    .mr-segmented-group {
-        display: inline-flex;
-        flex-wrap: wrap;
-        gap: 0.375rem;
-        background: var(--background);
-        border: 1.5px solid var(--border-strong);
-        padding: 0.35rem;
-        border-radius: 0.85rem;
-    }
-    .mr-tab-pill {
-        padding: 0.55rem 1rem;
-        border-radius: 0.6rem;
-        font-size: 0.82rem;
-        font-weight: 800;
-        color: var(--muted-foreground);
-        background: transparent;
-        border: 1px solid transparent;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        text-decoration: none;
-    }
-    .mr-tab-pill:hover {
-        color: var(--foreground);
-        background: var(--accent);
-    }
-    .mr-tab-pill.active {
-        background: var(--card);
-        color: var(--foreground);
-        border-color: var(--border-strong);
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
-    }
-
-    /* ═══ Excel Sheet Replica Table ═══ */
-    .excel-paper-container {
-        background: #ffffff;
-        color: #000000;
-        border: 2px solid #1e293b;
-        border-radius: 0.75rem;
-        overflow: hidden;
-        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.28);
-    }
-    .excel-sheet {
-        width: 100%;
-        border-collapse: collapse;
-        font-family: 'Plus Jakarta Sans', Arial, sans-serif;
-        font-size: 11.5px;
-        color: #000000;
-        background: #ffffff;
-    }
-    .excel-sheet th,
-    .excel-sheet td {
-        border: 1px solid #334155;
-        padding: 6px 8px;
-        line-height: 1.25;
-        white-space: nowrap;
-    }
-    .excel-header-yellow {
-        background: #ffff00;
-        color: #000000;
-        font-weight: 800;
-        text-transform: uppercase;
-        text-align: center;
-    }
-    .excel-header-gold {
-        background: #ffc000;
-        color: #000000;
-        font-weight: 800;
-        text-transform: uppercase;
-        text-align: center;
-    }
-    .excel-header-blue {
-        background: #dbeafe;
-        color: #0f172a;
-        font-weight: 800;
-        text-transform: uppercase;
-        text-align: center;
-    }
-    .excel-row-data:nth-child(even) {
-        background-color: #f8fafc;
-    }
-    .excel-row-data:hover {
-        background-color: #fef9c3 !important;
-    }
-    .excel-footer-yellow {
-        background: #ffff00;
-        color: #000000;
-        font-weight: 800;
-    }
-    .excel-footer-gold {
-        background: #ffc000;
-        color: #000000;
-        font-weight: 900;
-    }
     .font-num {
         font-family: 'JetBrains Mono', monospace;
         font-variant-numeric: tabular-nums;
     }
+    .custom-scrollbar::-webkit-scrollbar {
+        height: 6px;
+        width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.4);
+        border-radius: 4px;
+    }
 </style>
 
-<div class="space-y-5 pb-10">
+<div class="space-y-6 pb-12">
 
-    <!-- ═══ 1. PANEL KONTROL & FILTER REKAP TAHUNAN ═══ -->
-    <div class="dr-filter-panel p-4 sm:p-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b" style="border-color: var(--border);">
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- 1. PANEL KONTROL & FILTER REKAP TAHUNAN                                 -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
             <div class="flex items-start sm:items-center gap-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 shrink-0 shadow-sm">
+                <div class="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 shadow-xs">
                     <i class="fa-solid fa-calendar-check text-xl"></i>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-extrabold tracking-wider uppercase border border-amber-500/25">
+                        <span class="px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[11px] font-extrabold tracking-wider uppercase border border-blue-200 dark:border-blue-800">
                             ANNUAL FLEET INTELLIGENCE &bull; JANUARI – DESEMBER <?= $tahun ?>
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 text-[11px] font-bold border border-sky-500/25">
-                            <i class="fa-solid fa-oil-well mr-1"></i><?= $rigCount ?> Unit Rig Aktif
+                        <span class="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold border border-slate-200 dark:border-slate-700">
+                            <i class="fa-solid fa-oil-well mr-1 text-blue-500"></i><?= $rigCount ?> Unit Rig Aktif
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold border border-emerald-500/25">
-                            <i class="fa-solid fa-clock mr-1"></i>12 Bulan Kalender
+                        <span class="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold border border-slate-200 dark:border-slate-700">
+                            <i class="fa-solid fa-clock mr-1 text-emerald-500"></i>12 Bulan Kalender
                         </span>
                     </div>
-                    <h2 class="text-lg sm:text-xl font-black tracking-tight mt-1" style="color: var(--foreground);">
+                    <h2 class="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white mt-1">
                         REKAPITULASI TAHUNAN OPERASI &amp; REVENUE ARMADA RIG &mdash; TAHUN <?= $tahun ?>
                     </h2>
-                    <p class="text-xs sm:text-sm mt-0.5" style="color: var(--muted-foreground);">
-                        Akumulasi kinerja 12 bulan penuh (RAU, MIRU, Operasi, Well Job, SBWC/Unpaid NPT, dan Realisasi Pendapatan ODR) seluruh armada.
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                        PT. BESMINDO MATERI SEWATAMA &bull; Standar Kebijakan Mutu: Reliability &ge; <?= $targetRel ?>% &bull; Availability &ge; <?= $targetAva ?>% &bull; Utilization &ge; <?= $targetUti ?>%
                     </p>
                 </div>
             </div>
 
             <!-- Tombol Aksi Cepat -->
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a href="<?= base_url("rekap-tahunan/npt/{$tahun}") ?>" class="dr-action-secondary" title="Lihat Matriks NPT Tahunan">
+                <a href="<?= base_url("rekap-tahunan/npt/{$tahun}") ?>"
+                   class="h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition"
+                   title="Lihat Matriks NPT Tahunan">
                     <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
                     <span>Pusat NPT Tahunan</span>
                 </a>
-                <a href="<?= base_url("export/rekap-tahunan/{$tahun}") ?>" class="dr-action-primary" title="Download Excel Rekap Tahunan <?= $tahun ?>">
-                    <i class="fa-solid fa-file-excel text-base"></i>
+                <a href="<?= base_url("export/rekap-tahunan/{$tahun}") ?>"
+                   class="h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition"
+                   title="Download Excel Rekap Tahunan <?= $tahun ?>">
+                    <i class="fa-solid fa-file-excel"></i>
                     <span>Download Excel <?= $tahun ?></span>
                 </a>
             </div>
         </div>
 
-        <!-- Baris Kontrol Filter Tahun, Filter Performa & Navigasi Cepat -->
+        <!-- Baris Kontrol Filter Tahun, Filter Utilitas & Navigasi Cepat -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
             <!-- Pilih Tahun -->
             <div class="md:col-span-3">
-                <label for="selectTahun" class="dr-filter-label">
-                    <i class="fa-solid fa-calendar text-amber-500"></i>
-                    <span>Pilih Tahun Kalender</span>
+                <label for="selectTahun" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    <i class="fa-solid fa-calendar mr-1 text-blue-500"></i>Pilih Tahun Kalender
                 </label>
-                <select id="selectTahun" onchange="navigateTahun()" class="dr-filter-select font-num">
+                <select id="selectTahun" onchange="navigateTahun()" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold font-num focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     <?php for ($y = 2024; $y <= 2028; $y++): ?>
                         <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>>Tahun Kalender <?= $y ?></option>
                     <?php endfor; ?>
@@ -453,11 +281,10 @@ $topRelRig = $sortedByRel[0] ?? null;
 
             <!-- Filter Kategori Utilitas Armada -->
             <div class="md:col-span-4">
-                <label for="filterUtilLevel" class="dr-filter-label">
-                    <i class="fa-solid fa-filter text-sky-500"></i>
-                    <span>Filter Tingkat Utilitas Armada</span>
+                <label for="filterUtilLevel" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    <i class="fa-solid fa-filter mr-1 text-sky-500"></i>Filter Tingkat Utilitas Armada
                 </label>
-                <select id="filterUtilLevel" onchange="filterAnnualRigRows()" class="dr-filter-select">
+                <select id="filterUtilLevel" onchange="filterAnnualRigRows()" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
                     <option value="all">Semua Armada Rig (<?= $rigCount ?> Unit)</option>
                     <option value="high">Utilitas Tinggi (&ge; 50%)</option>
                     <option value="mid">Utilitas Menengah (20% &ndash; 49%)</option>
@@ -467,384 +294,715 @@ $topRelRig = $sortedByRel[0] ?? null;
 
             <!-- Navigasi Cepat Tahun -->
             <div class="md:col-span-5">
-                <span class="dr-filter-label">
-                    <i class="fa-solid fa-bolt text-emerald-500"></i>
-                    <span>Navigasi Cepat Periode Tahunan</span>
+                <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    <i class="fa-solid fa-bolt mr-1 text-emerald-500"></i>Navigasi Cepat Periode Tahunan
                 </span>
-                <div class="flex flex-wrap items-center gap-2">
-                    <a href="<?= base_url('rekap-tahunan/' . ($tahun - 1)) ?>" class="dr-step-btn flex-1">
-                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                <div class="flex items-center gap-2">
+                    <a href="<?= base_url('rekap-tahunan/' . ($tahun - 1)) ?>" class="flex-1 h-10 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
                         <span>Tahun <?= $tahun - 1 ?></span>
                     </a>
-                    <a href="<?= base_url('rekap-tahunan/' . date('Y')) ?>" class="dr-step-btn" title="Kembali ke Tahun Berjalan">
-                        <i class="fa-solid fa-rotate-left text-amber-500"></i>
+                    <a href="<?= base_url('rekap-tahunan/' . date('Y')) ?>" class="h-10 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition" title="Kembali ke Tahun Berjalan">
+                        <i class="fa-solid fa-rotate-left text-blue-500"></i>
                         <span>Tahun Ini</span>
                     </a>
-                    <a href="<?= base_url('rekap-tahunan/' . ($tahun + 1)) ?>" class="dr-step-btn flex-1">
+                    <a href="<?= base_url('rekap-tahunan/' . ($tahun + 1)) ?>" class="flex-1 h-10 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
                         <span>Tahun <?= $tahun + 1 ?></span>
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ═══ 2. EMPAT KARTU RINGKASAN KPI TAHUNAN (EXECUTIVE METRICS) ═══ -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- 2. EMPAT KARTU RINGKASAN KPI TAHUNAN (HARMONISASI WARNA EKSEKUTIF)      -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         <!-- Card 1: Rata-rata RAU Armada Tahunan -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
             <div class="flex items-start justify-between gap-2">
                 <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                         Rata-Rata Reliability <?= $tahun ?>
                     </span>
-                    <div class="text-2xl sm:text-3xl font-black text-emerald-500 mt-1 font-num">
+                    <div class="text-2xl sm:text-3xl font-black mt-1 font-num <?= $getRelClass($avgReliability) ?>">
                         <?= number_format($avgReliability, 2) ?>%
                     </div>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>Availability: <strong class="text-sky-500"><?= number_format($avgAvailability, 1) ?>%</strong></span>
-                <span>Utilization: <strong class="text-indigo-500"><?= number_format($avgUtilization, 1) ?>%</strong></span>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-num text-slate-500 dark:text-slate-400">
+                <span>Availability: <strong class="<?= $getAvaClass($avgAvailability) ?>"><?= number_format($avgAvailability, 1) ?>%</strong></span>
+                <span>Utilization: <strong class="<?= $getUtiClass($avgUtilization) ?>"><?= number_format($avgUtilization, 1) ?>%</strong></span>
             </div>
         </div>
 
         <!-- Card 2: Total Realisasi Revenue Tahunan vs Target -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                         Realisasi Revenue <?= $tahun ?>
                     </span>
-                    <div class="text-lg sm:text-xl font-black text-amber-500 mt-1.5 font-num truncate" title="Rp <?= number_format($grandRevActual, 0, ',', '.') ?>">
-                        Rp <?= number_format($grandRevActual, 0, ',', '.') ?>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 font-num truncate" title="Rp <?= number_format($grandRevActual, 0, ',', '.') ?>">
+                        Rp <?= number_format($grandRevActual / 1_000_000_000, 2, ',', '.') ?>M
                     </div>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
                     <i class="fa-solid fa-sack-dollar"></i>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span class="truncate">Target: <strong>Rp <?= number_format($grandRevTarget, 0, ',', '.') ?></strong></span>
-                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold"><?= $grandRevPct ?>%</span>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-num text-slate-500 dark:text-slate-400">
+                <span class="truncate">Target: <strong>Rp <?= number_format($grandRevTarget / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                <span class="px-2 py-0.5 rounded font-bold font-mono text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"><?= $grandRevPct ?>% Capai</span>
             </div>
         </div>
 
         <!-- Card 3: Total Sumur & Jam Produktif 1 Tahun -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
             <div class="flex items-start justify-between gap-2">
                 <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                         Total Sumur &amp; Jam Produktif
                     </span>
-                    <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black text-sky-500">
+                    <div class="flex items-baseline gap-2 mt-1 font-num">
+                        <span class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
                             <?= number_format($grandWellJob, 0, ',', '.') ?>
                         </span>
-                        <span class="text-xs font-bold" style="color: var(--muted-foreground);">Sumur (Well Job)</span>
+                        <span class="text-xs font-bold text-slate-500">Sumur (Well Job)</span>
                     </div>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-500 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
                     <i class="fa-solid fa-oil-well"></i>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>OPS: <strong class="text-emerald-500"><?= number_format($grandOps, 1) ?>j</strong></span>
-                <span>MIRU: <strong class="text-sky-500"><?= number_format($grandMiru, 1) ?>j</strong> (<?= $grandProdPct ?>%)</span>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-num text-slate-500 dark:text-slate-400">
+                <span>OPS: <strong class="text-slate-700 dark:text-slate-300"><?= number_format($grandOps, 0, ',', '.') ?>j</strong></span>
+                <span>MIRU: <strong class="text-slate-700 dark:text-slate-300"><?= number_format($grandMiru, 0, ',', '.') ?>j</strong> (<?= $grandProdPct ?>%)</span>
             </div>
         </div>
 
         <!-- Card 4: Total Downtime Tahunan (SBWC & Unpaid) -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
             <div class="flex items-start justify-between gap-2">
                 <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                         Total Downtime / NPT <?= $tahun ?>
                     </span>
-                    <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black text-rose-500">
+                    <div class="flex items-baseline gap-2 mt-1 font-num">
+                        <span class="text-2xl sm:text-3xl font-black <?= $getDtClass($grandDt) ?>">
                             <?= number_format($grandDt, 1) ?>
                         </span>
-                        <span class="text-xs font-bold" style="color: var(--muted-foreground);">Jam (<?= $grandDtPct ?>%)</span>
+                        <span class="text-xs font-bold text-slate-500">Jam (<?= $grandDtPct ?>%)</span>
                     </div>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-500 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400 shrink-0">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>SBWC: <strong class="text-amber-500"><?= number_format($grandSbwc, 1) ?>j</strong></span>
-                <span>UNPAID: <strong class="text-rose-500"><?= number_format($grandUnpaid, 1) ?>j</strong></span>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-num text-slate-500 dark:text-slate-400">
+                <span>SBWC: <strong class="<?= $getDtClass($grandSbwc) ?>"><?= number_format($grandSbwc, 1) ?>j</strong></span>
+                <span>UNPAID: <strong class="<?= $getDtClass($grandUnpaid) ?>"><?= number_format($grandUnpaid, 1) ?>j</strong></span>
             </div>
         </div>
     </div>
 
-    <!-- ═══ 3. BARIS TAB MODE TAMPILAN & PENCARIAN CEPAT RIG ═══ -->
-    <div class="dr-filter-panel p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="mr-segmented-group">
-            <button type="button" onclick="switchRekapTab('table')" id="rekapTabBtn_table"
-                class="mr-tab-pill active">
-                <i class="fa-solid fa-table text-amber-500"></i>
-                <span>1. Ringkasan Tahunan Per Rig (Excel)</span>
-            </button>
-            <button type="button" onclick="switchRekapTab('matrix')" id="rekapTabBtn_matrix"
-                class="mr-tab-pill">
-                <i class="fa-solid fa-calendar-days text-emerald-500"></i>
-                <span>2. Matriks 12 Bulan (Jan &ndash; Des)</span>
-            </button>
-            <button type="button" onclick="switchRekapTab('charts')" id="rekapTabBtn_charts"
-                class="mr-tab-pill">
-                <i class="fa-solid fa-chart-column text-sky-500"></i>
-                <span>3. Grafik Analisis Tahunan (5 Chart)</span>
-            </button>
-            <a href="<?= base_url("rekap-tahunan/npt/{$tahun}") ?>"
-                class="mr-tab-pill">
-                <i class="fa-solid fa-clock-rotate-left text-rose-500"></i>
-                <span>4. Rincian NPT Tahunan</span>
-            </a>
-        </div>
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- 3. NAVIGASI TAB REKAPITULASI (TAB 1 S.D. TAB 4)                         -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2.5 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar">
+                <button type="button" onclick="switchRekapTab('table')" id="rekapTabBtn_table"
+                    class="rekap-tab-pill px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition">
+                    <i class="fa-solid fa-file-contract text-blue-600"></i>
+                    <span>1. Ringkasan Tahunan Per Rig</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-100 dark:bg-blue-800 text-blue-800 dark:text-blue-200">
+                        <?= $rigCount ?>
+                    </span>
+                </button>
+                <button type="button" onclick="switchRekapTab('matrix')" id="rekapTabBtn_matrix"
+                    class="rekap-tab-pill px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                    <i class="fa-solid fa-calendar-days text-emerald-500"></i>
+                    <span>2. Matriks 12 Bulan (Jan &ndash; Des)</span>
+                </button>
+                <button type="button" onclick="switchRekapTab('charts')" id="rekapTabBtn_charts"
+                    class="rekap-tab-pill px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                    <i class="fa-solid fa-chart-column text-sky-500"></i>
+                    <span>3. Grafik Analisis Tahunan (5 Chart)</span>
+                </button>
+                <a href="<?= base_url("rekap-tahunan/npt/{$tahun}") ?>"
+                    class="rekap-tab-pill px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                    <i class="fa-solid fa-clock-rotate-left text-rose-500"></i>
+                    <span>4. Rincian NPT Tahunan</span>
+                </a>
+            </div>
 
-        <!-- Pencarian Cepat Kode / Nama Rig -->
-        <div class="relative w-full lg:w-72">
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none" style="color: var(--muted-foreground);"></i>
-            <input type="text" id="searchAnnualRigInput" oninput="filterAnnualRigRows()"
-                placeholder="Cari kode / nama rig (misal: BMS#15)..."
-                class="dr-filter-select w-full !pl-9 !pr-8 !py-2 text-xs">
+            <!-- Pencarian Cepat Kode / Nama Rig -->
+            <div class="relative w-full sm:w-64 shrink-0">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none"></i>
+                <input type="text" id="searchAnnualRigInput" oninput="filterAnnualRigRows()"
+                    placeholder="Cari Rig (misal: BMS#02)..."
+                    class="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+            </div>
         </div>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════════════ -->
-    <!-- TAB 1: RINGKASAN TAHUNAN PER RIG (EXCEL EXECUTIVE REPLICA)               -->
-    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: RINGKASAN TAHUNAN PER RIG (CARD GRID & TABEL ZERO-SCROLL)        -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <div id="rekapTab_table" class="space-y-4">
 
-        <!-- Sorotan 3 Armada Terbaik Tahun Ini -->
+        <!-- Sorotan 3 Armada Terbaik Tahun Ini (Clean Corporate Styling) -->
         <?php if ($topRevRig && $topWellRig && $topRelRig): ?>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div class="dr-stat-card p-3.5 flex items-center justify-between gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <!-- 1. Top Revenue -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 shrink-0 font-bold">
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 font-bold">
                         <i class="fa-solid fa-trophy"></i>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">Kontributor Revenue Tertinggi</span>
-                        <div class="text-sm font-black truncate" style="color: var(--foreground);">
-                            <?= esc($topRevRig['r']['kode']) ?> <span class="text-xs font-semibold" style="color: var(--muted-foreground);">(<?= esc($topRevRig['r']['nama_rig']) ?>)</span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Top Revenue</span>
+                        <div class="text-sm font-black text-slate-900 dark:text-white truncate">
+                            <?= esc($topRevRig['r']['kode']) ?> <span class="text-xs font-semibold text-slate-500">(<?= esc($topRevRig['r']['nama_rig']) ?>)</span>
                         </div>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 font-num font-extrabold text-xs shrink-0">
-                    Rp <?= number_format($topRevRig['sumRevActual'] / 1000000, 1, ',', '.') ?> Jt
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-num font-extrabold text-xs shrink-0 border border-blue-200 dark:border-blue-800">
+                    Rp <?= number_format($topRevRig['sumRevActual'] / 1_000_000, 1, ',', '.') ?> Jt
                 </span>
             </div>
 
-            <div class="dr-stat-card p-3.5 flex items-center justify-between gap-3">
+            <!-- 2. Top Well Job -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-500 shrink-0 font-bold">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0 font-bold">
                         <i class="fa-solid fa-award"></i>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">Penyelesaian Sumur Terbanyak</span>
-                        <div class="text-sm font-black truncate" style="color: var(--foreground);">
-                            <?= esc($topWellRig['r']['kode']) ?> <span class="text-xs font-semibold" style="color: var(--muted-foreground);">(<?= esc($topWellRig['r']['nama_rig']) ?>)</span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Top Well Job</span>
+                        <div class="text-sm font-black text-slate-900 dark:text-white truncate">
+                            <?= esc($topWellRig['r']['kode']) ?> <span class="text-xs font-semibold text-slate-500">(<?= esc($topWellRig['r']['nama_rig']) ?>)</span>
                         </div>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 font-num font-extrabold text-xs shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 font-num font-extrabold text-xs shrink-0 border border-sky-200 dark:border-sky-800">
                     <?= $topWellRig['sumWellJob'] ?> Sumur
                 </span>
             </div>
 
-            <div class="dr-stat-card p-3.5 flex items-center justify-between gap-3">
+            <!-- 3. Top Reliability -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-xs">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0 font-bold">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 font-bold">
                         <i class="fa-solid fa-medal"></i>
                     </div>
                     <div class="min-w-0">
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">Reliability Terbaik</span>
-                        <div class="text-sm font-black truncate" style="color: var(--foreground);">
-                            <?= esc($topRelRig['r']['kode']) ?> <span class="text-xs font-semibold" style="color: var(--muted-foreground);">(<?= esc($topRelRig['r']['nama_rig']) ?>)</span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Top Reliability</span>
+                        <div class="text-sm font-black text-slate-900 dark:text-white truncate">
+                            <?= esc($topRelRig['r']['kode']) ?> <span class="text-xs font-semibold text-slate-500">(<?= esc($topRelRig['r']['nama_rig']) ?>)</span>
                         </div>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-num font-extrabold text-xs shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-num font-extrabold text-xs shrink-0 border border-emerald-200 dark:border-emerald-800">
                     <?= number_format($topRelRig['avgRel'], 2) ?>%
                 </span>
             </div>
         </div>
         <?php endif; ?>
 
-        <!-- Tabel Rekapitulasi Tahunan Bergaya Excel -->
-        <div class="excel-paper-container">
-            <div class="px-4 py-3 bg-[#0f172a] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#334155]">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full bg-[#ffff00] inline-block"></span>
-                    <h3 class="text-xs sm:text-sm font-black tracking-wider uppercase">
-                        ANNUAL SUMMARY OPERATION &amp; REVENUE &mdash; PT BESMINDO MATERI SEWAKOTTAMA (TAHUN <?= $tahun ?>)
-                    </h3>
+        <!-- Sub-Bar Header & Switcher Tampilan (Card Grid vs Tabel Modern) -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-layer-group text-sm"></i>
                 </div>
-                <div class="flex items-center gap-2 text-[11px] text-slate-300">
-                    <span><i class="fa-solid fa-hand-pointer text-amber-400 mr-1"></i>Klik <strong>Rincian 12B</strong> pada baris rig untuk melihat detail Januari &ndash; Desember</span>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-black tracking-wider uppercase text-slate-900 dark:text-white">
+                        ANNUAL SUMMARY OPERATION &amp; REVENUE &mdash; PT. BESMINDO MATERI SEWATAMA (TAHUN <?= $tahun ?>)
+                    </h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Tampilan 100% muat di lebar layar tanpa scroll horizontal (Zero Horizontal Scroll).
+                    </p>
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="excel-sheet">
-                    <thead>
-                        <tr>
-                            <th rowspan="2" class="excel-header-yellow w-9">NO</th>
-                            <th rowspan="2" class="excel-header-yellow">RIG</th>
-                            <th rowspan="2" class="excel-header-yellow text-left">NAMA ARMADA &amp; ODR</th>
-                            <th colspan="3" class="excel-header-yellow">RATA-RATA RAU (1 TAHUN)</th>
-                            <th colspan="4" class="excel-header-yellow">AKUMULASI JAM PRODUKTIF</th>
-                            <th rowspan="2" class="excel-header-yellow">TOTAL<br>WELL JOB</th>
-                            <th colspan="2" class="excel-header-yellow">AKUMULASI DOWNTIME</th>
-                            <th colspan="2" class="excel-header-gold">REVENUE AKUMULASI (1 TAHUN)</th>
-                            <th rowspan="2" class="excel-header-blue">AKSI<br>DETAIL</th>
-                        </tr>
-                        <tr>
-                            <th class="excel-header-yellow">RELIABILITY</th>
-                            <th class="excel-header-yellow">AVAILABILITY</th>
-                            <th class="excel-header-yellow">UTILIZATION</th>
-                            <th class="excel-header-yellow">MIRU (JAM)</th>
-                            <th class="excel-header-yellow">OPS (JAM)</th>
-                            <th class="excel-header-yellow">AVG MIRU</th>
-                            <th class="excel-header-yellow">CYCLE TIME</th>
-                            <th class="excel-header-yellow">SBWC (JAM)</th>
-                            <th class="excel-header-yellow">UNPAID (JAM)</th>
-                            <th class="excel-header-gold">TARGET (RP)</th>
-                            <th class="excel-header-gold">ACTUAL (RP)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php
-                        $no = 1;
-                        foreach ($tableRows as $row):
-                            $r = $row['r'];
-                            $utilCat = $row['avgUtil'] >= 50 ? 'high' : ($row['avgUtil'] >= 20 ? 'mid' : 'low');
-                            $relClass = $row['avgRel'] < 95 ? 'text-[#c00000] font-bold bg-[#fee2e2]' : 'text-[#006100] font-bold';
-                            $avaClass = $row['avgAva'] < 95 ? 'text-[#c00000] font-bold bg-[#fee2e2]' : 'text-[#006100] font-bold';
-                            $utiClass = $row['avgUtil'] >= 50 ? 'text-[#006100] font-bold bg-[#dcfce7]' : ($row['avgUtil'] >= 20 ? 'text-[#92400e] font-bold bg-[#fef3c7]' : 'text-[#c00000] font-bold bg-[#fee2e2]');
-                            $unpClass = $row['sumUnpaid'] > 0 ? 'text-[#c00000] font-extrabold bg-[#fee2e2]' : 'text-slate-600';
-                        ?>
-                        <tr class="excel-row-data annual-rig-row"
-                            data-rig="<?= esc(strtolower($r['kode'] . ' ' . $r['nama_rig'])) ?>"
-                            data-util="<?= $utilCat ?>">
-                            <td class="text-center font-num font-bold text-slate-700"><?= $no++ ?></td>
-                            <td class="text-center font-num font-black text-[#0f172a] bg-slate-100">
-                                <a href="<?= base_url("rekap-tahunan/rig/{$r['id']}/{$tahun}") ?>"
-                                   class="hover:underline text-blue-800" title="Buka Rekap 12 Bulan <?= esc($r['kode']) ?>">
-                                    <?= esc($r['kode']) ?>
-                                </a>
-                            </td>
-                            <td class="text-left py-2">
-                                <div class="font-bold text-[#0f172a]"><?= esc($r['nama_rig']) ?></div>
-                                <?php if (!empty($row['kontrakSah'])): ?>
-                                    <div class="text-[10px] font-mono text-blue-700 flex items-center gap-1 font-semibold mt-0.5" title="Kontrak Sah: <?= esc($row['kontrakSah']['nomor_kontrak']) ?>">
-                                        <i class="fa-solid fa-file-contract text-[9px]"></i>
-                                        <span class="truncate max-w-[200px]"><?= esc($row['kontrakSah']['nomor_kontrak']) ?></span>
-                                    </div>
-                                    <div class="text-[10px] font-mono tabular-nums text-slate-600">
-                                        Pagu: Rp <?= number_format((float)$row['kontrakSah']['nilai_kontrak'], 0, ',', '.') ?> | ODR: Rp <?= number_format((float)$row['kontrakSah']['odr'], 0, ',', '.') ?>/hr
-                                    </div>
-                                <?php else: ?>
-                                    <div class="text-[10px] font-mono text-slate-500 mt-0.5">
-                                        - Belum Ada Kontrak Aktif -
-                                    </div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-right font-num <?= $relClass ?>"><?= number_format($row['avgRel'], 2) ?>%</td>
-                            <td class="text-right font-num <?= $avaClass ?>"><?= number_format($row['avgAva'], 2) ?>%</td>
-                            <td class="text-right font-num <?= $utiClass ?>"><?= number_format($row['avgUtil'], 2) ?>%</td>
-                            <td class="text-right font-num"><?= number_format($row['sumMiru'], 2) ?></td>
-                            <td class="text-right font-num font-bold"><?= number_format($row['sumOps'], 2) ?></td>
-                            <td class="text-right font-num"><?= number_format($row['avgMiruWell'], 2) ?></td>
-                            <td class="text-right font-num"><?= number_format($row['avgCycleWell'], 2) ?></td>
-                            <td class="text-center font-num font-black text-blue-900 bg-blue-50/70 text-xs"><?= $row['sumWellJob'] ?></td>
-                            <td class="text-right font-num"><?= number_format($row['sumSbwc'], 2) ?></td>
-                            <td class="text-right font-num <?= $unpClass ?>"><?= number_format($row['sumUnpaid'], 2) ?></td>
-                            <td class="text-right font-num text-slate-700">
-                                <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($row['sumRevTarget'], 0, ',', '.') ?></span></div>
-                            </td>
-                            <td class="text-right font-num font-extrabold text-[#006100] bg-emerald-50/70">
-                                <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($row['sumRevActual'], 0, ',', '.') ?></span></div>
-                            </td>
-                            <td class="text-center">
-                                <a href="<?= base_url("rekap-tahunan/rig/{$r['id']}/{$tahun}") ?>"
-                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-700 hover:bg-blue-800 text-white font-bold text-[10.5px] shadow-sm transition"
-                                   title="Lihat Rincian 12 Bulan <?= esc($r['kode']) ?>">
-                                    <i class="fa-solid fa-calendar-week"></i>
-                                    <span>Rincian 12B</span>
-                                </a>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                    <tfoot>
-                        <tr class="excel-footer-yellow font-num">
-                            <td colspan="3" class="text-center font-black">RATA-RATA ARMADA (<?= $rigCount ?> RIG)</td>
-                            <td class="text-right"><?= number_format($avgReliability, 2) ?>%</td>
-                            <td class="text-right"><?= number_format($avgAvailability, 2) ?>%</td>
-                            <td class="text-right"><?= number_format($avgUtilization, 2) ?>%</td>
-                            <td class="text-right"><?= $rigCount > 0 ? number_format($grandMiru / $rigCount, 2) : '0.00' ?></td>
-                            <td class="text-right"><?= $rigCount > 0 ? number_format($grandOps / $rigCount, 2) : '0.00' ?></td>
-                            <td class="text-right"><?= number_format($grandAvgMiru, 2) ?></td>
-                            <td class="text-right"><?= number_format($grandAvgCycle, 2) ?></td>
-                            <td class="text-center"><?= $rigCount > 0 ? number_format($grandWellJob / $rigCount, 1) : '0' ?></td>
-                            <td class="text-right"><?= $rigCount > 0 ? number_format($grandSbwc / $rigCount, 2) : '0.00' ?></td>
-                            <td class="text-right"><?= $rigCount > 0 ? number_format($grandUnpaid / $rigCount, 2) : '0.00' ?></td>
-                            <td class="text-right">
-                                <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= $rigCount > 0 ? number_format($grandRevTarget / $rigCount, 0, ',', '.') : '0' ?></span></div>
-                            </td>
-                            <td class="text-right">
-                                <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= $rigCount > 0 ? number_format($grandRevActual / $rigCount, 0, ',', '.') : '0' ?></span></div>
-                            </td>
-                            <td class="text-center text-[10px]">AVG</td>
-                        </tr>
-                        <tr class="excel-footer-gold font-num">
-                            <td colspan="3" class="text-center font-black">GRAND TOTAL AKUMULASI <?= $tahun ?></td>
-                            <td colspan="3" class="text-center bg-[#d9d9d9]">12 BULAN KALENDER</td>
-                            <td class="text-right"><?= number_format($grandMiru, 2) ?></td>
-                            <td class="text-right"><?= number_format($grandOps, 2) ?></td>
-                            <td class="text-center bg-[#d9d9d9]">&mdash;</td>
-                            <td class="text-center bg-[#d9d9d9]">&mdash;</td>
-                            <td class="text-center text-sm"><?= number_format($grandWellJob, 0, ',', '.') ?></td>
-                            <td class="text-right"><?= number_format($grandSbwc, 2) ?></td>
-                            <td class="text-right text-[#c00000]"><?= number_format($grandUnpaid, 2) ?></td>
-                            <td class="text-right">
-                                <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($grandRevTarget, 0, ',', '.') ?></span></div>
-                            </td>
-                            <td class="text-right">
-                                <div class="flex justify-between gap-1.5"><span>Rp</span><span><?= number_format($grandRevActual, 0, ',', '.') ?></span></div>
-                            </td>
-                            <td class="text-center text-[10px] font-black"><?= $grandRevPct ?>%</td>
-                        </tr>
-                    </tfoot>
-                </table>
+            <!-- View Switcher Toggle: Card Grid vs Modern Table -->
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-slate-100 dark:bg-slate-800 shrink-0">
+                <button type="button" onclick="setAnnualViewMode('card')" id="btnViewCard"
+                    class="px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 bg-white dark:bg-slate-900 shadow-xs text-blue-600 dark:text-blue-400">
+                    <i class="fa-solid fa-grip"></i>
+                    <span>Card Grid (2 Kolom)</span>
+                </button>
+                <button type="button" onclick="setAnnualViewMode('table')" id="btnViewTable"
+                    class="px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <i class="fa-solid fa-table-list"></i>
+                    <span>Tabel Modern (Stacked)</span>
+                </button>
             </div>
         </div>
+
+        <!-- ─────────────────────────────────────────────────────────────────── -->
+        <!-- VIEW MODE A: CARD GRID 2 KOLOM (ZERO HORIZONTAL SCROLL)            -->
+        <!-- ─────────────────────────────────────────────────────────────────── -->
+        <div id="containerAnnualCards" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <?php foreach ($tableRows as $row):
+                $r = $row['r'];
+                $utilCat = $row['avgUtil'] >= 50 ? 'high' : ($row['avgUtil'] >= 20 ? 'mid' : 'low');
+            ?>
+            <div class="annual-rig-item annual-rig-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-blue-400 dark:hover:border-blue-500 transition-all flex flex-col justify-between gap-3.5"
+                 data-rig="<?= esc(strtolower($r['kode'] . ' ' . $r['nama_rig'])) ?>"
+                 data-util="<?= $utilCat ?>">
+
+                <!-- Row 1: Header (Rig Code, Nama, Kontrak Sah, Tombol Aksi) -->
+                <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-mono font-black text-sm flex items-center justify-center shrink-0">
+                            <?= esc($r['kode']) ?>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                                    <?= esc($r['nama_rig']) ?>
+                                </h4>
+                                <?php if (!empty($row['kontrakSah'])): ?>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+                                        <?= esc($row['kontrakSah']['nomor_kontrak']) ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 shrink-0">
+                                        Non-Kontrak
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                <?php if (!empty($row['kontrakSah'])): ?>
+                                    Pagu: <span class="font-semibold text-slate-700 dark:text-slate-300">Rp <?= number_format((float)$row['kontrakSah']['nilai_kontrak'] / 1_000_000_000, 2, ',', '.') ?>M</span>
+                                    &bull; ODR: <span class="font-semibold text-slate-700 dark:text-slate-300">Rp <?= number_format((float)$row['kontrakSah']['odr'] / 1_000_000, 0, ',', '.') ?> Jt/hr</span>
+                                <?php else: ?>
+                                    - Belum Ada Kontrak Terpasang -
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Rincian 12 Bulan -->
+                    <a href="<?= base_url("rekap-tahunan/rig/{$r['id']}/{$tahun}") ?>"
+                       class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-blue-600 text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+                       title="Lihat Rincian 12 Bulan <?= esc($r['kode']) ?>">
+                        <span>Rincian 12B</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </a>
+                </div>
+
+                <!-- Row 2: 4 Grid Mini Panel Sejajar (RAU, Jam Produktif, Downtime, Revenue) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Panel A: Kinerja RAU (Kebijakan Mutu BMS) -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>Kinerja RAU (1 Tahun)</span>
+                            <span class="text-[9px] font-normal text-slate-400">Target Mutu</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 mt-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-center font-mono tabular-nums">
+                            <div>
+                                <span class="text-[10px] block text-slate-500">REL</span>
+                                <span class="text-xs sm:text-sm <?= $getRelClass($row['avgRel']) ?>"><?= number_format($row['avgRel'], 1) ?>%</span>
+                                <span class="text-[9px] block text-slate-400">&ge;<?= $targetRel ?>%</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] block text-slate-500">AVA</span>
+                                <span class="text-xs sm:text-sm <?= $getAvaClass($row['avgAva']) ?>"><?= number_format($row['avgAva'], 1) ?>%</span>
+                                <span class="text-[9px] block text-slate-400">&ge;<?= $targetAva ?>%</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] block text-slate-500">UTI</span>
+                                <span class="text-xs sm:text-sm <?= $getUtiClass($row['avgUtil']) ?>"><?= number_format($row['avgUtil'], 1) ?>%</span>
+                                <span class="text-[9px] block text-slate-400">&ge;<?= $targetUti ?>%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel B: Jam Produktif & Well Job -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>Jam Produktif &amp; Sumur</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-black font-mono bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">
+                                <?= $row['sumWellJob'] ?> Sumur
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-xs font-mono tabular-nums">
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">Jam OPS:</span>
+                                <span class="font-bold text-slate-900 dark:text-white"><?= number_format($row['sumOps'], 1) ?>j</span>
+                                <span class="text-[9px] text-slate-500 block">Cycle: <?= number_format($row['avgCycleWell'], 1) ?>j</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">Jam MIRU:</span>
+                                <span class="font-bold text-slate-900 dark:text-white"><?= number_format($row['sumMiru'], 1) ?>j</span>
+                                <span class="text-[9px] text-slate-500 block">Avg: <?= number_format($row['avgMiruWell'], 1) ?>j</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel C: Akumulasi Downtime (SBWC & UNPAID) -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>Akumulasi Downtime</span>
+                            <span class="text-[10px] font-mono <?= $getDtClass($row['sumDt']) ?>">Total: <?= number_format($row['sumDt'], 1) ?>j</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-center font-mono tabular-nums">
+                            <div class="bg-white dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200/70 dark:border-slate-700">
+                                <span class="text-[10px] text-slate-500 block">SBWC</span>
+                                <span class="text-xs <?= $getDtClass($row['sumSbwc']) ?>"><?= number_format($row['sumSbwc'], 1) ?> Jam</span>
+                            </div>
+                            <div class="bg-white dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200/70 dark:border-slate-700">
+                                <span class="text-[10px] text-slate-500 block">UNPAID</span>
+                                <span class="text-xs <?= $getDtClass($row['sumUnpaid']) ?>"><?= number_format($row['sumUnpaid'], 1) ?> Jam</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel D: Revenue (1 Tahun Kalender) -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>Revenue (1 Tahun)</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-black font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                <?= $row['revPctRig'] ?>% Capai
+                            </span>
+                        </div>
+                        <div class="mt-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 space-y-1 font-mono tabular-nums">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-500 text-[10px]">Actual:</span>
+                                <span class="font-black text-emerald-600 dark:text-emerald-400">Rp <?= number_format($row['sumRevActual'], 0, ',', '.') ?></span>
+                            </div>
+                            <div class="flex justify-between items-center text-[10.5px]">
+                                <span class="text-slate-400 text-[10px]">Target:</span>
+                                <span class="text-slate-600 dark:text-slate-400">Rp <?= number_format($row['sumRevTarget'], 0, ',', '.') ?></span>
+                            </div>
+                            <!-- Progress bar tipis -->
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden mt-1">
+                                <div class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: <?= min(100, $row['revPctRig']) ?>%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- ─────────────────────────────────────────────────────────────────── -->
+        <!-- VIEW MODE B: TABEL MODERN 6 KOLOM STACKED (ZERO HORIZONTAL SCROLL)  -->
+        <!-- ─────────────────────────────────────────────────────────────────── -->
+        <div id="containerAnnualTable" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+            <table class="w-full text-left border-collapse table-fixed">
+                <thead>
+                    <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-black uppercase tracking-wider">
+                        <th class="py-3 px-3 w-[22%]">1. Armada Rig &amp; Kontrak</th>
+                        <th class="py-3 px-3 w-[18%]">2. Kinerja RAU (1 Thn)</th>
+                        <th class="py-3 px-3 w-[20%]">3. Jam Produktif &amp; Well</th>
+                        <th class="py-3 px-3 w-[15%]">4. Downtime (SBWC/Unp)</th>
+                        <th class="py-3 px-3 w-[17%]">5. Revenue (1 Tahun)</th>
+                        <th class="py-3 px-3 w-[8%] text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                    <?php foreach ($tableRows as $row):
+                        $r = $row['r'];
+                        $utilCat = $row['avgUtil'] >= 50 ? 'high' : ($row['avgUtil'] >= 20 ? 'mid' : 'low');
+                    ?>
+                    <tr class="annual-rig-item annual-rig-tr hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                        data-rig="<?= esc(strtolower($r['kode'] . ' ' . $r['nama_rig'])) ?>"
+                        data-util="<?= $utilCat ?>">
+                        <!-- 1. Armada Rig & Kontrak -->
+                        <td class="py-3 px-3 align-top">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded font-mono font-black text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+                                    <?= esc($r['kode']) ?>
+                                </span>
+                                <span class="font-extrabold text-slate-900 dark:text-white truncate"><?= esc($r['nama_rig']) ?></span>
+                            </div>
+                            <?php if (!empty($row['kontrakSah'])): ?>
+                                <div class="text-[10px] font-mono text-blue-700 dark:text-blue-400 mt-1 truncate" title="Kontrak: <?= esc($row['kontrakSah']['nomor_kontrak']) ?>">
+                                    <i class="fa-solid fa-file-contract mr-1"></i><?= esc($row['kontrakSah']['nomor_kontrak']) ?>
+                                </div>
+                                <div class="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Pagu: Rp <?= number_format((float)$row['kontrakSah']['nilai_kontrak'] / 1_000_000_000, 2, ',', '.') ?>M &bull; Rp <?= number_format((float)$row['kontrakSah']['odr'] / 1_000_000, 0, ',', '.') ?>Jt/hr
+                                </div>
+                            <?php else: ?>
+                                <div class="text-[10px] font-mono text-slate-400 mt-1">- Non Kontrak -</div>
+                            <?php endif; ?>
+                        </td>
+
+                        <!-- 2. Kinerja RAU (1 Tahun) -->
+                        <td class="py-3 px-3 align-top font-mono tabular-nums">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 text-[10px]">REL:</span>
+                                <span class="<?= $getRelClass($row['avgRel']) ?>"><?= number_format($row['avgRel'], 1) ?>%</span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs mt-0.5">
+                                <span class="text-slate-500 text-[10px]">AVA:</span>
+                                <span class="<?= $getAvaClass($row['avgAva']) ?>"><?= number_format($row['avgAva'], 1) ?>%</span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs mt-0.5">
+                                <span class="text-slate-500 text-[10px]">UTI:</span>
+                                <span class="<?= $getUtiClass($row['avgUtil']) ?>"><?= number_format($row['avgUtil'], 1) ?>%</span>
+                            </div>
+                        </td>
+
+                        <!-- 3. Jam Produktif & Well -->
+                        <td class="py-3 px-3 align-top font-mono tabular-nums">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] text-slate-500">Well Job:</span>
+                                <span class="font-black px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300 text-xs">
+                                    <?= $row['sumWellJob'] ?> Sumur
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] mt-1">
+                                <span class="text-slate-500 text-[10px]">OPS:</span>
+                                <span class="font-bold text-slate-900 dark:text-white"><?= number_format($row['sumOps'], 1) ?>j <span class="text-[9px] text-slate-400 font-normal">(CT: <?= number_format($row['avgCycleWell'], 1) ?>j)</span></span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] mt-0.5">
+                                <span class="text-slate-500 text-[10px]">MIRU:</span>
+                                <span class="font-bold text-slate-900 dark:text-white"><?= number_format($row['sumMiru'], 1) ?>j <span class="text-[9px] text-slate-400 font-normal">(Avg: <?= number_format($row['avgMiruWell'], 1) ?>j)</span></span>
+                            </div>
+                        </td>
+
+                        <!-- 4. Downtime (SBWC / Unpaid) -->
+                        <td class="py-3 px-3 align-top font-mono tabular-nums">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 text-[10px]">Total DT:</span>
+                                <span class="<?= $getDtClass($row['sumDt']) ?>"><?= number_format($row['sumDt'], 1) ?>j</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] mt-0.5">
+                                <span class="text-slate-500 text-[10px]">SBWC:</span>
+                                <span class="<?= $getDtClass($row['sumSbwc']) ?>"><?= number_format($row['sumSbwc'], 1) ?>j</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] mt-0.5">
+                                <span class="text-slate-500 text-[10px]">UNPAID:</span>
+                                <span class="<?= $getDtClass($row['sumUnpaid']) ?>"><?= number_format($row['sumUnpaid'], 1) ?>j</span>
+                            </div>
+                        </td>
+
+                        <!-- 5. Revenue (1 Tahun) -->
+                        <td class="py-3 px-3 align-top font-mono tabular-nums">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 text-[10px]">Actual:</span>
+                                <span class="font-black text-emerald-600 dark:text-emerald-400">Rp <?= number_format($row['sumRevActual'] / 1_000_000, 1, ',', '.') ?>M</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500 mt-0.5">
+                                <span>Target:</span>
+                                <span>Rp <?= number_format($row['sumRevTarget'] / 1_000_000, 1, ',', '.') ?>M</span>
+                            </div>
+                            <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden mt-1.5">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: <?= min(100, $row['revPctRig']) ?>%"></div>
+                            </div>
+                            <div class="text-[9px] text-right text-slate-500 mt-0.5"><?= $row['revPctRig'] ?>%</div>
+                        </td>
+
+                        <!-- 6. Aksi -->
+                        <td class="py-3 px-3 align-middle text-center">
+                            <a href="<?= base_url("rekap-tahunan/rig/{$r['id']}/{$tahun}") ?>"
+                               class="inline-flex items-center justify-center p-2 rounded-lg bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-blue-600 transition"
+                               title="Lihat Rincian 12 Bulan <?= esc($r['kode']) ?>">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+                <tfoot>
+                    <!-- Baris Rata-Rata Armada (Clean Slate Executive Styling) -->
+                    <tr class="bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 border-t-2 border-slate-300 dark:border-slate-700 font-bold text-xs font-mono tabular-nums">
+                        <td class="py-3 px-3 font-sans font-black">
+                            RATA-RATA ARMADA (<?= $rigCount ?> RIG)
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex justify-between text-xs"><span>REL:</span><span class="<?= $getRelClass($avgReliability) ?>"><?= number_format($avgReliability, 1) ?>%</span></div>
+                            <div class="flex justify-between text-xs"><span>AVA:</span><span class="<?= $getAvaClass($avgAvailability) ?>"><?= number_format($avgAvailability, 1) ?>%</span></div>
+                            <div class="flex justify-between text-xs"><span>UTI:</span><span class="<?= $getUtiClass($avgUtilization) ?>"><?= number_format($avgUtilization, 1) ?>%</span></div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex justify-between text-xs"><span>Avg Well:</span><span class="font-black text-sky-600 dark:text-sky-400"><?= $rigCount > 0 ? number_format($grandWellJob / $rigCount, 1) : 0 ?></span></div>
+                            <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-400"><span>Avg OPS:</span><span><?= $rigCount > 0 ? number_format($grandOps / $rigCount, 1) : 0 ?>j</span></div>
+                            <div class="flex justify-between text-[11px] text-slate-600 dark:text-slate-400"><span>Avg MIRU:</span><span><?= $rigCount > 0 ? number_format($grandMiru / $rigCount, 1) : 0 ?>j</span></div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex justify-between text-xs"><span>Avg DT:</span><span class="<?= $getDtClass($grandDt / max(1, $rigCount)) ?>"><?= $rigCount > 0 ? number_format($grandDt / $rigCount, 1) : 0 ?>j</span></div>
+                            <div class="flex justify-between text-[11px]"><span>SBWC:</span><span class="<?= $getDtClass($grandSbwc / max(1, $rigCount)) ?>"><?= $rigCount > 0 ? number_format($grandSbwc / $rigCount, 1) : 0 ?>j</span></div>
+                            <div class="flex justify-between text-[11px]"><span>UNPAID:</span><span class="<?= $getDtClass($grandUnpaid / max(1, $rigCount)) ?>"><?= $rigCount > 0 ? number_format($grandUnpaid / $rigCount, 1) : 0 ?>j</span></div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex justify-between text-xs font-black text-emerald-600 dark:text-emerald-400">
+                                <span>Actual:</span>
+                                <span>Rp <?= $rigCount > 0 ? number_format(($grandRevActual / $rigCount) / 1_000_000, 1, ',', '.') : 0 ?>M</span>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-500">
+                                <span>Target:</span>
+                                <span>Rp <?= $rigCount > 0 ? number_format(($grandRevTarget / $rigCount) / 1_000_000, 1, ',', '.') : 0 ?>M</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 text-center text-[10px] font-sans font-bold text-slate-500">AVG</td>
+                    </tr>
+
+                    <!-- Baris Grand Total Akumulasi (Clean Corporate Dark Strip) -->
+                    <tr class="bg-slate-900 text-white dark:bg-slate-950 dark:text-white border-t border-slate-700 font-black text-xs font-mono tabular-nums">
+                        <td class="py-3.5 px-3 font-sans">
+                            GRAND TOTAL AKUMULASI <?= $tahun ?>
+                        </td>
+                        <td class="py-3.5 px-3 font-sans text-[11px] text-slate-300">
+                            12 BULAN KALENDER
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="flex justify-between text-xs">
+                                <span>Total Well:</span>
+                                <span class="text-sky-300"><?= number_format($grandWellJob, 0, ',', '.') ?> Sumur</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-slate-300">
+                                <span>Total OPS:</span>
+                                <span><?= number_format($grandOps, 0, ',', '.') ?>j</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-slate-300">
+                                <span>Total MIRU:</span>
+                                <span><?= number_format($grandMiru, 0, ',', '.') ?>j</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="flex justify-between text-xs">
+                                <span>Total DT:</span>
+                                <span class="<?= $grandDt > 0 ? 'text-red-400' : 'text-slate-100' ?>"><?= number_format($grandDt, 1) ?>j</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-slate-300">
+                                <span>SBWC:</span>
+                                <span class="<?= $grandSbwc > 0 ? 'text-red-400' : 'text-slate-100' ?>"><?= number_format($grandSbwc, 1) ?>j</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-slate-300">
+                                <span>UNPAID:</span>
+                                <span class="<?= $grandUnpaid > 0 ? 'text-red-400' : 'text-slate-100' ?>"><?= number_format($grandUnpaid, 1) ?>j</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="flex justify-between text-xs text-emerald-400">
+                                <span>Actual:</span>
+                                <span>Rp <?= number_format($grandRevActual / 1_000_000_000, 2, ',', '.') ?>M</span>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400">
+                                <span>Target:</span>
+                                <span>Rp <?= number_format($grandRevTarget / 1_000_000_000, 2, ',', '.') ?>M</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3 text-center text-emerald-400 font-sans text-xs">
+                            <?= $grandRevPct ?>%
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- ─────────────────────────────────────────────────────────────────── -->
+        <!-- EXECUTIVE SUMMARY CARDS (RATA-RATA & GRAND TOTAL)                   -->
+        <!-- ─────────────────────────────────────────────────────────────────── -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+            <!-- Summary 1: Rata-Rata Armada -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3">
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-calculator text-xs"></i>
+                        </div>
+                        <h4 class="font-black text-xs sm:text-sm uppercase tracking-wider text-slate-900 dark:text-white">
+                            RATA-RATA ARMADA (<?= $rigCount ?> RIG)
+                        </h4>
+                    </div>
+                    <span class="text-[11px] font-mono font-bold text-slate-500">12 Bulan Kalender</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 text-center font-mono tabular-nums">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 block">Avg Reliability</span>
+                        <span class="text-base <?= $getRelClass($avgReliability) ?>"><?= number_format($avgReliability, 2) ?>%</span>
+                        <span class="text-[9px] text-slate-400 block">&ge;<?= $targetRel ?>%</span>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 block">Avg Availability</span>
+                        <span class="text-base <?= $getAvaClass($avgAvailability) ?>"><?= number_format($avgAvailability, 2) ?>%</span>
+                        <span class="text-[9px] text-slate-400 block">&ge;<?= $targetAva ?>%</span>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 block">Avg Utilization</span>
+                        <span class="text-base <?= $getUtiClass($avgUtilization) ?>"><?= number_format($avgUtilization, 2) ?>%</span>
+                        <span class="text-[9px] text-slate-400 block">&ge;<?= $targetUti ?>%</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums pt-1 text-slate-600 dark:text-slate-400">
+                    <div>Avg Well: <strong class="text-sky-600 dark:text-sky-400"><?= $rigCount > 0 ? number_format($grandWellJob / $rigCount, 1) : 0 ?></strong></div>
+                    <div>Avg DT: <strong class="<?= $getDtClass($grandDt / max(1, $rigCount)) ?>"><?= $rigCount > 0 ? number_format($grandDt / $rigCount, 1) : 0 ?>j</strong></div>
+                    <div class="text-right">Avg Rev: <strong class="text-emerald-600 dark:text-emerald-400">Rp <?= $rigCount > 0 ? number_format(($grandRevActual / $rigCount) / 1_000_000, 1, ',', '.') : 0 ?>M</strong></div>
+                </div>
+            </div>
+
+            <!-- Summary 2: Grand Total Akumulasi -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3">
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-sigma text-xs"></i>
+                        </div>
+                        <h4 class="font-black text-xs sm:text-sm uppercase tracking-wider text-slate-900 dark:text-white">
+                            GRAND TOTAL AKUMULASI <?= $tahun ?>
+                        </h4>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        Capaian: <?= $grandRevPct ?>%
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 text-center font-mono tabular-nums">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 block">Total Well Job</span>
+                        <span class="text-base font-black text-sky-600 dark:text-sky-400"><?= number_format($grandWellJob, 0, ',', '.') ?></span>
+                        <span class="text-[9px] text-slate-400 block">Sumur Selesai</span>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 block">Jam OPS + MIRU</span>
+                        <span class="text-base font-black text-slate-900 dark:text-white"><?= number_format(($grandOps + $grandMiru), 0, ',', '.') ?>j</span>
+                        <span class="text-[9px] text-slate-400 block"><?= $grandProdPct ?>% Produktif</span>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 block">Total Revenue</span>
+                        <span class="text-base font-black text-emerald-600 dark:text-emerald-400">Rp <?= number_format($grandRevActual / 1_000_000_000, 2, ',', '.') ?>M</span>
+                        <span class="text-[9px] text-slate-400 block">Target: Rp <?= number_format($grandRevTarget / 1_000_000_000, 2, ',', '.') ?>M</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums pt-1 text-slate-600 dark:text-slate-400">
+                    <div>OPS: <strong class="text-slate-900 dark:text-white"><?= number_format($grandOps, 0, ',', '.') ?>j</strong></div>
+                    <div>MIRU: <strong class="text-slate-900 dark:text-white"><?= number_format($grandMiru, 0, ',', '.') ?>j</strong></div>
+                    <div class="text-right">Downtime: <strong class="<?= $getDtClass($grandDt) ?>"><?= number_format($grandDt, 1) ?>j</strong></div>
+                </div>
+            </div>
+        </div>
+
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <!-- TAB 2: MATRIKS 12 BULAN (JANUARI – DESEMBER) PER RIG                     -->
-    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <div id="rekapTab_matrix" class="hidden space-y-4">
-        <div class="dr-filter-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h4 class="text-sm font-black uppercase tracking-wider" style="color: var(--foreground);">
-                    <i class="fa-solid fa-calendar-days text-emerald-500 mr-1.5"></i>
-                    MATRIKS HISTORIS 12 BULAN (JANUARI &ndash; DESEMBER <?= $tahun ?>)
+                <h4 class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-emerald-500"></i>
+                    <span>MATRIKS HISTORIS 12 BULAN (JANUARI &ndash; DESEMBER <?= $tahun ?>)</span>
                 </h4>
-                <p class="text-xs mt-0.5" style="color: var(--muted-foreground);">
-                    Pilih indikator di sebelah kanan untuk membandingkan tren bulanan setiap rig. Klik nama bulan di kepala tabel untuk membuka Monthly Report bulan tersebut.
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Pilih indikator metrik untuk membandingkan performa bulanan antar rig. Klik header JAN&ndash;DES untuk membuka Monthly Report.
                 </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <label for="matrixMetricSelect" class="text-xs font-extrabold uppercase" style="color: var(--muted-foreground);">Metrik:</label>
-                <select id="matrixMetricSelect" onchange="changeMatrixMetric(this.value)" class="dr-filter-select !w-auto !h-10 !text-xs">
+                <label for="matrixMetricSelect" class="text-xs font-extrabold uppercase text-slate-500 dark:text-slate-400">Metrik:</label>
+                <select id="matrixMetricSelect" onchange="changeMatrixMetric(this.value)" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-blue-500">
                     <option value="well">Jumlah Well Job (Sumur)</option>
                     <option value="rev">Revenue Actual (Juta Rp)</option>
                     <option value="ops">Jam Operasi / OPS (Jam)</option>
@@ -854,43 +1012,43 @@ $topRelRig = $sortedByRel[0] ?? null;
             </div>
         </div>
 
-        <div class="excel-paper-container">
-            <div class="px-4 py-2.5 bg-[#0f172a] text-white flex items-center justify-between border-b border-[#334155]">
-                <span class="text-xs font-black uppercase tracking-wider" id="matrixTitleBanner">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white" id="matrixTitleBanner">
                     MATRIKS JUMLAH WELL JOB (SUMUR) BULANAN &mdash; TAHUN <?= $tahun ?>
                 </span>
-                <span class="text-[11px] text-amber-300 font-num">Klik header JAN&ndash;DES untuk menuju Monthly Report</span>
+                <span class="text-[11px] text-blue-600 dark:text-blue-400 font-num">Klik header JAN&ndash;DES untuk buka laporan</span>
             </div>
-            <div class="overflow-x-auto">
-                <table class="excel-sheet">
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-xs text-left border-collapse font-num">
                     <thead>
-                        <tr>
-                            <th class="excel-header-yellow w-9">NO</th>
-                            <th class="excel-header-yellow">RIG</th>
-                            <th class="excel-header-yellow text-left">NAMA ARMADA</th>
+                        <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-extrabold uppercase text-[11px]">
+                            <th class="py-2.5 px-3 w-10 text-center">NO</th>
+                            <th class="py-2.5 px-3 w-20 text-center">RIG</th>
+                            <th class="py-2.5 px-3 text-left">NAMA ARMADA</th>
                             <?php for ($m = 1; $m <= 12; $m++): ?>
-                                <th class="excel-header-blue">
+                                <th class="py-2.5 px-2 text-right">
                                     <a href="<?= base_url("monthly-report/{$m}/{$tahun}") ?>"
-                                       class="hover:underline text-blue-900 block"
+                                       class="hover:underline text-blue-600 dark:text-blue-400 block"
                                        title="Buka Monthly Report <?= $bulanFull[$m] ?> <?= $tahun ?>">
                                         <?= $bulanShort[$m] ?>
                                     </a>
                                 </th>
                             <?php endfor; ?>
-                            <th class="excel-header-gold">TOTAL / AVG</th>
+                            <th class="py-2.5 px-3 text-right bg-slate-200/80 dark:bg-slate-700/80 text-slate-900 dark:text-white">TOTAL / AVG</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <?php $noM = 1; foreach ($tableRows as $row):
                             $r = $row['r'];
                             $utilCat = $row['avgUtil'] >= 50 ? 'high' : ($row['avgUtil'] >= 20 ? 'mid' : 'low');
                         ?>
-                        <tr class="excel-row-data annual-rig-row"
+                        <tr class="annual-rig-item annual-rig-matrix hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
                             data-rig="<?= esc(strtolower($r['kode'] . ' ' . $r['nama_rig'])) ?>"
                             data-util="<?= $utilCat ?>">
-                            <td class="text-center font-num font-bold text-slate-700"><?= $noM++ ?></td>
-                            <td class="text-center font-num font-black text-[#0f172a] bg-slate-100"><?= esc($r['kode']) ?></td>
-                            <td class="text-left font-semibold text-[#0f172a]"><?= esc($r['nama_rig']) ?></td>
+                            <td class="py-2 px-3 text-center text-slate-500 font-bold"><?= $noM++ ?></td>
+                            <td class="py-2 px-3 text-center font-black text-blue-600 dark:text-blue-400 bg-slate-50/50 dark:bg-slate-800/30"><?= esc($r['kode']) ?></td>
+                            <td class="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[150px]"><?= esc($r['nama_rig']) ?></td>
                             <?php for ($m = 1; $m <= 12; $m++):
                                 $mRow = $row['monthsByNum'][$m] ?? null;
                                 $valWell = (int)($mRow['total_well_job'] ?? 0);
@@ -899,7 +1057,7 @@ $topRelRig = $sortedByRel[0] ?? null;
                                 $valUtil = round(((float)($mRow['utilization'] ?? 0)) * 100, 1);
                                 $valDt   = round(((float)($mRow['sbwc_jam'] ?? 0)) + ((float)($mRow['unpaid_jam'] ?? 0)), 1);
                             ?>
-                                <td class="text-right font-num matrix-cell"
+                                <td class="py-2 px-2 text-right tabular-nums matrix-cell"
                                     data-well="<?= $valWell ?>"
                                     data-rev="<?= number_format($valRev, 1, ',', '.') ?>"
                                     data-ops="<?= number_format($valOps, 1, ',', '.') ?>"
@@ -908,7 +1066,7 @@ $topRelRig = $sortedByRel[0] ?? null;
                                     <?= $valWell ?>
                                 </td>
                             <?php endfor; ?>
-                            <td class="text-right font-num font-black bg-amber-50 text-[#0f172a] matrix-total-cell"
+                            <td class="py-2 px-3 text-right font-black bg-slate-50 dark:bg-slate-800/50 tabular-nums matrix-total-cell"
                                 data-well="<?= $row['sumWellJob'] ?>"
                                 data-rev="<?= number_format($row['sumRevActual'] / 1000000, 1, ',', '.') ?> Jt"
                                 data-ops="<?= number_format($row['sumOps'], 1, ',', '.') ?>"
@@ -920,17 +1078,17 @@ $topRelRig = $sortedByRel[0] ?? null;
                         <?php endforeach; ?>
                     </tbody>
                     <tfoot>
-                        <tr class="excel-footer-gold font-num">
-                            <td colspan="3" class="text-center font-black">TOTAL / RATA-RATA BULANAN ARMADA</td>
+                        <tr class="bg-slate-100 dark:bg-slate-800 font-bold border-t-2 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <td colspan="3" class="py-2.5 px-3 text-center uppercase font-black">TOTAL ARMADA BULANAN</td>
                             <?php for ($m = 1; $m <= 12; $m++):
-                                $agg = $monthlyFleetAgg[$m];
-                                $fWell = $agg['well'];
-                                $fRev  = round($agg['rev_actual'] / 1000000, 1);
-                                $fOps  = round($agg['ops'], 1);
-                                $fUtil = $agg['rig_cnt'] > 0 ? round(($agg['uti_sum'] / $agg['rig_cnt']) * 100, 1) : 0;
-                                $fDt   = round($agg['sbwc'] + $agg['unpaid'], 1);
+                                $fWell = $monthlyFleetAgg[$m]['well'];
+                                $fRev  = round($monthlyFleetAgg[$m]['rev_actual'] / 1000000, 1);
+                                $fOps  = round($monthlyFleetAgg[$m]['ops'], 1);
+                                $fCnt  = $monthlyFleetAgg[$m]['rig_cnt'];
+                                $fUtil = $fCnt > 0 ? round(($monthlyFleetAgg[$m]['uti_sum'] / $fCnt) * 100, 1) : 0;
+                                $fDt   = round($monthlyFleetAgg[$m]['sbwc'] + $monthlyFleetAgg[$m]['unpaid'], 1);
                             ?>
-                                <td class="text-right matrix-foot-cell"
+                                <td class="py-2.5 px-2 text-right tabular-nums matrix-foot-cell"
                                     data-well="<?= $fWell ?>"
                                     data-rev="<?= number_format($fRev, 0, ',', '.') ?>"
                                     data-ops="<?= number_format($fOps, 0, ',', '.') ?>"
@@ -939,7 +1097,7 @@ $topRelRig = $sortedByRel[0] ?? null;
                                     <?= $fWell ?>
                                 </td>
                             <?php endfor; ?>
-                            <td class="text-right font-black matrix-grand-cell"
+                            <td class="py-2.5 px-3 text-right font-black bg-slate-200 dark:bg-slate-700 tabular-nums matrix-grand-cell"
                                 data-well="<?= $grandWellJob ?>"
                                 data-rev="<?= number_format($grandRevActual / 1000000, 1, ',', '.') ?> Jt"
                                 data-ops="<?= number_format($grandOps, 1, ',', '.') ?>"
@@ -954,28 +1112,28 @@ $topRelRig = $sortedByRel[0] ?? null;
         </div>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <!-- TAB 3: GRAFIK ANALISIS TAHUNAN (5 INTERACTIVE CHARTS)                    -->
-    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <div id="rekapTab_charts" class="hidden space-y-5">
 
         <!-- CHART 1 (FULL WIDTH): Tren Kinerja Bulanan Armada (Januari – Desember) -->
-        <div class="dr-filter-panel overflow-hidden">
-            <div class="px-5 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="border-color: var(--border);">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+            <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500">
-                        <i class="fa-solid fa-chart-line"></i>
+                    <span class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-chart-line text-sm"></i>
                     </span>
                     <div>
-                        <h4 class="text-xs sm:text-sm font-black uppercase tracking-wider" style="color: var(--foreground);">
+                        <h4 class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
                             1. TREN KINERJA BULANAN ARMADA (JANUARI &ndash; DESEMBER <?= $tahun ?>)
                         </h4>
-                        <p class="text-[11px]" style="color: var(--muted-foreground);">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
                             Kombinasi Realisasi Revenue Bulanan (Juta Rp) dan Penyelesaian Sumur (Well Job) seluruh armada per bulan
                         </p>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-num font-bold">
+                <span class="px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-num font-bold border border-blue-200 dark:border-blue-800">
                     Total <?= $tahun ?>: Rp <?= number_format($grandRevActual, 0, ',', '.') ?>
                 </span>
             </div>
@@ -989,15 +1147,15 @@ $topRelRig = $sortedByRel[0] ?? null;
         <!-- GRID 2 KOLOM: Well Job per Rig & Revenue per Rig -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <!-- CHART 2: Total Well Job per Rig -->
-            <div class="dr-filter-panel overflow-hidden">
-                <div class="px-5 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border);">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-oil-well text-sky-500"></i>
-                        <h5 class="text-xs font-black uppercase tracking-wider" style="color: var(--foreground);">
+                        <h5 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                             2. TOTAL WELL JOB (SUMUR) PER RIG &mdash; <?= $tahun ?>
                         </h5>
                     </div>
-                    <span class="text-xs font-num font-bold text-sky-500">Total: <?= $grandWellJob ?> Sumur</span>
+                    <span class="text-xs font-num font-bold text-sky-600 dark:text-sky-400">Total: <?= $grandWellJob ?> Sumur</span>
                 </div>
                 <div class="p-4">
                     <div class="h-72 w-full">
@@ -1007,15 +1165,15 @@ $topRelRig = $sortedByRel[0] ?? null;
             </div>
 
             <!-- CHART 3: Revenue Actual vs Target per Rig -->
-            <div class="dr-filter-panel overflow-hidden">
-                <div class="px-5 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border);">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-sack-dollar text-emerald-500"></i>
-                        <h5 class="text-xs font-black uppercase tracking-wider" style="color: var(--foreground);">
+                        <h5 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                             3. REALISASI VS TARGET REVENUE PER RIG (JUTA RP)
                         </h5>
                     </div>
-                    <span class="text-xs font-num font-bold text-emerald-500">Capaian: <?= $grandRevPct ?>%</span>
+                    <span class="text-xs font-num font-bold text-emerald-600 dark:text-emerald-400">Capaian: <?= $grandRevPct ?>%</span>
                 </div>
                 <div class="p-4">
                     <div class="h-72 w-full">
@@ -1028,15 +1186,15 @@ $topRelRig = $sortedByRel[0] ?? null;
         <!-- GRID 2 KOLOM: Jam Produktif vs Downtime & RAU % per Rig -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <!-- CHART 4: Jam Produktif (OPS + MIRU) vs Downtime -->
-            <div class="dr-filter-panel overflow-hidden">
-                <div class="px-5 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border);">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-clock-rotate-left text-rose-500"></i>
-                        <h5 class="text-xs font-black uppercase tracking-wider" style="color: var(--foreground);">
+                        <h5 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                             4. JAM PRODUKTIF (OPS &amp; MIRU) VS DOWNTIME PER RIG
                         </h5>
                     </div>
-                    <span class="text-xs font-num" style="color: var(--muted-foreground);">Satuan: Jam</span>
+                    <span class="text-xs font-num text-slate-500">Satuan: Jam</span>
                 </div>
                 <div class="p-4">
                     <div class="h-72 w-full">
@@ -1046,15 +1204,15 @@ $topRelRig = $sortedByRel[0] ?? null;
             </div>
 
             <!-- CHART 5: Rata-Rata RAU % per Rig -->
-            <div class="dr-filter-panel overflow-hidden">
-                <div class="px-5 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border);">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-gauge-high text-indigo-500"></i>
-                        <h5 class="text-xs font-black uppercase tracking-wider" style="color: var(--foreground);">
+                        <i class="fa-solid fa-gauge-high text-blue-500"></i>
+                        <h5 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                             5. RATA-RATA RAU (RELIABILITY, AVAILABILITY, UTILIZATION)
                         </h5>
                     </div>
-                    <span class="text-xs font-num text-indigo-500 font-bold">Avg Rel: <?= number_format($avgReliability, 1) ?>%</span>
+                    <span class="text-xs font-num text-blue-600 dark:text-blue-400 font-bold">Avg Rel: <?= number_format($avgReliability, 1) ?>%</span>
                 </div>
                 <div class="p-4">
                     <div class="h-72 w-full">
@@ -1077,19 +1235,77 @@ $topRelRig = $sortedByRel[0] ?? null;
         window.location.href = `<?= base_url('rekap-tahunan') ?>/${tahun}`;
     }
 
+    /* ─── Switch View Mode: Card Grid vs Modern Table ─── */
+    function setAnnualViewMode(mode) {
+        const cardContainer  = document.getElementById('containerAnnualCards');
+        const tableContainer = document.getElementById('containerAnnualTable');
+        const btnCard        = document.getElementById('btnViewCard');
+        const btnTable       = document.getElementById('btnViewTable');
+
+        if (mode === 'table') {
+            if (cardContainer)  cardContainer.classList.add('hidden');
+            if (tableContainer) tableContainer.classList.remove('hidden');
+
+            if (btnTable) {
+                btnTable.className = 'px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 bg-white dark:bg-slate-900 shadow-xs text-blue-600 dark:text-blue-400';
+            }
+            if (btnCard) {
+                btnCard.className = 'px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+            }
+            localStorage.setItem('simor_annual_view_mode', 'table');
+        } else {
+            if (cardContainer)  cardContainer.classList.remove('hidden');
+            if (tableContainer) tableContainer.classList.add('hidden');
+
+            if (btnCard) {
+                btnCard.className = 'px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 bg-white dark:bg-slate-900 shadow-xs text-blue-600 dark:text-blue-400';
+            }
+            if (btnTable) {
+                btnTable.className = 'px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+            }
+            localStorage.setItem('simor_annual_view_mode', 'card');
+        }
+    }
+
+    /* ─── Live Filter & Search ─── */
     function filterAnnualRigRows() {
         const q = (document.getElementById('searchAnnualRigInput')?.value || '').toLowerCase().trim();
         const utilFilter = document.getElementById('filterUtilLevel')?.value || 'all';
 
-        document.querySelectorAll('.annual-rig-row').forEach(tr => {
-            const hay = (tr.getAttribute('data-rig') || '').toLowerCase();
-            const utilCat = tr.getAttribute('data-util') || '';
+        // Filter cards and table rows simultaneously
+        document.querySelectorAll('.annual-rig-item').forEach(el => {
+            const hay = (el.getAttribute('data-rig') || '').toLowerCase();
+            const utilCat = el.getAttribute('data-util') || '';
             const matchText = !q || hay.includes(q);
             const matchUtil = (utilFilter === 'all') || (utilCat === utilFilter);
-            tr.style.display = (matchText && matchUtil) ? '' : 'none';
+            el.style.display = (matchText && matchUtil) ? '' : 'none';
         });
     }
 
+    /* ─── Switch Tabs: 1. Ringkasan Rig | 2. Matriks | 3. Grafik ─── */
+    let rekapChartsInited = false;
+
+    function switchRekapTab(tabKey) {
+        ['table', 'matrix', 'charts'].forEach(k => {
+            const panel = document.getElementById('rekapTab_' + k);
+            const btn   = document.getElementById('rekapTabBtn_' + k);
+            if (panel) panel.classList.toggle('hidden', k !== tabKey);
+            if (btn) {
+                if (k === tabKey) {
+                    btn.className = 'rekap-tab-pill px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition';
+                } else {
+                    btn.className = 'rekap-tab-pill px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+                }
+            }
+        });
+
+        if (tabKey === 'charts' && !rekapChartsInited) {
+            initAnnualCharts();
+            rekapChartsInited = true;
+        }
+    }
+
+    /* ─── Change Metric on Matrix Tab ─── */
     function changeMatrixMetric(metric) {
         const titles = {
             well: 'MATRIKS JUMLAH WELL JOB (SUMUR) BULANAN — TAHUN <?= $tahun ?>',
@@ -1113,22 +1329,6 @@ $topRelRig = $sortedByRel[0] ?? null;
         document.querySelectorAll('.matrix-grand-cell').forEach(td => {
             td.textContent = td.getAttribute('data-' + metric) || '0';
         });
-    }
-
-    let rekapChartsInited = false;
-
-    function switchRekapTab(tabKey) {
-        ['table', 'matrix', 'charts'].forEach(k => {
-            const panel = document.getElementById('rekapTab_' + k);
-            const btn   = document.getElementById('rekapTabBtn_' + k);
-            if (panel) panel.classList.toggle('hidden', k !== tabKey);
-            if (btn) btn.classList.toggle('active', k === tabKey);
-        });
-
-        if (tabKey === 'charts' && !rekapChartsInited) {
-            initAnnualCharts();
-            rekapChartsInited = true;
-        }
     }
 
     <?php
@@ -1182,8 +1382,8 @@ $topRelRig = $sortedByRel[0] ?? null;
 
     function initAnnualCharts() {
         const isDark = document.documentElement.classList.contains('dark');
-        const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
-        const tickColor = isDark ? '#cbd5e1' : '#334155';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
+        const tickColor = isDark ? '#cbd5e1' : '#475569';
         const CH_GRID  = { color: gridColor };
         const CH_TICKS = { color: tickColor, font: { size: 11, family: "'JetBrains Mono', monospace", weight: '600' } };
         const CH_LEGEND = { labels: { color: tickColor, font: { size: 11, weight: 'bold' } } };
@@ -1200,8 +1400,8 @@ $topRelRig = $sortedByRel[0] ?? null;
                             type: 'bar',
                             label: 'Revenue Aktual Bulanan (Juta Rp)',
                             data: monthRevData,
-                            backgroundColor: 'rgba(245, 158, 11, 0.82)',
-                            borderColor: '#d97706',
+                            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+                            borderColor: '#2563eb',
                             borderWidth: 1,
                             borderRadius: 6,
                             yAxisID: 'y'
@@ -1281,7 +1481,7 @@ $topRelRig = $sortedByRel[0] ?? null;
                         {
                             label: 'Target Kontrak (Juta Rp)',
                             data: annualRevTarget,
-                            backgroundColor: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.3)',
+                            backgroundColor: isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.25)',
                             borderRadius: 4
                         },
                         {
@@ -1360,5 +1560,11 @@ $topRelRig = $sortedByRel[0] ?? null;
             });
         }
     }
+
+    // Restore saved view mode preference
+    document.addEventListener('DOMContentLoaded', function() {
+        const savedView = localStorage.getItem('simor_annual_view_mode') || 'card';
+        setAnnualViewMode(savedView);
+    });
 </script>
 <?= $this->endSection() ?>

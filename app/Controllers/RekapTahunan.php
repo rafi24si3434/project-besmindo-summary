@@ -5,18 +5,21 @@ namespace App\Controllers;
 use App\Models\RigModel;
 use App\Models\MonthlySummaryModel;
 use App\Models\KontrakModel;
+use App\Models\RauSettingModel;
 
 class RekapTahunan extends BaseController
 {
     protected $rigModel;
     protected $monthlySummaryModel;
     protected $kontrakModel;
+    protected $rauSettingModel;
 
     public function __construct()
     {
-        $this->rigModel = new RigModel();
+        $this->rigModel            = new RigModel();
         $this->monthlySummaryModel = new MonthlySummaryModel();
-        $this->kontrakModel = new KontrakModel();
+        $this->kontrakModel        = new KontrakModel();
+        $this->rauSettingModel     = new RauSettingModel();
     }
 
     public function index()
@@ -59,6 +62,8 @@ class RekapTahunan extends BaseController
             ];
         }
 
+        $rauSetting = $this->rauSettingModel->getSetting();
+
         $data = [
             'title'         => "Rekap Tahunan {$tahun} - Seluruh Rig",
             'page_title'    => "Rekapitulasi Tahunan Operasi Rig Tahun {$tahun}",
@@ -66,6 +71,7 @@ class RekapTahunan extends BaseController
             'tahun'         => $tahun,
             'rigs'          => $rigs,
             'annualData'    => $annualData,
+            'rauSetting'    => $rauSetting,
         ];
 
         return view('rekap_tahunan/view', $data);
@@ -91,6 +97,8 @@ class RekapTahunan extends BaseController
         $targetDate = ($tahun == (int)date('Y')) ? date('Y-m-d') : sprintf('%04d-06-15', $tahun);
         $kontrakSah = $this->kontrakModel->getKontrakSahByRigAndDate($rigId, $targetDate);
 
+        $rauSetting = $this->rauSettingModel->getSetting();
+
         $data = [
             'title'         => "Rekap Tahunan {$rig['kode']} - Tahun {$tahun}",
             'page_title'    => "Rekap Tahunan: {$rig['kode']} ({$rig['nama_rig']})",
@@ -100,6 +108,7 @@ class RekapTahunan extends BaseController
             'tahun'         => $tahun,
             'months'        => $months,
             'kontrakSah'    => $kontrakSah,
+            'rauSetting'    => $rauSetting,
         ];
 
         return view('rekap_tahunan/view_rig', $data);

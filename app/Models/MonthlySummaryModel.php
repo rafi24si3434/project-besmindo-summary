@@ -18,12 +18,49 @@ class MonthlySummaryModel extends Model
 
     public function getByBulanTahun(int $bulan, int $tahun): array
     {
-        return $this->db->table('rigs r')
-            ->select('r.id as rig_id, r.kode, r.nama_rig, r.odr, ms.*')
+        $rows = $this->db->table('rigs r')
+            ->select('r.id as rig_id, r.kode, r.nama_rig, r.odr as master_odr, ms.*')
             ->join('monthly_summary ms', 'ms.rig_id = r.id AND ms.bulan = ' . (int)$bulan . ' AND ms.tahun = ' . (int)$tahun, 'left')
             ->where('r.aktif', 1)
             ->orderBy('r.id', 'ASC')
             ->get()->getResultArray();
+
+        $kontrakModel = new KontrakModel($this->db);
+        $targetDate = sprintf('%04d-%02d-15', $tahun, $bulan);
+
+        // Ambil daftar rig yang menjalani Yearly Maintenance di bulan berjalan
+        $yearlyRows = $this->db->table('daily_report')
+            ->select('rig_id')
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->where('status_job', 'YEARLY MAINTENANCE')
+            ->get()->getResultArray();
+        $yearlyRigMap = array_flip(array_column($yearlyRows, 'rig_id'));
+
+        foreach ($rows as &$row) {
+            $row['has_yearly_mtc'] = isset($yearlyRigMap[(int)$row['rig_id']]);
+            $kontrakSah = $kontrakModel->getKontrakSahByRigAndDate((int)$row['rig_id'], $targetDate);
+            if ($kontrakSah) {
+                $row['kontrak_id']      = (int)$kontrakSah['kontrak_id'];
+                $row['nomor_kontrak']   = $kontrakSah['nomor_kontrak'];
+                $row['nama_kontrak']    = $kontrakSah['nama_kontrak'];
+                $row['nilai_kontrak']   = (float)$kontrakSah['nilai_kontrak'];
+                $row['kontrak_status']  = $kontrakSah['status'];
+                $row['odr']             = (float)$kontrakSah['odr'];
+                $row['has_kontrak']     = true;
+            } else {
+                $row['kontrak_id']      = null;
+                $row['nomor_kontrak']   = '- Belum Ada Kontrak Aktif -';
+                $row['nama_kontrak']    = '';
+                $row['nilai_kontrak']   = 0.0;
+                $row['kontrak_status']  = 'Non-Aktif';
+                $row['odr']             = (float)($row['master_odr'] ?? 0);
+                $row['has_kontrak']     = false;
+            }
+        }
+        unset($row);
+
+        return $rows;
     }
 
     public function getByRigTahun(int $rig_id, int $tahun): array
@@ -110,9 +147,21 @@ class MonthlySummaryModel extends Model
         $avg_cycle_time = $total_well_job > 0 ? max(0, ($total_jam - ($total_well_job - 1)) / $total_well_job) : 0;
 
 
-        // 4. INCENTIVE TARGET & TARIF BOBOT DINAMIS (MASTER BOBOT):
-        $bobotModel = new BobotModel($this->db);
-        $bobotMap = $bobotModel->getBobotMap();
+        // 4. INCENTIVE TARGET, TARIF ODR KONTRAK SAH & BOBOT DINAMIS (HISTORICAL VERSIONING - REVISI 7):
+        $bobotModel   = new BobotModel($this->db);
+        $kontrakModel = new KontrakModel($this->db);
+        $targetDate   = sprintf('%04d-%02d-15', $tahun, $bulan);
+
+        // Ambil konfigurasi bobot yang berlaku pada periode tersebut
+        $bobotMap = $bobotModel->getBobotForDate($targetDate);
+
+        // Cari Kontrak Sah untuk Rig ini pada periode tersebut (Single Source of Truth)
+        $kontrakSah = $kontrakModel->getKontrakSahByRigAndDate($rig_id, $targetDate);
+        if ($kontrakSah && (float)$kontrakSah['odr'] > 0) {
+            $odr = (float)$kontrakSah['odr'];
+        } else {
+            $odr = (float)($rig['odr'] ?? 0);
+        }
 
         $pctOps       = ($bobotMap['ops_rate'] ?? 100.0) / 100.0;
         $pctMiru      = ($bobotMap['miru_rate'] ?? 75.0) / 100.0;

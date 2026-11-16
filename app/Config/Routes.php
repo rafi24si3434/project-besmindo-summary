@@ -117,7 +117,11 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('update-odr', 'DailyReport::updateOdr');
         $routes->post('selesaikan/(:num)', 'DailyReport::selesaikanSumur/$1');
         $routes->get('download-lampiran/(:num)', 'DailyReport::downloadLampiran/$1');
+        $routes->get('view-lampiran/(:num)', 'DailyReport::viewLampiran/$1');
         $routes->post('hapus-lampiran/(:num)', 'DailyReport::hapusLampiran/$1');
+        $routes->get('download-lampiran-log/(:num)', 'DailyReport::downloadLampiranLog/$1');
+        $routes->get('view-lampiran-log/(:num)', 'DailyReport::viewLampiranLog/$1');
+        $routes->post('hapus-lampiran-log/(:num)', 'DailyReport::hapusLampiranLog/$1');
         $routes->post('tambah-hari/(:num)', 'DailyReport::tambahHari/$1');
         $routes->post('kurang-hari/(:num)', 'DailyReport::kurangHari/$1');
     });
@@ -127,6 +131,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->get('/', 'MonthlyReport::index');
         $routes->get('(:num)/(:num)', 'MonthlyReport::view/$1/$2');            // bulan/tahun
         $routes->post('hitung', 'MonthlyReport::hitung');                      // recalculate
+        $routes->post('update-rau-setting', 'MonthlyReport::updateRauSetting'); // dynamic target RAU
     });
 
     // ---- REKAP TAHUNAN ----

@@ -759,9 +759,12 @@ foreach ($lokasi as $l) {
 
 <!-- ════════════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL QUICK-ADD / QUICK-EDIT MASTER DATA (SEMUA 4 PILAR)                     -->
+<?= $this->endSection() ?>
+
+<?= $this->section('modals') ?>
 <!-- ════════════════════════════════════════════════════════════════════════════ -->
-<div id="masterModalBackdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-    <div class="dr-filter-panel w-full max-w-lg overflow-hidden shadow-2xl">
+<div id="masterModalBackdrop" class="simor-modal-backdrop hidden" onclick="if(event.target===this) closeMasterModal()">
+    <div class="simor-modal-dialog dr-filter-panel w-full max-w-lg overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
         <div class="px-5 py-4 border-b flex items-center justify-between" style="border-color: var(--border);">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500">
@@ -861,6 +864,9 @@ foreach ($lokasi as $l) {
     </div>
 </div>
 
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
 <script>
     let currentMasterTab = <?= json_encode($activeTab) ?>;
 
@@ -938,6 +944,7 @@ foreach ($lokasi as $l) {
         const backdrop = document.getElementById('masterModalBackdrop');
         backdrop.classList.add('hidden');
         backdrop.classList.remove('flex');
+        unlockModalScroll();
     }
 
     function openRigModal(data = null) {

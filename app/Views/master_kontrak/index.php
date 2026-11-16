@@ -214,15 +214,34 @@ html[data-theme="light"] {
 }
 
 .mk-modal-backdrop {
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(4px);
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(0, 0, 0, 0.72) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 9999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 1rem !important;
+    overflow-y: auto !important;
+}
+.mk-modal-backdrop.hidden {
+    display: none !important;
 }
 .mk-modal-dialog {
     background-color: var(--mk-modal-bg);
     border: 1px solid var(--mk-modal-border);
     border-radius: 1.25rem;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    margin: auto !important;
 }
+
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
@@ -513,7 +532,7 @@ html[data-theme="light"] {
                             </div>
                         </div>
 
-                        <!-- Nama Kontrak & Ringkasan Bobot -->
+                        <!-- Nama Kontrak, Nilai Kontrak & Ringkasan Bobot -->
                         <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
                             <div class="flex-1">
                                 <h2 class="text-base sm:text-lg font-bold mk-title leading-snug">
@@ -524,6 +543,19 @@ html[data-theme="light"] {
                                         <?= esc($k['keterangan']) ?>
                                     </p>
                                 <?php endif; ?>
+                            </div>
+
+                            <!-- Nilai Kontrak (Pagu Komersial) -->
+                            <div class="mk-sub-box p-2.5 sm:px-3.5 sm:py-2 text-xs font-mono shrink-0 flex items-center gap-2.5 border-l-4 !border-l-blue-500">
+                                <div class="w-7 h-7 rounded-lg mk-badge-blue flex items-center justify-center text-xs shrink-0">
+                                    <i class="fa-solid fa-coins"></i>
+                                </div>
+                                <div>
+                                    <span class="mk-muted block text-[10px] font-semibold uppercase">Nilai Kontrak (Pagu)</span>
+                                    <span class="text-emerald-500 font-extrabold text-xs sm:text-sm tabular-nums">
+                                        <?= (float)($k['nilai_kontrak'] ?? 0) > 0 ? 'Rp ' . number_format((float)$k['nilai_kontrak'], 0, ',', '.') : '<span class="text-slate-400 font-normal text-xs">- Tidak Ditetapkan -</span>' ?>
+                                    </span>
+                                </div>
                             </div>
 
                             <!-- Bobot Summary Badge -->
@@ -681,8 +713,8 @@ html[data-theme="light"] {
             </div>
         </div>
 
-        <!-- FORM PENGATURAN BOBOT -->
-        <form action="<?= base_url('master-kontrak/bobot/update') ?>" method="POST" class="space-y-6">
+        <!-- FORM PENGATURAN BOBOT (DILENGKAPI KONFIRMASI POPUP - REVISI 8) -->
+        <form id="formSettingBobot" action="<?= base_url('master-kontrak/bobot/update') ?>" method="POST" class="space-y-6">
             <?= csrf_field() ?>
 
             <!-- 1. Operasi & Moving -->
@@ -787,16 +819,14 @@ html[data-theme="light"] {
                 </div>
             </div>
 
-            <!-- Action Buttons for Bobot -->
+            <!-- Action Buttons for Bobot (SweetAlert2 Senior-Proof Confirmation) -->
             <div class="flex items-center justify-between gap-4 flex-wrap pt-2">
-                <button type="submit" class="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm cursor-pointer transition">
+                <button type="button" onclick="confirmSaveBobot(event)" class="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm cursor-pointer transition">
                     <i class="fa-solid fa-floppy-disk"></i>
                     <span>Simpan Pengaturan Bobot</span>
                 </button>
 
-                <button type="submit" formaction="<?= base_url('master-kontrak/bobot/reset') ?>" 
-                        onclick="return confirm('Apakah Anda yakin ingin me-reset seluruh bobot ke standar resmi acuan Excel 2026 (75% / 65% / 0%)?')"
-                        class="mk-btn-sec h-11 px-5 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="confirmResetBobot(event)" class="mk-btn-sec h-11 px-5 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
                     <i class="fa-solid fa-rotate-left mk-muted"></i>
                     <span>Reset ke Standar Acuan Excel 2026</span>
                 </button>
@@ -904,6 +934,7 @@ html[data-theme="light"] {
                                 <th class="py-3 px-3">Waktu</th>
                                 <th class="py-3 px-3">Jenis Perubahan</th>
                                 <th class="py-3 px-3">Kontrak</th>
+                                <th class="py-3 px-3">Nilai Kontrak</th>
                                 <th class="py-3 px-3">Rig</th>
                                 <th class="py-3 px-3">Nilai Lama &rarr; Baru</th>
                                 <th class="py-3 px-3">Keterangan</th>
@@ -932,6 +963,9 @@ html[data-theme="light"] {
                                     <td class="py-3 px-3 font-mono font-semibold mk-title whitespace-nowrap">
                                         <?= esc($h['nomor_kontrak'] ?? '-') ?>
                                     </td>
+                                    <td class="py-3 px-3 font-mono font-bold text-emerald-500 tabular-nums whitespace-nowrap">
+                                        <?= (float)($h['nilai_kontrak'] ?? $h['kontrak_nilai_kontrak'] ?? 0) > 0 ? 'Rp ' . number_format((float)($h['nilai_kontrak'] ?? $h['kontrak_nilai_kontrak']), 0, ',', '.') : '-' ?>
+                                    </td>
                                     <td class="py-3 px-3 font-mono font-bold text-amber-500 whitespace-nowrap">
                                         <?= esc($h['kode_rig'] ?? '-') ?>
                                     </td>
@@ -956,12 +990,16 @@ html[data-theme="light"] {
     </div>
 
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('modals') ?>
+
 
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL 1: TAMBAH KONTRAK BARU -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<div id="modalTambahKontrak" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
-    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+<div id="modalTambahKontrak" class="mk-modal-backdrop hidden" onclick="if(event.target===this) closeModalTambahKontrak()">
+    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh]  text-left flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
         <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl mk-badge-blue flex items-center justify-center text-sm font-bold">
@@ -994,24 +1032,43 @@ html[data-theme="light"] {
                 </div>
             </div>
 
-            <div class="space-y-1.5">
-                <label class="text-xs font-semibold mk-sec block">Nama Kontrak Payung *</label>
-                <input type="text" name="nama_kontrak" required placeholder="Contoh: Kontrak Penyediaan Armada Rig Drilling & Workover 2026-2028"
-                       class="mk-input w-full h-11 px-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nama Kontrak Payung *</label>
+                    <input type="text" name="nama_kontrak" required placeholder="Contoh: Kontrak Penyediaan Armada Rig Drilling & Workover 2026-2028"
+                           class="mk-input w-full h-11 px-3.5">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nilai Kontrak (Total Contract Value) *</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">Rp</span>
+                        <input type="text" id="tambahNilaiKontrak" name="nilai_kontrak" required placeholder="15.000.000.000"
+                               class="mk-input w-full h-11 pl-10 pr-3.5 font-mono tabular-nums font-bold text-emerald-500">
+                    </div>
+                    <p class="text-[10px] mk-muted">Pagu komersial resmi (otomatis terformat pemisah ribuan).</p>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="space-y-1.5">
                     <label class="text-xs font-semibold mk-sec block">Tanggal Mulai Kontrak *</label>
-                    <input type="date" name="tanggal_mulai" required value="<?= date('Y-m-d') ?>"
+                    <input type="date" id="tambahTanggalMulai" name="tanggal_mulai" required value="<?= date('Y-m-d') ?>"
+                           onchange="validateTambahRigSchedule()"
                            class="mk-input w-full h-11 px-3.5 font-mono">
                 </div>
 
                 <div class="space-y-1.5">
                     <label class="text-xs font-semibold mk-sec block">Tanggal Selesai Kontrak *</label>
-                    <input type="date" name="tanggal_selesai" required value="<?= date('Y-12-31') ?>"
+                    <input type="date" id="tambahTanggalSelesai" name="tanggal_selesai" required value="<?= date('Y-12-31') ?>"
+                           onchange="validateTambahRigSchedule()"
                            class="mk-input w-full h-11 px-3.5 font-mono">
                 </div>
+            </div>
+
+            <div id="tambahConflictAlert" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-mono text-rose-500">
+                <i class="fa-solid fa-triangle-exclamation mr-1.5"></i>
+                <span id="tambahConflictMsg">Peringatan: Terdapat armada rig yang bertabrakan jadwal (bentrok overlap).</span>
             </div>
 
             <div class="space-y-1.5">
@@ -1040,19 +1097,23 @@ html[data-theme="light"] {
                         $isOther = isset($assignedRigMap[(int)$r['id']]);
                         $otherCtr = $isOther ? $assignedRigMap[(int)$r['id']]['nomor_kontrak'] : '';
                         ?>
-                        <label class="mk-sub-box p-3 flex items-start gap-3 cursor-pointer hover:border-blue-500/40 transition">
-                            <input type="checkbox" name="rig_ids[]" value="<?= (int)$r['id'] ?>" class="rig-checkbox-tambah mt-1 cursor-pointer">
+                        <label class="mk-sub-box p-3 flex items-start gap-3 cursor-pointer hover:border-blue-500/40 transition rig-subbox-tambah"
+                               data-rig-id="<?= (int)$r['id'] ?>" data-rig-kode="<?= esc($r['kode']) ?>" data-rig-nama="<?= esc($r['nama_rig']) ?>" data-current-contract="<?= esc($otherCtr) ?>">
+                            <input type="checkbox" name="rig_ids[]" value="<?= (int)$r['id'] ?>" class="rig-checkbox-tambah mt-1 cursor-pointer" onchange="validateTambahRigSchedule()">
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center justify-between gap-1">
                                     <span class="text-xs font-bold font-mono mk-title"><?= esc($r['kode']) ?></span>
                                     <span class="text-[10px] font-mono text-emerald-500 font-semibold tabular-nums">Rp <?= number_format((float)$r['odr'], 0, ',', '.') ?></span>
                                 </div>
                                 <p class="text-[10px] mk-muted truncate"><?= esc($r['nama_rig']) ?></p>
-                                <?php if ($isOther): ?>
-                                    <span class="mt-1 inline-block text-[9px] font-mono text-amber-500 bg-amber-500/10 px-1 py-0.2 rounded">
-                                        Saat ini di <?= esc($otherCtr) ?> (akan dialihkan)
-                                    </span>
-                                <?php endif; ?>
+                                <div class="rig-status-badge-container">
+                                    <?php if ($isOther): ?>
+                                        <span class="mt-1 inline-block text-[9px] font-mono text-blue-500 bg-blue-500/10 px-1.5 py-0.2 rounded font-semibold">Aktif di <?= esc($otherCtr) ?></span>
+                                    <?php else: ?>
+                                        <span class="mt-1 inline-block text-[9px] font-mono text-slate-400 bg-slate-500/10 px-1.5 py-0.2 rounded">Belum Terkontrak</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="tambah-conflict-badge"></div>
                             </div>
                         </label>
                     <?php endforeach; ?>
@@ -1074,8 +1135,8 @@ html[data-theme="light"] {
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL 2: ATUR / EDIT KONTRAK (EDIT DATA & KELOLA ALOKASI RIG) -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<div id="modalEditKontrak" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
-    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+<div id="modalEditKontrak" class="mk-modal-backdrop hidden" onclick="if(event.target===this) closeModalEditKontrak()">
+    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh]  text-left flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
         <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl mk-badge-amber flex items-center justify-center text-sm font-bold">
@@ -1106,21 +1167,37 @@ html[data-theme="light"] {
                 </div>
             </div>
 
-            <div class="space-y-1.5">
-                <label class="text-xs font-semibold mk-sec block">Nama Kontrak Payung *</label>
-                <input type="text" id="editNamaKontrak" name="nama_kontrak" required class="mk-input w-full h-11 px-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nama Kontrak Payung *</label>
+                    <input type="text" id="editNamaKontrak" name="nama_kontrak" required class="mk-input w-full h-11 px-3.5">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-semibold mk-sec block">Nilai Kontrak (Total Contract Value) *</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">Rp</span>
+                        <input type="text" id="editNilaiKontrak" name="nilai_kontrak" required placeholder="0"
+                               class="mk-input w-full h-11 pl-10 pr-3.5 font-mono tabular-nums font-bold text-emerald-500">
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="space-y-1.5">
                     <label class="text-xs font-semibold mk-sec block">Tanggal Mulai Kontrak *</label>
-                    <input type="date" id="editTanggalMulai" name="tanggal_mulai" required class="mk-input w-full h-11 px-3.5 font-mono">
+                    <input type="date" id="editTanggalMulai" name="tanggal_mulai" required onchange="validateEditRigSchedule()" class="mk-input w-full h-11 px-3.5 font-mono">
                 </div>
 
                 <div class="space-y-1.5">
                     <label class="text-xs font-semibold mk-sec block">Tanggal Selesai Kontrak *</label>
-                    <input type="date" id="editTanggalSelesai" name="tanggal_selesai" required class="mk-input w-full h-11 px-3.5 font-mono">
+                    <input type="date" id="editTanggalSelesai" name="tanggal_selesai" required onchange="validateEditRigSchedule()" class="mk-input w-full h-11 px-3.5 font-mono">
                 </div>
+            </div>
+
+            <div id="editConflictAlert" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-mono text-rose-500">
+                <i class="fa-solid fa-triangle-exclamation mr-1.5"></i>
+                <span id="editConflictMsg">Peringatan: Terdapat armada rig yang bertabrakan jadwal (bentrok overlap).</span>
             </div>
 
             <div class="space-y-1.5">
@@ -1157,8 +1234,8 @@ html[data-theme="light"] {
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL 3: PERPANJANG KONTRAK (ADDENDUM RENEWAL) -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<div id="modalPerpanjang" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
-    <div class="mk-modal-dialog w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+<div id="modalPerpanjang" class="mk-modal-backdrop hidden" onclick="if(event.target===this) closeModalPerpanjang()">
+    <div class="mk-modal-dialog w-full max-w-2xl max-h-[90vh]  text-left flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
         <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl mk-badge-blue flex items-center justify-center text-sm font-bold">
@@ -1200,6 +1277,16 @@ html[data-theme="light"] {
             </div>
 
             <div class="space-y-1.5">
+                <label class="text-xs font-semibold mk-sec block">Nilai Kontrak Baru (Pagu Addendum)</label>
+                <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">Rp</span>
+                    <input type="text" id="perpanjangNilaiKontrak" name="nilai_kontrak_baru" placeholder="Kosongkan jika pagu tidak berubah"
+                           class="mk-input w-full h-11 pl-10 pr-3.5 font-mono tabular-nums font-bold text-emerald-500">
+                </div>
+                <p class="text-[10px] mk-muted">Kosongkan jika nominal pagu kontrak tidak mengalami perubahan pada addendum ini.</p>
+            </div>
+
+            <div class="space-y-1.5">
                 <label class="text-xs font-semibold mk-sec block">Catatan / Alasan Perpanjangan</label>
                 <textarea name="keterangan_addendum" rows="2" placeholder="Alasan adendum masa kerja sumur, kebutuhan drilling klien, dsb..."
                           class="mk-input w-full p-3"></textarea>
@@ -1220,8 +1307,8 @@ html[data-theme="light"] {
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL 4: DETAIL KONTRAK LENGKAP -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<div id="modalDetailKontrak" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
-    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+<div id="modalDetailKontrak" class="mk-modal-backdrop hidden" onclick="if(event.target===this) closeModalDetail()">
+    <div class="mk-modal-dialog w-full max-w-3xl max-h-[90vh]  text-left flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
         <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl mk-badge-blue flex items-center justify-center text-sm font-bold">
@@ -1252,8 +1339,8 @@ html[data-theme="light"] {
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL 5: UBAH ODR RIG CEPAT -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
-<div id="modalUbahOdr" class="fixed inset-0 z-50 flex items-center justify-center p-4 mk-modal-backdrop hidden">
-    <div class="mk-modal-dialog w-full max-w-md overflow-hidden animate-scale-up">
+<div id="modalUbahOdr" class="mk-modal-backdrop hidden" onclick="if(event.target===this) closeModalUbahOdr()">
+    <div class="mk-modal-dialog w-full max-w-md  text-left flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
         <div class="p-5 border-b mk-divider flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl mk-badge-amber flex items-center justify-center text-xs font-bold">
@@ -1305,6 +1392,50 @@ html[data-theme="light"] {
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- JAVASCRIPT LOGIC ENGINE -->
 <!-- ═══════════════════════════════════════════════════════════════════ -->
+
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<!-- MODAL KONFIRMASI SIMPAN BOBOT SBWC & NPT (TUGAS REVISI 8)          -->
+<!-- ═══════════════════════════════════════════════════════════════════ -->
+<div id="modalConfirmBobot" class="mk-modal-backdrop hidden" onclick="if(event.target===this) closeModalConfirmBobot()">
+    <div class="mk-modal-dialog w-full max-w-lg  text-left p-6 space-y-5 shadow-2xl relative border-l-4 !border-l-blue-600" onclick="event.stopPropagation()">
+        <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl mk-badge-blue flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-shield-halved text-blue-500"></i>
+            </div>
+            <div class="space-y-1.5 flex-1 min-w-0">
+                <h3 class="text-base font-bold mk-title">Konfirmasi Simpan Pengaturan Bobot</h3>
+                <p class="text-xs mk-sec leading-relaxed">
+                    Apakah Anda yakin ingin menyimpan perubahan bobot <strong>SBWC (11 Pos)</strong> dan <strong>UNPAID NPT (2 Pos)</strong> ini?
+                </p>
+                <div class="mt-3 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] font-mono text-blue-600 dark:text-blue-400 space-y-1">
+                    <div class="flex items-center gap-1.5 font-bold">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                        <span>Aturan Audit Migas &amp; Isolasi Historis (Revisi 7):</span>
+                    </div>
+                    <p class="text-[10.5px] leading-normal text-slate-300">
+                        Perubahan persentase ini <strong>HANYA akan berlaku untuk perhitungan periode baru / berjalan</strong> sejak disimpan. Seluruh data laporan historis yang sudah berjalan tetap terkunci secara permanen.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t mk-divider">
+            <button type="button" onclick="closeModalConfirmBobot()" 
+                    class="mk-btn-sec h-11 px-5 rounded-xl text-xs font-semibold cursor-pointer">
+                Batal
+            </button>
+            <button type="button" onclick="submitBobotForm()" 
+                    class="h-11 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-blue-950/20 cursor-pointer">
+                <i class="fa-solid fa-check"></i>
+                <span>Ya, Simpan Perubahan</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
 <script>
 // State Management
 let currentStatusFilter = 'all';
@@ -1379,16 +1510,141 @@ function toggleSelectAllRigs(check) {
     });
 }
 
+// Master Rig Active Assignments Data from Backend (for Reactive Date Overlap Validation)
+const ALL_ASSIGNMENTS = <?= json_encode($allRigAssignments ?? []) ?>;
+
+// Helper: Format tanggal YYYY-MM-DD ke format Indonesia DD/MM/YYYY
+function formatTglIndo(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
+}
+
+// Helper: Cek bentrok overlap jadwal rig
+// Formula: (start_baru <= end_eksisting) AND (end_baru >= start_eksisting)
+function checkRigScheduleConflict(rigId, startStr, endStr, excludeKontrakId = null) {
+    if (!startStr || !endStr) return null;
+    const start = new Date(startStr + 'T00:00:00').getTime();
+    const end   = new Date(endStr + 'T23:59:59').getTime();
+    if (isNaN(start) || isNaN(end)) return null;
+
+    for (const item of ALL_ASSIGNMENTS) {
+        if (parseInt(item.rig_id) !== parseInt(rigId)) continue;
+        if (excludeKontrakId && parseInt(item.kontrak_id) === parseInt(excludeKontrakId)) continue;
+
+        const exStart = new Date(item.tanggal_mulai + 'T00:00:00').getTime();
+        const exEnd   = new Date(item.tanggal_selesai + 'T23:59:59').getTime();
+        if (isNaN(exStart) || isNaN(exEnd)) continue;
+
+        if (start <= exEnd && end >= exStart) {
+            return item;
+        }
+    }
+    return null;
+}
+
+// Teleport modal ke <body> agar terbebas dari overflow/transform/keyframe parent
+function ensureModalsOnBody() {
+    document.querySelectorAll('.mk-modal-backdrop').forEach(modal => {
+        if (modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+    });
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureModalsOnBody);
+} else {
+    ensureModalsOnBody();
+}
+
+// Helper Lock / Unlock Background Scroll
+function lockBackgroundScroll() {
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    const mainContent = document.getElementById('main-content');
+    if (mainContent) {
+        mainContent.style.overflow = 'hidden';
+    }
+}
+
+function unlockBackgroundScroll() {
+    const activeModals = document.querySelectorAll('.mk-modal-backdrop:not(.hidden)');
+    if (activeModals.length === 0) {
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+        const mainContent = document.getElementById('main-content');
+        if (mainContent) {
+            mainContent.style.overflow = '';
+        }
+    }
+}
+
 // 5. Modal Tambah Kontrak
 function openModalTambahKontrak() {
-    document.getElementById('modalTambahKontrak').classList.remove('hidden');
+    ensureModalsOnBody();
+    const modal = document.getElementById('modalTambahKontrak');
+    if (modal) {
+        modal.classList.remove('hidden');
+        lockBackgroundScroll();
+        validateTambahRigSchedule();
+    }
 }
 function closeModalTambahKontrak() {
-    document.getElementById('modalTambahKontrak').classList.add('hidden');
+    const modal = document.getElementById('modalTambahKontrak');
+    if (modal) {
+        modal.classList.add('hidden');
+        unlockBackgroundScroll();
+    }
+}
+
+// Evaluasi Reaktif Jadwal Rig di Modal Tambah Kontrak
+function validateTambahRigSchedule() {
+    const start = document.getElementById('tambahTanggalMulai')?.value;
+    const end   = document.getElementById('tambahTanggalSelesai')?.value;
+    const boxes = document.querySelectorAll('.rig-subbox-tambah');
+    let hasConflict = false;
+
+    boxes.forEach(box => {
+        const rid = box.getAttribute('data-rig-id');
+        const badgeCont = box.querySelector('.tambah-conflict-badge');
+        const statusCont = box.querySelector('.rig-status-badge-container');
+        const chk = box.querySelector('.rig-checkbox-tambah');
+
+        const conflict = checkRigScheduleConflict(rid, start, end);
+        if (conflict) {
+            box.classList.add('!border-rose-500/50', 'bg-rose-500/5');
+            if (statusCont) statusCont.classList.add('hidden');
+            if (badgeCont) {
+                badgeCont.innerHTML = `<span class="mt-1 block text-[9px] font-mono font-bold text-rose-500 bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 rounded leading-tight">⚠️ BENTROK: Terikat ${conflict.nomor_kontrak} (${formatTglIndo(conflict.tanggal_mulai)} s/d ${formatTglIndo(conflict.tanggal_selesai)})</span>`;
+            }
+            if (chk) {
+                chk.disabled = true;
+                chk.checked = false;
+            }
+            hasConflict = true;
+        } else {
+            box.classList.remove('!border-rose-500/50', 'bg-rose-500/5');
+            if (statusCont) statusCont.classList.remove('hidden');
+            if (badgeCont) badgeCont.innerHTML = '';
+            if (chk) chk.disabled = false;
+        }
+    });
+
+    const alertBox = document.getElementById('tambahConflictAlert');
+    if (alertBox) {
+        alertBox.classList.toggle('hidden', !hasConflict);
+    }
 }
 
 // 6. Modal Edit Kontrak
+let currentEditingKontrakId = null;
+
 async function openModalEditKontrak(kontrakId) {
+    ensureModalsOnBody();
+    currentEditingKontrakId = kontrakId;
     const modal = document.getElementById('modalEditKontrak');
     const form  = document.getElementById('formEditKontrak');
     form.action = `<?= base_url('master-kontrak/update') ?>/${kontrakId}`;
@@ -1412,6 +1668,10 @@ async function openModalEditKontrak(kontrakId) {
         document.getElementById('editTanggalMulai').value   = data.tanggal_mulai || '';
         document.getElementById('editTanggalSelesai').value = data.tanggal_selesai || '';
         document.getElementById('editKeterangan').value     = data.keterangan || '';
+        if (document.getElementById('editNilaiKontrak')) {
+            const rawVal = parseFloat(data.nilai_kontrak) || 0;
+            document.getElementById('editNilaiKontrak').value = rawVal > 0 ? new Intl.NumberFormat('id-ID').format(rawVal) : '';
+        }
 
         // Pasang checklist rig
         const currentRigIds = (data.rigs || []).map(r => parseInt(r.rig_id));
@@ -1431,14 +1691,17 @@ async function openModalEditKontrak(kontrakId) {
 
             let badgeHtml = '';
             if (!isChecked && otherCtr) {
-                badgeHtml = `<span class="mt-1 inline-block text-[9px] font-mono text-amber-500 bg-amber-500/10 px-1 py-0.2 rounded">Saat ini di ${otherCtr} (akan dialihkan)</span>`;
+                badgeHtml = `<div class="edit-status-badge"><span class="mt-1 inline-block text-[9px] font-mono text-blue-500 bg-blue-500/10 px-1.5 py-0.2 rounded font-semibold">Aktif di ${otherCtr}</span></div>`;
             } else if (isChecked) {
-                badgeHtml = `<span class="mt-1 inline-block text-[9px] font-mono text-emerald-500 bg-emerald-500/10 px-1 py-0.2 rounded">Terpasang pada kontrak ini</span>`;
+                badgeHtml = `<div class="edit-status-badge"><span class="mt-1 inline-block text-[9px] font-mono text-emerald-500 bg-emerald-500/10 px-1.5 py-0.2 rounded font-semibold">Terpasang pada kontrak ini</span></div>`;
+            } else {
+                badgeHtml = `<div class="edit-status-badge"><span class="mt-1 inline-block text-[9px] font-mono text-slate-400 bg-slate-500/10 px-1.5 py-0.2 rounded">Belum Terkontrak</span></div>`;
             }
 
             return `
-                <label class="mk-sub-box p-3 flex items-start gap-3 cursor-pointer hover:border-blue-500/40 transition">
-                    <input type="checkbox" name="rig_ids[]" value="${rid}" ${isChecked ? 'checked' : ''} class="mt-1 cursor-pointer">
+                <label class="mk-sub-box p-3 flex items-start gap-3 cursor-pointer hover:border-blue-500/40 transition rig-subbox-edit"
+                       data-rig-id="${rid}" data-current-contract="${otherCtr || ''}">
+                    <input type="checkbox" name="rig_ids[]" value="${rid}" ${isChecked ? 'checked' : ''} class="rig-checkbox-edit mt-1 cursor-pointer" onchange="validateEditRigSchedule()">
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between gap-1">
                             <span class="text-xs font-bold font-mono mk-title">${r.kode}</span>
@@ -1446,24 +1709,71 @@ async function openModalEditKontrak(kontrakId) {
                         </div>
                         <p class="text-[10px] mk-muted truncate">${r.nama_rig}</p>
                         ${badgeHtml}
+                        <div class="edit-conflict-badge"></div>
                     </div>
                 </label>
             `;
         }).join('');
 
+        validateEditRigSchedule();
+
     } catch (err) {
         container.innerHTML = '<div class="col-span-3 text-center py-4 text-xs text-rose-500 font-mono">Gagal memuat data kontrak.</div>';
     }
 }
+
 function closeModalEditKontrak() {
     document.getElementById('modalEditKontrak').classList.add('hidden');
+    unlockBackgroundScroll();
+    currentEditingKontrakId = null;
+}
+
+// Evaluasi Reaktif Jadwal Rig di Modal Edit Kontrak
+function validateEditRigSchedule() {
+    if (!currentEditingKontrakId) return;
+    const start = document.getElementById('editTanggalMulai')?.value;
+    const end   = document.getElementById('editTanggalSelesai')?.value;
+    const boxes = document.querySelectorAll('.rig-subbox-edit');
+    let hasConflict = false;
+
+    boxes.forEach(box => {
+        const rid = box.getAttribute('data-rig-id');
+        const badgeCont = box.querySelector('.edit-conflict-badge');
+        const statusCont = box.querySelector('.edit-status-badge');
+        const chk = box.querySelector('.rig-checkbox-edit');
+
+        const conflict = checkRigScheduleConflict(rid, start, end, currentEditingKontrakId);
+        if (conflict) {
+            box.classList.add('!border-rose-500/50', 'bg-rose-500/5');
+            if (statusCont) statusCont.classList.add('hidden');
+            if (badgeCont) {
+                badgeCont.innerHTML = `<span class="mt-1 block text-[9px] font-mono font-bold text-rose-500 bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 rounded leading-tight">⚠️ BENTROK: Terikat ${conflict.nomor_kontrak} (${formatTglIndo(conflict.tanggal_mulai)} s/d ${formatTglIndo(conflict.tanggal_selesai)})</span>`;
+            }
+            if (chk) {
+                chk.disabled = true;
+                chk.checked = false;
+            }
+            hasConflict = true;
+        } else {
+            box.classList.remove('!border-rose-500/50', 'bg-rose-500/5');
+            if (statusCont) statusCont.classList.remove('hidden');
+            if (badgeCont) badgeCont.innerHTML = '';
+            if (chk) chk.disabled = false;
+        }
+    });
+
+    const alertBox = document.getElementById('editConflictAlert');
+    if (alertBox) {
+        alertBox.classList.toggle('hidden', !hasConflict);
+    }
 }
 
 // 7. Modal Perpanjang (Addendum)
 function openModalPerpanjang(kontrak) {
+    ensureModalsOnBody();
     document.getElementById('perpanjangKontrakId').value    = kontrak.id;
     document.getElementById('perpanjangNamaKontrak').textContent = `${kontrak.nomor_kontrak} — ${kontrak.nama_kontrak}`;
-    document.getElementById('perpanjangPeriodeLama').textContent = `Masa Berlaku Saat Ini: ${kontrak.tanggal_mulai} s/d ${kontrak.tanggal_selesai} (Sisa ${kontrak.sisa_hari} Hari)`;
+    document.getElementById('perpanjangPeriodeLama').textContent = `Masa Berlaku Saat Ini: ${formatTglIndo(kontrak.tanggal_mulai)} s/d ${formatTglIndo(kontrak.tanggal_selesai)} (Sisa ${kontrak.sisa_hari} Hari)`;
 
     const oldEnd = new Date(kontrak.tanggal_selesai);
     oldEnd.setFullYear(oldEnd.getFullYear() + 1);
@@ -1473,14 +1783,21 @@ function openModalPerpanjang(kontrak) {
     document.getElementById('perpanjangTanggalBaru').value = `${y}-${m}-${d}`;
     document.getElementById('perpanjangNomorAddendum').value = `ADD-01/${kontrak.nomor_kontrak}`;
 
+    if (document.getElementById('perpanjangNilaiKontrak')) {
+        const rawNilai = parseFloat(kontrak.nilai_kontrak) || 0;
+        document.getElementById('perpanjangNilaiKontrak').value = rawNilai > 0 ? new Intl.NumberFormat('id-ID').format(rawNilai) : '';
+    }
+
     document.getElementById('modalPerpanjang').classList.remove('hidden');
 }
 function closeModalPerpanjang() {
     document.getElementById('modalPerpanjang').classList.add('hidden');
+    unlockBackgroundScroll();
 }
 
 // 8. Modal Detail Kontrak
 async function openModalDetail(kontrakId) {
+    ensureModalsOnBody();
     const modal = document.getElementById('modalDetailKontrak');
     const body  = document.getElementById('detailModalBody');
     modal.classList.remove('hidden');
@@ -1513,7 +1830,7 @@ async function openModalDetail(kontrakId) {
             <tr class="border-b mk-divider text-[11px] font-mono">
                 <td class="py-2 px-2 text-slate-400 whitespace-nowrap">${h.created_at}</td>
                 <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded text-[9px] mk-badge-blue">${h.tipe_perubahan}</span></td>
-                <td class="py-2 px-2 text-emerald-500 font-semibold">${h.nilai_baru || '-'}</td>
+                <td class="py-2 px-2 text-emerald-500 font-semibold tabular-nums">${h.nilai_baru || '-'}</td>
                 <td class="py-2 px-2 mk-sec max-w-xs truncate">${h.keterangan || h.judul}</td>
             </tr>
         `).join('') || '<tr><td colspan="4" class="p-4 text-center text-xs mk-muted font-mono">Belum ada riwayat tercatat untuk kontrak ini.</td></tr>';
@@ -1529,8 +1846,12 @@ async function openModalDetail(kontrakId) {
                     <span class="mk-sec">${k.klien}</span>
                 </div>
                 <div class="flex justify-between border-b mk-divider pb-2">
+                    <span class="mk-muted">Nilai Kontrak (Pagu):</span>
+                    <strong class="text-emerald-500 tabular-nums font-bold">${k.nilai_kontrak_formatted || '-'}</strong>
+                </div>
+                <div class="flex justify-between border-b mk-divider pb-2">
                     <span class="mk-muted">Periode Kontrak:</span>
-                    <span class="mk-sec">${k.tanggal_mulai} s/d ${k.tanggal_selesai} (${k.durasi_total} Hari)</span>
+                    <span class="mk-sec">${formatTglIndo(k.tanggal_mulai)} s/d ${formatTglIndo(k.tanggal_selesai)} (${k.durasi_total} Hari)</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="mk-muted">Status:</span>
@@ -1570,18 +1891,22 @@ async function openModalDetail(kontrakId) {
 }
 function closeModalDetail() {
     document.getElementById('modalDetailKontrak').classList.add('hidden');
+    unlockBackgroundScroll();
 }
 
 // 9. Modal Ubah ODR Cepat
 function openModalUbahOdr(kontrakId, rigId, kodeRig, currentOdr) {
+    ensureModalsOnBody();
     document.getElementById('ubahOdrKontrakId').value = kontrakId;
     document.getElementById('ubahOdrRigId').value     = rigId;
     document.getElementById('ubahOdrRigTitle').textContent = `Armada: ${kodeRig}`;
     document.getElementById('ubahOdrInput').value     = new Intl.NumberFormat('id-ID').format(currentOdr);
     document.getElementById('modalUbahOdr').classList.remove('hidden');
+    lockBackgroundScroll();
 }
 function closeModalUbahOdr() {
     document.getElementById('modalUbahOdr').classList.add('hidden');
+    unlockBackgroundScroll();
 }
 
 // 10. Live Simulator Calculator
@@ -1615,15 +1940,129 @@ function updateSimulatorLive() {
     document.getElementById('simTotalRevenueLabel').textContent = fmt(totalRev);
 }
 
-// Format input angka ribuan pada ubah ODR
-document.getElementById('ubahOdrInput')?.addEventListener('input', function(e) {
-    let v = this.value.replace(/\D/g, '');
-    this.value = v ? new Intl.NumberFormat('id-ID').format(parseInt(v, 10)) : '';
+// 11. SweetAlert2 & Modal Konfirmasi Pengaturan Bobot (Task 10)
+function confirmSaveBobot(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    if (window.Swal) {
+        const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        Swal.fire({
+            title: 'Terapkan Penyesuaian Bobot SBWC & NPT?',
+            html: `
+                <div style="text-align: left; font-size: 13px; line-height: 1.6; padding: 4px;">
+                    <div style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 8px; color: #60a5fa; font-weight: 800; font-size: 13px; margin-bottom: 6px;">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            HISTORICAL SNAPSHOT DIJAMIN AMAN
+                        </div>
+                        <div style="font-size: 12px; color: #cbd5e1;">
+                            Perubahan persentase ini akan disimpan sebagai snapshot baru efektif per <strong style="color: #60a5fa;">${todayStr}</strong> untuk perhitungan periode baru / berjalan.
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; color: #94a3b8; line-height: 1.55;">
+                        <i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i>
+                        Seluruh data laporan operasional dan komersial bulan-bulan sebelumnya <strong>TETAP TERKUNCI</strong> dan tidak terpengaruh sesuai kaidah audit migas.
+                    </div>
+                </div>
+            `,
+            icon: 'warning',
+            iconColor: '#3b82f6',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa-solid fa-check mr-1.5"></i> Ya, Terapkan Sekarang',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#2563eb',
+            cancelButtonColor: '#475569',
+            reverseButtons: true,
+            focusConfirm: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('formSettingBobot').submit();
+            }
+        });
+    } else {
+        openModalConfirmBobot();
+    }
+}
+
+function confirmResetBobot(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    if (window.Swal) {
+        Swal.fire({
+            title: 'Reset ke Standar Resmi Excel 2026?',
+            html: `
+                <div style="text-align: left; font-size: 13px; line-height: 1.6; padding: 4px;">
+                    <p style="color: #cbd5e1; margin-bottom: 8px;">
+                        Seluruh konfigurasi bobot akan dikembalikan ke parameter acuan resmi migas:
+                    </p>
+                    <ul style="color: #94a3b8; font-size: 12px; list-style-type: disc; padding-left: 20px; line-height: 1.7;">
+                        <li><strong>SBWC Weather &amp; Road:</strong> 75.00%</li>
+                        <li><strong>SBWC Pad, Trans, 3rd Party, dsb:</strong> 65.00%</li>
+                        <li><strong>UNPAID Rig &amp; Tool:</strong> 0.00%</li>
+                    </ul>
+                </div>
+            `,
+            icon: 'question',
+            iconColor: '#f59e0b',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa-solid fa-rotate-left mr-1.5"></i> Ya, Reset ke Standar',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#d97706',
+            cancelButtonColor: '#475569',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const form = document.getElementById('formSettingBobot');
+                form.action = '<?= base_url('master-kontrak/bobot/reset') ?>';
+                form.submit();
+            }
+        });
+    } else {
+        if (confirm('Apakah Anda yakin ingin me-reset seluruh bobot ke standar resmi acuan Excel 2026 (75% / 65% / 0%)?')) {
+            const form = document.getElementById('formSettingBobot');
+            form.action = '<?= base_url('master-kontrak/bobot/reset') ?>';
+            form.submit();
+        }
+    }
+}
+
+function openModalConfirmBobot() {
+    ensureModalsOnBody();
+    document.getElementById('modalConfirmBobot').classList.remove('hidden');
+    lockBackgroundScroll();
+}
+function closeModalConfirmBobot() {
+    document.getElementById('modalConfirmBobot').classList.add('hidden');
+    unlockBackgroundScroll();
+}
+function submitBobotForm() {
+    document.getElementById('formSettingBobot').submit();
+}
+
+// 12. Helper: Format Input Angka Ribuan (Senior-Proof)
+function formatThousandInput(el) {
+    let v = el.value.replace(/\D/g, '');
+    el.value = v ? new Intl.NumberFormat('id-ID').format(parseInt(v, 10)) : '';
+}
+
+// Pasang live formatter pada seluruh input nominal
+['tambahNilaiKontrak', 'editNilaiKontrak', 'perpanjangNilaiKontrak', 'ubahOdrInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener('input', function() { formatThousandInput(this); });
+    }
 });
 
 // Inisialisasi saat halaman selesai dimuat
 document.addEventListener('DOMContentLoaded', () => {
     updateSimulatorLive();
+    validateTambahRigSchedule();
 });
 </script>
 

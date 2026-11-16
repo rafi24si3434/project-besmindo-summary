@@ -253,6 +253,53 @@ $avgCycleWell = $totWell > 0 ? ($totOps / $totWell) : 0;
         </div>
     </div>
 
+    <!-- INFORMASI KONTRAK SAH SINGLE SOURCE OF TRUTH (SENIOR-PROOF) -->
+    <?php if (!empty($kontrakSah)): ?>
+        <div class="p-4 rounded-xl border border-blue-500/30 bg-blue-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4 font-mono text-xs">
+            <div class="flex items-center gap-3 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-blue-500 font-bold text-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-contract"></i>
+                            Kontrak Sah: <?= esc($kontrakSah['nomor_kontrak']) ?>
+                        </span>
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold <?= $kontrakSah['status'] === 'Aktif' ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400' ?>">
+                            <?= esc($kontrakSah['status']) ?>
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 font-sans">
+                        <?= esc($kontrakSah['nama_kontrak'] ?: $kontrakSah['klien']) ?> &bull; Masa Berlaku: <?= date('d M Y', strtotime($kontrakSah['tanggal_mulai'])) ?> s/d <?= date('d M Y', strtotime($kontrakSah['tanggal_selesai'])) ?>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-xs shrink-0 flex-wrap">
+                <div class="bg-white/50 dark:bg-slate-900/50 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                    <span class="text-[10px] text-slate-500 block uppercase">Pagu Kontrak</span>
+                    <span class="text-blue-600 dark:text-blue-400 font-bold tabular-nums">
+                        Rp <?= number_format((float)$kontrakSah['nilai_kontrak'], 0, ',', '.') ?>
+                    </span>
+                </div>
+                <div class="bg-white/50 dark:bg-slate-900/50 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                    <span class="text-[10px] text-slate-500 block uppercase">Tarif ODR Sah</span>
+                    <span class="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+                        Rp <?= number_format((float)$kontrakSah['odr'], 0, ',', '.') ?> / hari
+                    </span>
+                </div>
+            </div>
+        </div>
+    <?php else: ?>
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50 flex items-center justify-between gap-3 text-xs text-slate-500 font-mono">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-amber-500"></i>
+                <span>Status Kontrak Rig <?= esc($rig['kode']) ?>: <strong>- Belum Ada Kontrak Aktif untuk Periode Tahun <?= $tahun ?> -</strong></span>
+            </div>
+            <a href="<?= base_url('master-kontrak') ?>" class="text-blue-500 hover:underline flex items-center gap-1 font-sans">
+                Atur Kontrak <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </a>
+        </div>
+    <?php endif; ?>
+
     <!-- ═══ 2. EMPAT KARTU KPI RIG 1 TAHUN ═══ -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         <div class="dr-stat-card p-4 sm:p-5">

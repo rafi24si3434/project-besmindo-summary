@@ -378,8 +378,12 @@
 
         // Intercept form submission
         document.addEventListener('submit', (e) => {
+            if (e.defaultPrevented) return;
             const form = e.target;
             if (form && !form.dataset.noSkeleton) {
+                if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                    return;
+                }
                 SimorProgressBar.start();
                 SimorSkeleton.show(220, 'MENYIMPAN & MENYINKRONKAN TELEMETRI...');
             }

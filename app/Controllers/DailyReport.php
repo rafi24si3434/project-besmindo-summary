@@ -118,15 +118,21 @@ class DailyReport extends BaseController
             }
         }
 
+        // Cari Kontrak Sah untuk Rig pada periode tersebut (Single Source of Truth)
+        $kontrakModel = new \App\Models\KontrakModel();
+        $targetDate   = sprintf('%04d-%02d-15', $tahun, $bulan);
+        $kontrakSah   = $kontrakModel->getKontrakSahByRigAndDate($rigId, $targetDate);
+
         // Tarif rate breakdown per jam
-        $odr = (float)($rig['odr'] ?? 0);
-        $rateMiru = $odr > 0 ? ($odr / 24.0 * 0.75) : 0; // Contoh proporsi ODR
+        $odr = ($kontrakSah && (float)$kontrakSah['odr'] > 0) ? (float)$kontrakSah['odr'] : (float)($rig['odr'] ?? 0);
+        $rateMiru = $odr > 0 ? ($odr / 24.0 * 0.75) : 0;
         $rateOps = $odr > 0 ? ($odr / 24.0) : 0;
         $rateSbwc = $odr > 0 ? ($odr / 24.0 * 0.65) : 0;
 
         $reportMeta = $this->getReportMeta($rigId, $bulan, $tahun);
 
         $data = [
+            'kontrakSah'       => $kontrakSah,
             'title'            => "Rekap Sumur {$rig['kode']} - Bulan {$bulan}/{$tahun}",
             'page_title'       => "Rekap Sumur (Well): {$rig['kode']} ({$rig['nama_rig']})",
             'page_subtitle'    => "Pusat ringkasan pekerjaan sumur, durasi operasi, MIRU moving, dan pos downtime",
@@ -257,12 +263,31 @@ class DailyReport extends BaseController
             $tglSelesai = $tmp;
         }
 
-        $lokasiIdInput   = (int)$this->request->getPost('lokasi_id');
-        $namaLokasiInput = (string)$this->request->getPost('nama_lokasi_input');
-        $finalLokasiId   = $this->lokasiModel->findOrCreate($namaLokasiInput, $lokasiIdInput);
+        $statusJob = strtoupper(trim((string)$this->request->getPost('status_job') ?: 'JOB PROGRESS'));
+        $targetHariYearly = (int)$this->request->getPost('target_hari_yearly') ?: null;
+        $tanggalSelesaiJadwal = null;
+        $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
 
-        if ($finalLokasiId <= 0) {
-            return redirect()->back()->withInput()->with('error', 'Silakan ketik atau pilih Nama Sumur / Lokasi.');
+        if ($statusJob === 'YEARLY MAINTENANCE') {
+            // Sesuai aturan SIMOR: Pekerjaan Yearly Maintenance otomatis berlokasi di YARD BMS (ID 1333)
+            $finalLokasiId = 1333;
+            $newJarak = 0.0;
+            if ($targetHariYearly && $targetHariYearly > 0) {
+                $tanggalSelesaiJadwal = date('Y-m-d', strtotime($tglMulai . ' +' . ($targetHariYearly - 1) . ' days'));
+            } else {
+                $days = (int)ceil((strtotime($tglSelesai) - strtotime($tglMulai)) / 86400) + 1;
+                $targetHariYearly = max(1, $days);
+                $tanggalSelesaiJadwal = $tglSelesai;
+            }
+            $tglSelesai = $tanggalSelesaiJadwal;
+        } else {
+            $lokasiIdInput   = (int)$this->request->getPost('lokasi_id');
+            $namaLokasiInput = (string)$this->request->getPost('nama_lokasi_input');
+            $finalLokasiId   = $this->lokasiModel->findOrCreate($namaLokasiInput, $lokasiIdInput);
+
+            if ($finalLokasiId <= 0) {
+                return redirect()->back()->withInput()->with('error', 'Silakan ketik atau pilih Nama Sumur / Lokasi.');
+            }
         }
 
         // Upload Dokumen Laporan Well Job (Opsional saat pendaftaran)
@@ -288,19 +313,22 @@ class DailyReport extends BaseController
         $isReportRequired = $this->request->getPost('is_report_required') ? 1 : 0;
 
         $dailyReportId = $this->dailyReportModel->insert([
-            'rig_id'             => $rigId,
-            'lokasi_id'          => $finalLokasiId,
-            'no_well'            => (int)$this->request->getPost('no_well'),
-            'tanggal_mulai'      => $tglMulai,
-            'tanggal_selesai'    => $tglSelesai,
-            'jarak'              => (float)str_replace(',', '.', (string)$this->request->getPost('jarak')),
-            'miru_jam'           => 0,
-            'ops_jam'            => 0,
-            'total_dt'           => 0,
-            'total_jam'          => 0,
-            'status_job'         => $this->request->getPost('status_job') ?: 'JOB PROGRESS',
-            'remark'             => null,
-            'remark_unpaid'      => null,
+            'rig_id'                 => $rigId,
+            'lokasi_id'              => $finalLokasiId,
+            'no_well'                => (int)$this->request->getPost('no_well'),
+            'tanggal_mulai'          => $tglMulai,
+            'tanggal_selesai'        => $tglSelesai,
+            'target_hari_yearly'     => $targetHariYearly,
+            'tanggal_selesai_jadwal' => $tanggalSelesaiJadwal,
+            'jarak'                  => $newJarak,
+            'miru_jam'               => 0,
+            'ops_jam'                => 0,
+            'total_dt'               => 0,
+            'total_jam'              => 0,
+            'status_job'             => $statusJob,
+            'job_well'               => ($statusJob === 'YEARLY MAINTENANCE') ? 'Yearly Maintenance' : 'Workover',
+            'remark'                 => null,
+            'remark_unpaid'          => null,
             'file_report'        => $savedFileName,
             'file_report_name'   => $savedOrigName,
             'file_report_size'   => $savedFileSize,
@@ -460,20 +488,41 @@ class DailyReport extends BaseController
             $tglSelesai = $tmp;
         }
 
-        $lokasiIdInput   = (int)$this->request->getPost('lokasi_id');
-        $namaLokasiInput = (string)$this->request->getPost('nama_lokasi_input');
-        $finalLokasiId   = $this->lokasiModel->findOrCreate($namaLokasiInput, $lokasiIdInput);
-        if ($finalLokasiId <= 0) {
-            $finalLokasiId = (int)$report['lokasi_id'];
+        $statusJob = strtoupper(trim((string)$this->request->getPost('status_job') ?: ($report['status_job'] ?? 'JOB PROGRESS')));
+        $targetHariYearly = (int)$this->request->getPost('target_hari_yearly') ?: ($report['target_hari_yearly'] ?? null);
+        $tanggalSelesaiJadwal = null;
+        $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
+
+        if ($statusJob === 'YEARLY MAINTENANCE') {
+            $finalLokasiId = 1333; // YARD BMS
+            $newJarak = 0.0;
+            if ($targetHariYearly && $targetHariYearly > 0) {
+                $tanggalSelesaiJadwal = date('Y-m-d', strtotime($tglMulai . ' +' . ($targetHariYearly - 1) . ' days'));
+            } else {
+                $days = (int)ceil((strtotime($tglSelesai) - strtotime($tglMulai)) / 86400) + 1;
+                $targetHariYearly = max(1, $days);
+                $tanggalSelesaiJadwal = $tglSelesai;
+            }
+            $tglSelesai = $tanggalSelesaiJadwal;
+        } else {
+            $lokasiIdInput   = (int)$this->request->getPost('lokasi_id');
+            $namaLokasiInput = (string)$this->request->getPost('nama_lokasi_input');
+            $finalLokasiId   = $this->lokasiModel->findOrCreate($namaLokasiInput, $lokasiIdInput);
+            if ($finalLokasiId <= 0) {
+                $finalLokasiId = (int)$report['lokasi_id'];
+            }
         }
 
-        $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
         $updateFields = [
-            'lokasi_id'       => $finalLokasiId,
-            'no_well'         => (int)$this->request->getPost('no_well'),
-            'tanggal_mulai'   => $tglMulai ?: null,
-            'tanggal_selesai' => $tglSelesai ?: null,
-            'jarak'           => $newJarak,
+            'lokasi_id'              => $finalLokasiId,
+            'no_well'                => (int)$this->request->getPost('no_well'),
+            'tanggal_mulai'          => $tglMulai ?: null,
+            'tanggal_selesai'        => $tglSelesai ?: null,
+            'target_hari_yearly'     => $targetHariYearly,
+            'tanggal_selesai_jadwal' => $tanggalSelesaiJadwal,
+            'jarak'                  => $newJarak,
+            'status_job'             => $statusJob,
+            'job_well'               => ($statusJob === 'YEARLY MAINTENANCE') ? 'Yearly Maintenance' : 'Workover',
         ];
 
         // Handle upload berkas laporan baru jika ada
@@ -699,6 +748,10 @@ class DailyReport extends BaseController
         }
         unset($rl);
 
+        $kontrakModel = new \App\Models\KontrakModel();
+        $targetDate   = sprintf('%04d-%02d-15', $tahun, $bulan);
+        $kontrakSah   = $kontrakModel->getKontrakSahByRigAndDate($rigId, $targetDate);
+
         $data = [
             'title'         => "Input Daily Report - {$rig['kode']}",
             'page_title'    => "Input Daily Report: {$rig['kode']} ({$rig['nama_rig']})",
@@ -714,6 +767,7 @@ class DailyReport extends BaseController
             'lokasiList'    => $lokasiList,
             'thirdParties'  => $thirdParties,
             'recentLogs'    => $recentLogs,
+            'kontrakSah'    => $kontrakSah,
         ];
 
         return view('daily_report/log_harian', $data);
@@ -783,6 +837,54 @@ class DailyReport extends BaseController
         // Pos UNPAID
         $dtRig      = $toDec($this->request->getPost('dt_rig'));
         $dtTool     = $toDec($this->request->getPost('dt_tool'));
+
+        // DETEKSI LOGIKA YEARLY MAINTENANCE & PENALTI OVER-SCHEDULE (0% RATE UNPAID)
+        $postedStatus = strtoupper(trim((string)$this->request->getPost('status_job')));
+        $isYearlyJob = ($postedStatus === 'YEARLY MAINTENANCE' || ($well['status_job'] ?? '') === 'YEARLY MAINTENANCE');
+        $isOverScheduleYearly = false;
+        $yearlyOverdueDays = 0;
+
+        if ($isYearlyJob) {
+            // Jika status log diubah ke YEARLY MAINTENANCE, otomatis lokasikan ke YARD BMS
+            if ($postedStatus === 'YEARLY MAINTENANCE' && ($well['status_job'] !== 'YEARLY MAINTENANCE' || (int)$well['lokasi_id'] !== 1333)) {
+                $this->dailyReportModel->update($well['id'], [
+                    'status_job' => 'YEARLY MAINTENANCE',
+                    'lokasi_id'  => 1333,
+                    'job_well'   => 'Yearly Maintenance',
+                ]);
+                $well['status_job'] = 'YEARLY MAINTENANCE';
+                $well['lokasi_id']  = 1333;
+                $well['job_well']   = 'Yearly Maintenance';
+            }
+
+            $targetDays = (int)($well['target_hari_yearly'] ?? 0);
+            $targetEndDate = $well['tanggal_selesai_jadwal'] ?? null;
+
+            // Pengecekan 1: Tanggal melewati batas tanggal_selesai_jadwal
+            if (!empty($targetEndDate) && $tanggal > $targetEndDate) {
+                $isOverScheduleYearly = true;
+                $yearlyOverdueDays = (int)ceil((strtotime($tanggal) - strtotime($targetEndDate)) / 86400);
+            }
+
+            // Pengecekan 2: Posisi hari pengerjaan sejak tanggal_mulai melebihi target_hari_yearly
+            if (!$isOverScheduleYearly && $targetDays > 0 && !empty($well['tanggal_mulai'])) {
+                $dayIndex = (int)floor((strtotime($tanggal) - strtotime($well['tanggal_mulai'])) / 86400) + 1;
+                if ($dayIndex > $targetDays) {
+                    $isOverScheduleYearly = true;
+                    $yearlyOverdueDays = $dayIndex - $targetDays;
+                }
+            }
+
+            // KETENTUAN KONTRAK MIGAS: Jika lewat dari hari yearly yang ditentukan, MAKA MENDAPATKAN UNPAID (0%)
+            if ($isOverScheduleYearly) {
+                $routedHours = $miruJam + $opsJam;
+                if ($routedHours > 0) {
+                    $dtRig += $routedHours;
+                    $miruJam = 0.0;
+                    $opsJam  = 0.0;
+                }
+            }
+        }
 
         // Shutdown
         $dtShutdown = $toDec($this->request->getPost('dt_shutdown'));
@@ -924,6 +1026,21 @@ class DailyReport extends BaseController
             $remarkUnpaid = '';
         }
 
+        if (!empty($isOverScheduleYearly)) {
+            $targetDays = (int)($well['target_hari_yearly'] ?? 0);
+            $overNote = "Over-Schedule Yearly Maintenance (+{$yearlyOverdueDays} Hari lewat alokasi " . ($targetDays > 0 ? "{$targetDays} Hari" : "jadwal") . ") - Penalti UNPAID 0% ODR.";
+            if (empty($remarkUnpaid)) {
+                $remarkUnpaid = $overNote;
+            } elseif (!str_contains($remarkUnpaid, 'Over-Schedule Yearly')) {
+                $remarkUnpaid = $overNote . ' ' . $remarkUnpaid;
+            }
+            if (empty($remarkNpt)) {
+                $remarkNpt = $remarkUnpaid;
+            } elseif (!str_contains($remarkNpt, 'Over-Schedule Yearly')) {
+                $remarkNpt = $remarkUnpaid . ' ' . $remarkNpt;
+            }
+        }
+
         $logData = [
             'daily_report_id' => $repId,
             'tanggal'         => $tanggal,
@@ -960,10 +1077,66 @@ class DailyReport extends BaseController
             ->where('tanggal', $tanggal)
             ->get()->getRowArray();
 
+        // ═════════════════════════════════════════════════════════════════════
+        // PENGELOLAAN LAMPIRAN FILE LAPORAN HARIAN (WAJIB PER TANGGAL)
+        // ═════════════════════════════════════════════════════════════════════
+        $fileReport      = $this->request->getFile('file_report');
+        $hasExistingFile = !empty($existing['file_report']);
+        $hasNewFile      = ($fileReport && $fileReport->isValid() && !$fileReport->hasMoved());
+
+        // Validasi Wajib Upload:
+        // Jika tanggal ini belum memiliki file laporan di database, operator WAJIB mengunggah file!
+        if (!$hasExistingFile && !$hasNewFile) {
+            $fmtTgl = date('d/m/Y', strtotime($tanggal));
+            return redirect()->back()->withInput()->with('error', "Wajib mengunggah file Laporan Harian untuk tanggal {$fmtTgl} sebelum menyimpan / menambah hari kerja.");
+        }
+
+        $savedFileName = $existing['file_report'] ?? null;
+        $savedOrigName = $existing['file_report_name'] ?? null;
+        $savedFileSize = $existing['file_report_size'] ?? null;
+
+        if ($hasNewFile) {
+            $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+            $ext = strtolower($fileReport->getClientExtension());
+            if (!in_array($ext, $allowedExts, true)) {
+                return redirect()->back()->withInput()->with('error', 'Format file tidak didukung. Harap unggah file dokumen atau gambar (PDF, XLS, XLSX, DOC, DOCX, JPG, PNG).');
+            }
+            if ($fileReport->getSize() > 20 * 1024 * 1024) {
+                return redirect()->back()->withInput()->with('error', 'Ukuran file terlalu besar. Maksimal ukuran file laporan adalah 20MB.');
+            }
+
+            $uploadDir = WRITEPATH . 'uploads/report_well';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            // Hapus file fisik lama jika ada penggantian berkas
+            if (!empty($existing['file_report']) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $existing['file_report'])) {
+                @unlink($uploadDir . DIRECTORY_SEPARATOR . $existing['file_report']);
+            }
+
+            $savedFileName = $fileReport->getRandomName();
+            $fileReport->move($uploadDir, $savedFileName);
+            $savedOrigName = $fileReport->getClientName();
+            $savedFileSize = $fileReport->getSize();
+        }
+
+        $dbData['file_report']      = $savedFileName;
+        $dbData['file_report_name'] = $savedOrigName;
+        $dbData['file_report_size'] = $savedFileSize;
+
         if ($existing) {
             $db->table('daily_report_log')->where('id', $existing['id'])->update($dbData);
         } else {
             $db->table('daily_report_log')->insert($dbData);
+        }
+
+        // Sinkronkan file ke parent daily_report jika parent belum memiliki file
+        if (!empty($savedFileName) && empty($well['file_report'])) {
+            $this->dailyReportModel->update($repId, [
+                'file_report'      => $savedFileName,
+                'file_report_name' => $savedOrigName,
+                'file_report_size' => $savedFileSize,
+            ]);
         }
 
         // 1. REKALKULASI TOTAL SUMUR DI daily_report
@@ -986,8 +1159,13 @@ class DailyReport extends BaseController
 
             $this->dailyReportModel->update($repId, $updateWell);
             $this->recalcParentWell($repId);
-        } elseif (in_array($postedStatus, ['JOB PROGRESS', 'JOB COMPLETED', 'JOB SUSPEND'], true)) {
-            $this->dailyReportModel->update($repId, ['status_job' => $postedStatus]);
+        } elseif (in_array($postedStatus, ['JOB PROGRESS', 'JOB COMPLETED', 'JOB SUSPEND', 'YEARLY MAINTENANCE'], true)) {
+            $upData = ['status_job' => $postedStatus];
+            if ($postedStatus === 'YEARLY MAINTENANCE') {
+                $upData['lokasi_id'] = 1333; // YARD BMS
+                $upData['job_well']  = 'Yearly Maintenance';
+            }
+            $this->dailyReportModel->update($repId, $upData);
         }
 
         // Update remark pada header sumur jika diisi
@@ -1026,13 +1204,33 @@ class DailyReport extends BaseController
                 ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " ({$totalHrs} Jam) berhasil disimpan dan Sumur #{$well['no_well']} ({$namaLokasi}) resmi diselesaikan ({$finalStatus})! Silakan daftarkan Well Job Baru (Well berikutnya) di bawah ini.");
         }
 
+        if ($afterSaveAction === 'next_day') {
+            $nextDate = date('Y-m-d', strtotime($tanggal . ' +1 day'));
+            $maxDaysInMonth = cal_days_in_month(CAL_GREGORIAN, $bulan, $tahun);
+            $maxPeriod = sprintf('%04d-%02d-%02d', $tahun, $bulan, $maxDaysInMonth);
+
+            if ($nextDate <= $maxPeriod) {
+                if (empty($wellEnd) || $nextDate > $wellEnd) {
+                    $this->dailyReportModel->update($repId, [
+                        'tanggal_selesai' => $nextDate,
+                    ]);
+                    $this->recalcParentWell($repId);
+                }
+                return redirect()->to(base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$repId}&tanggal={$nextDate}"))
+                    ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " ({$totalHrs} Jam) berhasil disimpan beserta file lampiran! Silakan lanjutkan mengisi log untuk tanggal " . date('d/m/Y', strtotime($nextDate)) . ".");
+            }
+        }
+
         $queryExtra = '';
         if (!empty($wellEnd) && $tanggal >= $wellEnd) {
             $queryExtra = '&well_completed_prompt=1';
         }
 
+        $extraSuccessNote = !empty($isOverScheduleYearly)
+            ? " ⚠️ PERINGATAN: Tanggal " . date('d/m/Y', strtotime($tanggal)) . " telah MELEWATI alokasi kuota Yearly Maintenance ({$yearlyOverdueDays} hari lewat batas). Seluruh jam operasi dialihkan ke pos UNPAID (0%) sesuai ketentuan kontrak!"
+            : "";
         return redirect()->to(base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$repId}{$queryExtra}"))
-            ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " untuk Sumur #{$well['no_well']} ({$totalHrs} Jam) berhasil disimpan!");
+            ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " untuk Sumur #{$well['no_well']} ({$totalHrs} Jam) berhasil disimpan!" . $extraSuccessNote);
     }
 
     /**
@@ -1612,6 +1810,114 @@ class DailyReport extends BaseController
     }
 
     /**
+     * Buka / View Lampiran Dokumen Laporan Well Job di Tab Baru
+     */
+    public function viewLampiran(int $id)
+    {
+        $report = $this->dailyReportModel->find($id);
+        if (!$report || empty($report['file_report'])) {
+            return redirect()->back()->with('error', 'Dokumen laporan tidak ditemukan.');
+        }
+
+        $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $report['file_report'];
+        if (!file_exists($filepath)) {
+            return redirect()->back()->with('error', 'File fisik laporan tidak ditemukan di server.');
+        }
+
+        $mime = mime_content_type($filepath) ?: 'application/octet-stream';
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Disposition', 'inline; filename="' . basename($report['file_report_name'] ?: $report['file_report']) . '"')
+            ->setBody(file_get_contents($filepath));
+    }
+
+    /**
+     * Download Lampiran File Laporan Harian Spesifik per Log / Tanggal
+     */
+    public function downloadLampiranLog(int $logId)
+    {
+        $db = \Config\Database::connect('default');
+        $log = $db->table('daily_report_log drl')
+            ->select('drl.*, dr.no_well')
+            ->join('daily_report dr', 'dr.id = drl.daily_report_id')
+            ->where('drl.id', $logId)
+            ->get()->getRowArray();
+
+        if (!$log || empty($log['file_report'])) {
+            return redirect()->back()->with('error', 'Dokumen laporan harian tidak ditemukan.');
+        }
+
+        $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $log['file_report'];
+        if (!file_exists($filepath)) {
+            return redirect()->back()->with('error', 'File fisik laporan tidak ditemukan di server.');
+        }
+
+        $downloadName = !empty($log['file_report_name']) ? $log['file_report_name'] : $log['file_report'];
+        return $this->response->download($filepath, null)->setFileName($downloadName);
+    }
+
+    /**
+     * View / Buka Lampiran File Laporan Harian di Tab Baru
+     */
+    public function viewLampiranLog(int $logId)
+    {
+        $db = \Config\Database::connect('default');
+        $log = $db->table('daily_report_log')->where('id', $logId)->get()->getRowArray();
+        if (!$log || empty($log['file_report'])) {
+            return redirect()->back()->with('error', 'Dokumen laporan harian tidak ditemukan.');
+        }
+
+        $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $log['file_report'];
+        if (!file_exists($filepath)) {
+            return redirect()->back()->with('error', 'File fisik laporan tidak ditemukan di server.');
+        }
+
+        $mime = mime_content_type($filepath) ?: 'application/octet-stream';
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Disposition', 'inline; filename="' . basename($log['file_report_name'] ?: $log['file_report']) . '"')
+            ->setBody(file_get_contents($filepath));
+    }
+
+    /**
+     * Hapus Lampiran File Laporan Harian Spesifik per Tanggal
+     */
+    public function hapusLampiranLog(int $logId)
+    {
+        $db = \Config\Database::connect('default');
+        $log = $db->table('daily_report_log drl')
+            ->select('drl.*, dr.no_well, dr.rig_id')
+            ->join('daily_report dr', 'dr.id = drl.daily_report_id')
+            ->where('drl.id', $logId)
+            ->get()->getRowArray();
+
+        if (!$log) {
+            return redirect()->back()->with('error', 'Catatan log harian tidak ditemukan.');
+        }
+
+        if (!empty($log['file_report'])) {
+            $filepath = WRITEPATH . 'uploads/report_well' . DIRECTORY_SEPARATOR . $log['file_report'];
+            if (file_exists($filepath)) {
+                @unlink($filepath);
+            }
+            $db->table('daily_report_log')->where('id', $logId)->update([
+                'file_report'      => null,
+                'file_report_name' => null,
+                'file_report_size' => null,
+            ]);
+
+            ActivityLogModel::record(
+                'DAILY_REPORT',
+                'HAPUS_LAMPIRAN_LOG',
+                "Menghapus lampiran file laporan tanggal " . date('d/m/Y', strtotime($log['tanggal'])) . " pada Well #{$log['no_well']}.",
+                (int)$log['rig_id']
+            );
+        }
+
+        return redirect()->back()->with('success', 'File lampiran laporan untuk tanggal ' . date('d/m/Y', strtotime($log['tanggal'])) . ' berhasil dihapus.');
+    }
+
+    /**
      * TAMBAH HARI (+ Hari) PADA JADWAL WELL JOB AKTIF
      */
     public function tambahHari(int $wellId)
@@ -1640,6 +1946,20 @@ class DailyReport extends BaseController
             return ($this->response ?? service('response'))->setJSON([
                 'status'    => 'error',
                 'message'   => "Jadwal sudah mencapai batas akhir bulan (" . date('d/m/Y', strtotime($maxDatePeriod)) . "). Jika operasi berlanjut ke bulan depan, silakan daftarkan di periode bulan berikutnya.",
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
+        // Validasi Wajib Upload: Hari aktif sebelumnya wajib memiliki file laporan yang terunggah
+        $db = \Config\Database::connect();
+        $existingLog = $db->table('daily_report_log')
+            ->where('daily_report_id', $wellId)
+            ->where('tanggal', $currentEnd)
+            ->get()->getRowArray();
+        if ($existingLog && empty($existingLog['file_report'])) {
+            return ($this->response ?? service('response'))->setJSON([
+                'status'    => 'error',
+                'message'   => "Wajib mengunggah File Laporan Harian untuk tanggal " . date('d/m/Y', strtotime($currentEnd)) . " sebelum menambah hari kerja!",
                 'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
             ]);
         }

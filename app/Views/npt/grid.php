@@ -361,25 +361,33 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
 
 /* ═══ Modal Styling (Non-Scrollable & Focused Dead-Center) ═══ */
 .npt-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(5px);
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(0, 0, 0, 0.72) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 9999 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 1rem !important;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease;
-    overflow: hidden !important;
-    touch-action: none;
-    overscroll-behavior: contain;
+    overflow-y: auto !important;
 }
 .npt-modal-backdrop.is-open {
-    opacity: 1;
-    pointer-events: auto;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+.npt-modal-box {
+    margin: auto !important;
+    max-height: 90vh !important;
 }
 .npt-modal-box {
     background-color: var(--card);
@@ -1080,6 +1088,10 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
         </div>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('modals') ?>
+
 
 <!-- ══════════════════════════════════════════════════════════════ -->
 <!-- MODAL CATAT NPT CEPAT (MINIMALIS & EFEKTIF) -->

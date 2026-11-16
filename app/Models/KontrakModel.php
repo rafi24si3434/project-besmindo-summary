@@ -13,6 +13,7 @@ class KontrakModel extends Model
     protected $allowedFields = [
         'nomor_kontrak',
         'nama_kontrak',
+        'nilai_kontrak',
         'klien',
         'tanggal_mulai',
         'tanggal_selesai',
@@ -179,5 +180,69 @@ class KontrakModel extends Model
             'rig_belum_berkontrak_list' => $rigBelumBerkontrakList,
             'persen_terkontrak'         => $totalRigAktif > 0 ? round(($rigTerkontrakCount / $totalRigAktif) * 100, 1) : 0,
         ];
+    }
+
+    /**
+     * Validasi Ketat Anti-Bentrok Jadwal Rig (Strict Date Overlap Validation):
+     * 1 Rig fisik tidak boleh terdaftar di lebih dari 1 kontrak aktif pada rentang waktu yang beririsan.
+     * Formula Overlap:
+     * (start_date_baru <= end_date_eksisting) AND (end_date_baru >= start_date_eksisting)
+     */
+    public function cekJadwalBentrokRig(int $rigId, string $startDate, string $endDate, ?int $excludeKontrakId = null): ?array
+    {
+        $builder = $this->db->table('kontrak_rig kr')
+            ->select('kr.id as kontrak_rig_id, kr.rig_id, kr.odr, k.id as kontrak_id, k.nomor_kontrak, k.nama_kontrak, k.nilai_kontrak, k.klien, k.tanggal_mulai, k.tanggal_selesai, k.status, r.kode as kode_rig, r.nama_rig')
+            ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
+            ->join('rigs r', 'r.id = kr.rig_id', 'inner')
+            ->where('kr.rig_id', $rigId)
+            ->where('kr.status', 'Aktif')
+            ->where('k.status !=', 'Ditutup')
+            ->where('k.tanggal_selesai >=', $startDate)
+            ->where('k.tanggal_mulai <=', $endDate);
+
+        if ($excludeKontrakId) {
+            $builder->where('k.id !=', $excludeKontrakId);
+        }
+
+        $conflict = $builder->get()->getRowArray();
+        return $conflict ?: null;
+    }
+
+    /**
+     * Ambil Tepat 1 Kontrak Sah milik Rig pada tanggal tertentu (Single Source of Truth)
+     * tanggal_operasi BETWEEN start_date AND end_date
+     */
+    public function getKontrakSahByRigAndDate(int $rigId, string $tanggal): ?array
+    {
+        return $this->db->table('kontrak_rig kr')
+            ->select('kr.id as kontrak_rig_id, kr.rig_id, kr.odr, k.id as kontrak_id, k.nomor_kontrak, k.nama_kontrak, k.nilai_kontrak, k.klien, k.tanggal_mulai, k.tanggal_selesai, k.status, r.kode as kode_rig, r.nama_rig')
+            ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
+            ->join('rigs r', 'r.id = kr.rig_id', 'inner')
+            ->where('kr.rig_id', $rigId)
+            ->where('kr.status', 'Aktif')
+            ->where('k.status !=', 'Ditutup')
+            ->where('k.tanggal_mulai <=', $tanggal)
+            ->where('k.tanggal_selesai >=', $tanggal)
+            ->orderBy('k.id', 'DESC')
+            ->get()->getRowArray();
+    }
+
+    /**
+     * Ambil seluruh jadwal kontrak aktif per rig untuk validasi reaktif di Frontend (Vanilla JS)
+     */
+    public function getAllRigActiveAssignments(?int $excludeKontrakId = null): array
+    {
+        $builder = $this->db->table('kontrak_rig kr')
+            ->select('kr.rig_id, kr.odr, k.id as kontrak_id, k.nomor_kontrak, k.nama_kontrak, k.tanggal_mulai, k.tanggal_selesai, r.kode as kode_rig, r.nama_rig')
+            ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
+            ->join('rigs r', 'r.id = kr.rig_id', 'inner')
+            ->where('kr.status', 'Aktif')
+            ->where('k.status !=', 'Ditutup');
+
+        if ($excludeKontrakId) {
+            $builder->where('k.id !=', $excludeKontrakId);
+        }
+
+        return $builder->get()->getResultArray();
     }
 }

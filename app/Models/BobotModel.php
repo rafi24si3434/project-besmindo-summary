@@ -250,8 +250,37 @@ class BobotModel extends Model
     /**
      * Update batch bobot dan otomatis rekalkulasi seluruh modul
      */
-    public function updateBobotBatch(array $items): bool
+    /**
+     * Ambil konfigurasi bobot yang sah pada tanggal tertentu (Historical Versioning - Revisi 7)
+     * Mengambil snapshot bobot dari master_bobot_history dengan effective_date <= $targetDate
+     */
+    public function getBobotForDate(string $targetDate): array
     {
+        $history = $this->db->table('master_bobot_history')
+            ->where('effective_date <=', $targetDate)
+            ->orderBy('effective_date', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->limit(1)
+            ->get()->getRowArray();
+
+        if ($history && !empty($history['bobot_data'])) {
+            $decoded = json_decode((string)$history['bobot_data'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return $this->getBobotMap();
+    }
+
+    /**
+     * Update batch bobot dengan mekanisme Versioning / Snapshot Historis (Revisi 7)
+     * Perubahan bobot HANYA berlaku untuk periode berjalan/baru, TIDAK merusak laporan lama.
+     */
+    public function updateBobotBatch(array $items, ?string $effectiveDate = null, string $alasan = ''): bool
+    {
+        $effectiveDate = $effectiveDate ?: date('Y-m-d');
+
         foreach ($items as $kode => $rawVal) {
             $val = (float)str_replace(',', '.', (string)$rawVal);
             $val = max(0.0, min(100.0, round($val, 2)));
@@ -265,20 +294,42 @@ class BobotModel extends Model
             }
         }
 
-        // Rekalkulasi otomatis Monthly Summary untuk seluruh rig dan bulan operasional
+        // Ambil peta bobot terkini setelah update
+        $newBobotMap = $this->getBobotMap();
+
+        // Simpan Snapshot ke tabel master_bobot_history
+        $userId = null;
+        if (PHP_SAPI !== 'cli') {
+            try {
+                $session = session();
+                $userId = $session ? $session->get('user_id') : null;
+            } catch (\Throwable $e) {
+                $userId = null;
+            }
+        }
+
+        $this->db->table('master_bobot_history')->insert([
+            'effective_date' => $effectiveDate,
+            'bobot_data'     => json_encode($newBobotMap),
+            'keterangan'     => !empty($alasan) ? $alasan : "Penyesuaian bobot SBWC/NPT efektif per " . date('d/m/Y', strtotime($effectiveDate)),
+            'created_by'     => $userId,
+            'created_at'     => date('Y-m-d H:i:s'),
+        ]);
+
+        // Rekalkulasi ISOLASI: HANYA untuk bulan berjalan dan bulan ke depan
+        // Data historis bulan-bulan lalu TETAP TERKUNCI sesuai standar audit migas (Revisi 7)
         $summaryModel = new MonthlySummaryModel($this->db);
         $rigModel     = new RigModel($this->db);
         $rigs         = $rigModel->findAll();
 
-        $currentYear = (int)date('Y');
-        $yearsToSync = array_unique([2026, $currentYear]);
+        $currentYear  = (int)date('Y');
+        $currentMonth = (int)date('n');
 
         foreach ($rigs as $r) {
             $rigId = (int)$r['id'];
-            foreach ($yearsToSync as $y) {
-                for ($m = 1; $m <= 12; $m++) {
-                    $summaryModel->hitungDanSimpan($rigId, $m, $y);
-                }
+            // Hanya rekalkulasi dari bulan berjalan hingga bulan 12 tahun berjalan
+            for ($m = $currentMonth; $m <= 12; $m++) {
+                $summaryModel->hitungDanSimpan($rigId, $m, $currentYear);
             }
         }
 
@@ -310,6 +361,6 @@ class BobotModel extends Model
             'target_revenue_high'     => 94.00,
         ];
 
-        return $this->updateBobotBatch($defaults);
+        return $this->updateBobotBatch($defaults, date('Y-m-d'), 'Reset bobot ke standar acuan resmi Excel 2026');
     }
 }

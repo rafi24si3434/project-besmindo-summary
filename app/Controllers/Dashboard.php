@@ -45,6 +45,8 @@ class Dashboard extends BaseController
         $totalMiru          = 0;
         $totalOps           = 0;
         $sumUtil            = 0;
+        $totalNilaiKontrak  = 0;
+        $totalOdrHarian     = 0;
         $rigCount           = count($summaries);
 
         foreach ($summaries as $s) {
@@ -55,6 +57,8 @@ class Dashboard extends BaseController
             $totalMiru          += (float)($s['total_miru'] ?? 0);
             $totalOps           += (float)($s['total_ops'] ?? 0);
             $sumUtil            += (float)($s['utilization'] ?? 0);
+            $totalNilaiKontrak  += (float)($s['nilai_kontrak'] ?? 0);
+            $totalOdrHarian     += (float)($s['odr'] ?? 0);
         }
 
         $avgUtil = $rigCount > 0 ? ($sumUtil / $rigCount) * 100 : 0;
@@ -138,6 +142,8 @@ class Dashboard extends BaseController
             'totalMiru'          => $totalMiru,
             'totalOps'           => $totalOps,
             'avgUtil'            => round($avgUtil, 2),
+            'totalNilaiKontrak'  => $totalNilaiKontrak,
+            'totalOdrHarian'     => $totalOdrHarian,
             // Chart data (json-encoded)
             'catLabels'          => json_encode($catLabels),
             'catData'            => json_encode($catData),

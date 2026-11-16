@@ -61,19 +61,22 @@ class MasterKontrak extends BaseController
             ];
         }
 
+        $allRigAssignments = $this->kontrakModel->getAllRigActiveAssignments();
+
         $data = [
-            'title'          => 'Manajemen Kontrak Rig & Bobot ODR',
-            'page_title'     => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
-            'page_subtitle'  => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
-            'kontrakList'    => $kontrakList,
-            'kpiSummary'     => $kpiSummary,
-            'rigs'           => $rigs,
-            'recentLogs'     => $recentLogs,
-            'allHistory'     => $allHistory,
-            'assignedRigMap' => $assignedRigMap,
-            'activeTab'      => $activeTab,
-            'detailedPos'    => $detailedPos,
-            'bobotMap'       => $bobotMap,
+            'title'              => 'Manajemen Kontrak Rig & Bobot ODR',
+            'page_title'         => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
+            'page_subtitle'      => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
+            'kontrakList'        => $kontrakList,
+            'kpiSummary'         => $kpiSummary,
+            'rigs'               => $rigs,
+            'recentLogs'         => $recentLogs,
+            'allHistory'         => $allHistory,
+            'assignedRigMap'     => $assignedRigMap,
+            'allRigAssignments' => $allRigAssignments,
+            'activeTab'          => $activeTab,
+            'detailedPos'        => $detailedPos,
+            'bobotMap'           => $bobotMap,
         ];
 
         return view('master_kontrak/index', $data);
@@ -103,20 +106,43 @@ class MasterKontrak extends BaseController
         $tanggalSelesai = (string)$this->request->getPost('tanggal_selesai');
         $keterangan     = trim((string)$this->request->getPost('keterangan'));
 
+        // Nilai Kontrak (Clean Numeric)
+        $rawNilaiKontrak   = (string)$this->request->getPost('nilai_kontrak');
+        $cleanNilaiKontrak = (float)preg_replace('/[^\d]/', '', $rawNilaiKontrak);
+
         if (strtotime($tanggalSelesai) < strtotime($tanggalMulai)) {
             return redirect()->back()->withInput()->with('error', 'Tanggal selesai kontrak tidak boleh lebih awal dari tanggal mulai.');
+        }
+
+        // VALIDASI KETAT ANTI-BENTROK JADWAL RIG (Date Overlap Validation):
+        // Formula Overlap: (start_date_baru <= end_date_eksisting) AND (end_date_baru >= start_date_eksisting)
+        $rigIds = $this->request->getPost('rig_ids') ?? [];
+        if (!is_array($rigIds)) $rigIds = [];
+        $rigIds = array_map('intval', $rigIds);
+
+        foreach ($rigIds as $rigId) {
+            if ($rigId <= 0) continue;
+            $conflict = $this->kontrakModel->cekJadwalBentrokRig($rigId, $tanggalMulai, $tanggalSelesai);
+            if ($conflict) {
+                $tglMulaiFmt   = date('d/m/Y', strtotime($conflict['tanggal_mulai']));
+                $tglSelesaiFmt = date('d/m/Y', strtotime($conflict['tanggal_selesai']));
+                return redirect()->back()->withInput()->with('error', 
+                    "Gagal menyimpan: Rig {$conflict['kode_rig']} ({$conflict['nama_rig']}) masih terikat pada Kontrak {$conflict['nomor_kontrak']} untuk periode {$tglMulaiFmt} s/d {$tglSelesaiFmt}. Silakan sesuaikan tanggal kontrak atau gunakan fitur Perpanjang/Addendum."
+                );
+            }
         }
 
         // Tentukan status awal
         $today = strtotime(date('Y-m-d'));
         $end = strtotime($tanggalSelesai);
         $diffDays = (int)round(($end - $today) / 86400);
-        $status = $diffDays < 0 ? 'Expired' : ($diffDays <= 60 ? 'Akan Habis' : 'Aktif');
+        $status = $diffDays < 0 ? 'Expired' : ($diffDays <= 30 ? 'Akan Habis' : 'Aktif');
 
         // Simpan kontrak
         $kontrakId = $this->kontrakModel->insert([
             'nomor_kontrak'   => $nomorKontrak,
             'nama_kontrak'    => $namaKontrak,
+            'nilai_kontrak'   => $cleanNilaiKontrak,
             'klien'           => $klien,
             'tanggal_mulai'   => $tanggalMulai,
             'tanggal_selesai' => $tanggalSelesai,
@@ -127,45 +153,41 @@ class MasterKontrak extends BaseController
         ]);
 
         // Pasangkan Rig yang dipilih
-        $rigIds = $this->request->getPost('rig_ids') ?? [];
         $rigCount = 0;
+        foreach ($rigIds as $rigId) {
+            if ($rigId <= 0) continue;
 
-        if (is_array($rigIds) && !empty($rigIds)) {
-            foreach ($rigIds as $rigId) {
-                $rigId = (int)$rigId;
-                if ($rigId <= 0) continue;
+            $rawOdr = $this->request->getPost('odr_' . $rigId);
+            $cleanOdr = (int)preg_replace('/[^\d]/', '', (string)$rawOdr);
 
-                $rawOdr = $this->request->getPost('odr_' . $rigId);
-                $cleanOdr = (int)preg_replace('/[^\d]/', '', (string)$rawOdr);
-
-                // Jika ODR tidak diinput di form, gunakan ODR master rig yang ada
-                if ($cleanOdr <= 0) {
-                    $rigData = $this->rigModel->find($rigId);
-                    $cleanOdr = (int)($rigData['odr'] ?? 0);
-                }
-
-                $this->kontrakRigModel->pasangRig(
-                    $kontrakId,
-                    $rigId,
-                    $cleanOdr,
-                    $tanggalMulai,
-                    $tanggalSelesai,
-                    "Alokasi awal ke kontrak {$nomorKontrak}"
-                );
-                $rigCount++;
+            if ($cleanOdr <= 0) {
+                $rigData = $this->rigModel->find($rigId);
+                $cleanOdr = (int)($rigData['odr'] ?? 0);
             }
+
+            $this->kontrakRigModel->pasangRig(
+                $kontrakId,
+                $rigId,
+                $cleanOdr,
+                $tanggalMulai,
+                $tanggalSelesai,
+                "Alokasi awal ke kontrak {$nomorKontrak}"
+            );
+            $rigCount++;
         }
 
         // Catat riwayat
         $session = session();
         $userId = $session ? $session->get('user_id') : null;
 
+        $fmtNilai = 'Rp ' . number_format($cleanNilaiKontrak, 0, ',', '.');
         $this->kontrakHistoryModel->insert([
             'kontrak_id'     => $kontrakId,
+            'nilai_kontrak'  => $cleanNilaiKontrak,
             'tipe_perubahan' => 'BUAT_KONTRAK',
             'judul'          => "Registrasi Kontrak Baru: {$nomorKontrak}",
             'nilai_lama'     => '-',
-            'nilai_baru'     => "{$namaKontrak} ({$klien}) - {$rigCount} Rig Terpasang",
+            'nilai_baru'     => "{$namaKontrak} ({$klien}) - Nilai: {$fmtNilai} ({$rigCount} Rig Terpasang)",
             'keterangan'     => "Periode: {$tanggalMulai} s/d {$tanggalSelesai}. " . $keterangan,
             'user_id'        => $userId,
             'created_at'     => date('Y-m-d H:i:s'),
@@ -175,13 +197,13 @@ class MasterKontrak extends BaseController
             'user_id'    => $userId,
             'action'     => 'CREATE',
             'modul'      => 'KONTRAK',
-            'detail'     => "Menambahkan kontrak payung baru {$nomorKontrak} dengan {$rigCount} rig.",
+            'detail'     => "Menambahkan kontrak payung baru {$nomorKontrak} (Nilai: {$fmtNilai}) dengan {$rigCount} rig.",
             'ip_address' => $this->request->getIPAddress(),
             'user_agent' => (string)$this->request->getUserAgent(),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
-        return redirect()->to(base_url('master-kontrak'))->with('success', "Kontrak {$nomorKontrak} berhasil ditambahkan dan {$rigCount} armada rig berhasil dipasangkan!");
+        return redirect()->to(base_url('master-kontrak'))->with('success', "Kontrak {$nomorKontrak} (Nilai: {$fmtNilai}) berhasil ditambahkan dan {$rigCount} armada rig berhasil dipasangkan tanpa bentrok jadwal!");
     }
 
     /**
@@ -215,15 +237,33 @@ class MasterKontrak extends BaseController
             return redirect()->back()->withInput()->with('error', "Tanggal perpanjangan ({$tanggalSelesaiBaru}) harus lebih panjang dari tanggal selesai saat ini ({$tglSelesaiLama}).");
         }
 
+        // Validasi Anti-Bentrok Jadwal Rig saat perpanjangan (cek apakah beririsan dengan kontrak lain milik rig terpasang)
+        $assignedRigs = $this->kontrakRigModel->where('kontrak_id', $kontrakId)->where('status', 'Aktif')->findAll();
+        foreach ($assignedRigs as $ar) {
+            $conflict = $this->kontrakModel->cekJadwalBentrokRig((int)$ar['rig_id'], $tglSelesaiLama, $tanggalSelesaiBaru, $kontrakId);
+            if ($conflict) {
+                $tglMulaiFmt   = date('d/m/Y', strtotime($conflict['tanggal_mulai']));
+                $tglSelesaiFmt = date('d/m/Y', strtotime($conflict['tanggal_selesai']));
+                return redirect()->back()->withInput()->with('error', 
+                    "Gagal memperpanjang kontrak: Rig {$conflict['kode_rig']} ({$conflict['nama_rig']}) terdaftar pada Kontrak {$conflict['nomor_kontrak']} untuk periode {$tglMulaiFmt} s/d {$tglSelesaiFmt} yang bertabrakan dengan rentang perpanjangan baru."
+                );
+            }
+        }
+
+        // Nilai Kontrak Baru jika ada penyesuaian pagu/addendum
+        $rawNilaiBaru = (string)$this->request->getPost('nilai_kontrak_baru');
+        $cleanNilaiBaru = $rawNilaiBaru !== '' ? (float)preg_replace('/[^\d]/', '', $rawNilaiBaru) : (float)($kontrak['nilai_kontrak'] ?? 0);
+
         // Hitung status baru
         $today = strtotime(date('Y-m-d'));
         $end = strtotime($tanggalSelesaiBaru);
         $diffDays = (int)round(($end - $today) / 86400);
-        $statusBaru = $diffDays < 0 ? 'Expired' : ($diffDays <= 60 ? 'Akan Habis' : 'Aktif');
+        $statusBaru = $diffDays < 0 ? 'Expired' : ($diffDays <= 30 ? 'Akan Habis' : 'Aktif');
 
-        // Update tanggal selesai kontrak
+        // Update tanggal selesai dan nilai kontrak
         $this->kontrakModel->update($kontrakId, [
             'tanggal_selesai' => $tanggalSelesaiBaru,
+            'nilai_kontrak'   => $cleanNilaiBaru,
             'status'          => $statusBaru,
             'updated_at'      => date('Y-m-d H:i:s'),
         ]);
@@ -344,6 +384,20 @@ class MasterKontrak extends BaseController
             return redirect()->back()->with('error', 'Harap pilih minimal 1 armada rig untuk dipasangkan.');
         }
 
+        // Validasi Anti-Bentrok Jadwal Rig
+        foreach ($rigIds as $rigId) {
+            $rigId = (int)$rigId;
+            if ($rigId <= 0) continue;
+            $conflict = $this->kontrakModel->cekJadwalBentrokRig($rigId, $kontrak['tanggal_mulai'], $kontrak['tanggal_selesai'], $kontrakId);
+            if ($conflict) {
+                $tglMulaiFmt   = date('d/m/Y', strtotime($conflict['tanggal_mulai']));
+                $tglSelesaiFmt = date('d/m/Y', strtotime($conflict['tanggal_selesai']));
+                return redirect()->back()->with('error', 
+                    "Gagal memasangkan rig: Rig {$conflict['kode_rig']} ({$conflict['nama_rig']}) masih terikat pada Kontrak {$conflict['nomor_kontrak']} untuk periode {$tglMulaiFmt} s/d {$tglSelesaiFmt}."
+                );
+            }
+        }
+
         $addedCount = 0;
         foreach ($rigIds as $rigId) {
             $rigId = (int)$rigId;
@@ -430,7 +484,20 @@ class MasterKontrak extends BaseController
         if (!$detail) {
             return $this->response->setJSON(['status' => 'error', 'message' => 'Kontrak tidak ditemukan']);
         }
-        return $this->response->setJSON(['status' => 'success', 'data' => $detail]);
+        $detail['nilai_kontrak_formatted'] = 'Rp ' . number_format((float)($detail['nilai_kontrak'] ?? 0), 0, ',', '.');
+        $allRigs = $this->rigModel->getRigAktif();
+        $assignments = $this->kontrakModel->getAllRigActiveAssignments((int)$id);
+        $assignedOther = [];
+        foreach ($assignments as $a) {
+            $assignedOther[(int)$a['rig_id']] = $a['nomor_kontrak'];
+        }
+
+        return $this->response->setJSON([
+            'status'         => 'success',
+            'data'           => $detail,
+            'all_rigs'       => $allRigs,
+            'assigned_other' => $assignedOther,
+        ]);
     }
 
     /**
@@ -627,10 +694,38 @@ class MasterKontrak extends BaseController
             $changes[] = "Selesai: {$kontrak['tanggal_selesai']} -> {$tanggalSelesai}";
         }
 
+        // Nilai Kontrak Baru
+        $rawNilaiKontrak   = (string)$this->request->getPost('nilai_kontrak');
+        $cleanNilaiKontrak = (float)preg_replace('/[^\d]/', '', $rawNilaiKontrak);
+
+        if ((float)($kontrak['nilai_kontrak'] ?? 0) != $cleanNilaiKontrak) {
+            $changes[] = "Nilai Kontrak: Rp " . number_format((float)($kontrak['nilai_kontrak'] ?? 0), 0, ',', '.') . " -> Rp " . number_format($cleanNilaiKontrak, 0, ',', '.');
+        }
+
+        // Kelola alokasi rig (pasang / lepas)
+        $selectedRigIds = $this->request->getPost('rig_ids') ?? [];
+        if (!is_array($selectedRigIds)) $selectedRigIds = [];
+        $selectedRigIds = array_map('intval', $selectedRigIds);
+
+        // VALIDASI KETAT ANTI-BENTROK JADWAL RIG:
+        // Cek setiap rig yang dipilih terhadap kontrak aktif lain (kecuali kontrak ini sendiri)
+        foreach ($selectedRigIds as $rigId) {
+            if ($rigId <= 0) continue;
+            $conflict = $this->kontrakModel->cekJadwalBentrokRig($rigId, $tanggalMulai, $tanggalSelesai, $id);
+            if ($conflict) {
+                $tglMulaiFmt   = date('d/m/Y', strtotime($conflict['tanggal_mulai']));
+                $tglSelesaiFmt = date('d/m/Y', strtotime($conflict['tanggal_selesai']));
+                return redirect()->back()->withInput()->with('error', 
+                    "Gagal memperbarui kontrak: Rig {$conflict['kode_rig']} ({$conflict['nama_rig']}) masih terikat pada Kontrak {$conflict['nomor_kontrak']} untuk periode {$tglMulaiFmt} s/d {$tglSelesaiFmt}. Silakan sesuaikan tanggal kontrak atau gunakan fitur Perpanjang/Addendum."
+                );
+            }
+        }
+
         // Update data tabel kontrak
         $this->kontrakModel->update($id, [
             'nomor_kontrak'   => $nomorKontrak,
             'nama_kontrak'    => $namaKontrak,
+            'nilai_kontrak'   => $cleanNilaiKontrak,
             'klien'           => $klien,
             'tanggal_mulai'   => $tanggalMulai,
             'tanggal_selesai' => $tanggalSelesai,
@@ -638,11 +733,6 @@ class MasterKontrak extends BaseController
             'keterangan'      => $keterangan,
             'updated_at'      => date('Y-m-d H:i:s'),
         ]);
-
-        // Kelola alokasi rig (pasang / lepas)
-        $selectedRigIds = $this->request->getPost('rig_ids') ?? [];
-        if (!is_array($selectedRigIds)) $selectedRigIds = [];
-        $selectedRigIds = array_map('intval', $selectedRigIds);
 
         // Ambil rig yang saat ini terpasang di kontrak ini
         $currentAssignments = $this->kontrakRigModel->where('kontrak_id', $id)->findAll();
@@ -682,6 +772,7 @@ class MasterKontrak extends BaseController
         if (!empty($changes)) {
             $this->kontrakHistoryModel->insert([
                 'kontrak_id'     => $id,
+                'nilai_kontrak'  => $cleanNilaiKontrak,
                 'tipe_perubahan' => 'EDIT_KONTRAK',
                 'judul'          => "Pembaruan Kontrak: {$nomorKontrak}",
                 'nilai_lama'     => "{$kontrak['nomor_kontrak']} ({$kontrak['tanggal_selesai']})",

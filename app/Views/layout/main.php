@@ -32,6 +32,7 @@
         })();
     </script>
     <style>
+        .hidden, [hidden] { display: none !important; }
         body {
             font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
             font-size: 0.875rem;
@@ -329,6 +330,57 @@
 
     <!-- Script Global Sidebar & Theme Engine -->
     <script>
+        // =========================================================================
+        // GLOBAL MODAL TELEPORT & SCROLL LOCK ENGINE (SENIOR-PROOF)
+        // =========================================================================
+        function lockModalScroll() {
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+            const mainContent = document.getElementById('main-content');
+            if (mainContent) mainContent.style.overflow = 'hidden';
+        }
+
+        function unlockModalScroll() {
+            const openModals = document.querySelectorAll(
+                '.simor-modal-backdrop:not(.hidden), .mk-modal-backdrop:not(.hidden), .npt-modal-backdrop.is-open, #masterModalBackdrop:not(.hidden), #quickLookModal:not(.hidden), #exportModal:not(.hidden), #modalEditOdr:not(.hidden)'
+            );
+            if (openModals.length === 0) {
+                document.body.style.overflow = '';
+                document.documentElement.style.overflow = '';
+                const mainContent = document.getElementById('main-content');
+                if (mainContent) mainContent.style.overflow = '';
+            }
+        }
+
+        function ensureGlobalModalsOnBody() {
+            const modals = document.querySelectorAll('.simor-modal-backdrop, .mk-modal-backdrop, .npt-modal-backdrop, #masterModalBackdrop, #quickLookModal, #exportModal, #modalEditOdr, #modalNptEvent, #modalRemarkDetail');
+            modals.forEach(modal => {
+                if (modal.parentElement !== document.body) {
+                    document.body.appendChild(modal);
+                }
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', ensureGlobalModalsOnBody);
+        } else {
+            ensureGlobalModalsOnBody();
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const modals = document.querySelectorAll('.simor-modal-backdrop:not(.hidden), .mk-modal-backdrop:not(.hidden), #masterModalBackdrop:not(.hidden), #quickLookModal:not(.hidden), #exportModal:not(.hidden), #modalEditOdr:not(.hidden)');
+                modals.forEach(m => m.classList.add('hidden'));
+                const nptModals = document.querySelectorAll('.npt-modal-backdrop.is-open, .npt-modal-backdrop.active');
+                nptModals.forEach(m => {
+                    m.classList.remove('is-open', 'active');
+                    m.style.opacity = '0';
+                    m.style.pointerEvents = 'none';
+                });
+                unlockModalScroll();
+            }
+        });
+
         function setSimorTheme(mode) {
             const theme = (mode === 'light') ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', theme);
@@ -534,6 +586,7 @@
     <script src="<?= base_url('assets/js/simor-network-skeleton.js') ?>"></script>
     <script src="<?= base_url('assets/js/simor-interactive-fx.js') ?>"></script>
 
+    <?= $this->renderSection('modals') ?>
     <?= $this->renderSection('scripts') ?>
 </body>
 </html>

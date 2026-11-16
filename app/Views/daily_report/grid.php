@@ -1,47 +1,47 @@
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('content') ?>
-<div class="ui-screen ui-screen--operations space-y-5 pb-12">
+<div class="ui-screen ui-screen--operations space-y-3.5 pb-8">
 
-    <!-- ═══ 1. HEADER UTAMA (BESAR, JELAS & RAMAH PENGGUNA SENIOR) ═════════════════════ -->
+    <!-- ═══ 1. HEADER UTAMA (KOMPAK, RAPI & ELEGAN) ═════════════════════ -->
     <div class="bms-bezel-shell">
-        <div class="bms-bezel-core px-5 py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div class="bms-bezel-core px-4 py-3 sm:px-5 sm:py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <!-- Rig Info & Title -->
-            <div class="flex items-start sm:items-center gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-blue-600/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
-                    <i class="fa-solid fa-bore-hole text-lg"></i>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-bore-hole text-base"></i>
                 </div>
                 <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-400">
+                    <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-400">
                             DAFTAR PEKERJAAN SUMUR (DAILY REPORT)
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-white/[0.06] text-slate-200 border border-white/[0.12]">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-white/[0.06] text-slate-300 border border-white/[0.12]">
                             Periode: <?= [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'][$bulan] ?? '' ?> <?= $tahun ?>
                         </span>
                     </div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex flex-wrap items-center gap-2">
+                    <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight flex flex-wrap items-center gap-2">
                         <span>Rig <?= esc($rig['kode']) ?></span>
-                        <span class="text-slate-400 font-semibold text-base">— <?= esc($rig['nama_rig']) ?></span>
+                        <span class="text-slate-400 font-semibold text-sm">— <?= esc($rig['nama_rig']) ?></span>
                     </h1>
                 </div>
             </div>
 
-            <!-- Action Buttons (Ukuran Besar & Teks Jelas) -->
-            <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Action Buttons (Kompak & Rapi) -->
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="<?= base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}") ?>" 
-                   class="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-blue-950/40 border border-blue-400/30 transition flex items-center gap-2">
-                    <i class="fa-solid fa-plus-circle text-sm"></i>
+                   class="h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-950/30 border border-blue-400/30 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus-circle text-xs"></i>
                     <span>+ Tambah Well Job Baru</span>
                 </a>
                 <a href="<?= base_url('daily-report/log-harian/' . $rigId . '/' . $bulan . '/' . $tahun) ?>"
-                   class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md transition flex items-center gap-2">
-                    <i class="fa-solid fa-calendar-check text-sm"></i>
+                   class="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-calendar-check text-xs"></i>
                     <span>Input Log Harian (24 Jam)</span>
                 </a>
                 <a href="<?= base_url('npt/' . $rigId . '/' . $bulan . '/' . $tahun) ?>"
-                   class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/[0.14] font-bold text-sm transition flex items-center gap-2">
-                    <i class="fa-solid fa-table-cells text-amber-400 text-sm"></i>
+                   class="h-9 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/[0.14] font-bold text-xs transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-table-cells text-amber-400 text-xs"></i>
                     <span>Lihat Tabel NPT</span>
                 </a>
             </div>
@@ -65,25 +65,25 @@
         $miruShare = $totalHoursAll > 0 ? round(((float)$totalMiru / $totalHoursAll) * 100) : 0;
         $dtShare = $totalHoursAll > 0 ? round(((float)$grandTotalDt / $totalHoursAll) * 100) : 0;
     ?>
-    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
         <!-- Card 1: Total Sumur & Progress (Kaidah SIMOR Besmindo) -->
-        <div class="dr-surface-card p-4 rounded-xl flex flex-col justify-between">
+        <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Well Job</span>
-                <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center text-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Well Job</span>
+                <div class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center text-[11px]">
                     <i class="fa-solid fa-oil-well"></i>
                 </div>
             </div>
-            <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl sm:text-3xl font-extrabold font-num text-white"><?= $wellJobCount ?></span>
-                <span class="text-xs text-slate-400 font-semibold">Job Terhitung</span>
+            <div class="mt-1.5 flex items-baseline gap-1.5">
+                <span class="text-xl sm:text-2xl font-extrabold font-num text-white"><?= $wellJobCount ?></span>
+                <span class="text-[11px] text-slate-400 font-semibold">Job Terhitung</span>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-slate-800/80">
-                <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80">
+                <div class="flex items-center justify-between text-[11px] font-bold mb-1">
                     <span class="text-emerald-400"><?= $wellJobCount ?> Selesai</span>
                     <span class="text-amber-400" title="Sumur penutup bulan belum moving / berlanjut ke bulan depan"><?= max(0, count($reports) - $wellJobCount) ?> Berjalan</span>
                 </div>
-                <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden flex border border-slate-800">
+                <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden flex border border-slate-800">
                     <div class="bg-emerald-500 h-full transition-all duration-500" style="width: <?= count($reports) > 0 ? round(($wellJobCount / count($reports)) * 100) : 100 ?>%"></div>
                     <div class="bg-amber-500 h-full transition-all duration-500" style="width: <?= count($reports) > 0 ? round((max(0, count($reports) - $wellJobCount) / count($reports)) * 100) : 0 ?>%"></div>
                 </div>
@@ -91,81 +91,81 @@
         </div>
 
         <!-- Card 2: Jam Operasi (OPS) -->
-        <div class="dr-surface-card p-4 rounded-xl flex flex-col justify-between">
+        <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Jam Operasi (OPS)</span>
-                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Jam Operasi (OPS)</span>
+                <div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-[11px]">
                     <i class="fa-solid fa-gears"></i>
                 </div>
             </div>
-            <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl sm:text-3xl font-extrabold font-num text-white"><?= number_format($totalOps, 1) ?></span>
-                <span class="text-xs text-slate-400 font-semibold">Jam</span>
+            <div class="mt-1.5 flex items-baseline gap-1.5">
+                <span class="text-xl sm:text-2xl font-extrabold font-num text-white"><?= number_format($totalOps, 1) ?></span>
+                <span class="text-[11px] text-slate-400 font-semibold">Jam</span>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                <span>Rata-rata: <strong class="text-slate-200 font-mono"><?= $wellJobCount > 0 ? number_format($totalOps / $wellJobCount, 1) : 0 ?>j/sumur</strong></span>
-                <span class="font-mono text-emerald-400 font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20"><?= $opsShare ?>%</span>
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Rata-rata: <strong class="text-slate-200 font-mono"><?= $wellJobCount > 0 ? number_format($totalOps / $wellJobCount, 1) : 0 ?>j</strong></span>
+                <span class="font-mono text-emerald-400 font-bold px-1.5 py-0.2 rounded bg-emerald-500/10 border border-emerald-500/20"><?= $opsShare ?>%</span>
             </div>
         </div>
 
         <!-- Card 3: Jam Moving & MIRU -->
-        <div class="dr-surface-card p-4 rounded-xl flex flex-col justify-between">
+        <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Jam MIRU / Moving</span>
-                <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center text-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Jam MIRU / Moving</span>
+                <div class="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center text-[11px]">
                     <i class="fa-solid fa-truck-moving"></i>
                 </div>
             </div>
-            <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl sm:text-3xl font-extrabold font-num text-white"><?= number_format($totalMiru, 1) ?></span>
-                <span class="text-xs text-slate-400 font-semibold">Jam</span>
+            <div class="mt-1.5 flex items-baseline gap-1.5">
+                <span class="text-xl sm:text-2xl font-extrabold font-num text-white"><?= number_format($totalMiru, 1) ?></span>
+                <span class="text-[11px] text-slate-400 font-semibold">Jam</span>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                <span>Total Jarak: <strong class="text-slate-200 font-mono"><?= $fmtKm($totalDistance) ?> KM</strong></span>
-                <span class="font-mono text-blue-400 font-bold px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20"><?= $miruShare ?>%</span>
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Jarak: <strong class="text-slate-200 font-mono"><?= $fmtKm($totalDistance) ?> KM</strong></span>
+                <span class="font-mono text-blue-400 font-bold px-1.5 py-0.2 rounded bg-blue-500/10 border border-blue-500/20"><?= $miruShare ?>%</span>
             </div>
         </div>
 
         <!-- Card 4: Total Downtime -->
-        <div class="dr-surface-card p-4 rounded-xl flex flex-col justify-between">
+        <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Downtime</span>
-                <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-xs">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Downtime</span>
+                <div class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-[11px]">
                     <i class="fa-solid fa-clock-rotate-left"></i>
                 </div>
             </div>
-            <div class="mt-2 flex items-baseline gap-1.5">
-                <span class="text-2xl sm:text-3xl font-extrabold font-num text-white"><?= number_format($grandTotalDt, 1) ?></span>
-                <span class="text-xs text-slate-400 font-semibold">Jam</span>
+            <div class="mt-1.5 flex items-baseline gap-1.5">
+                <span class="text-xl sm:text-2xl font-extrabold font-num text-white"><?= number_format($grandTotalDt, 1) ?></span>
+                <span class="text-[11px] text-slate-400 font-semibold">Jam</span>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
                 <span>Akumulasi NPT</span>
-                <span class="font-mono text-amber-400 font-bold px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20"><?= $dtShare ?>%</span>
+                <span class="font-mono text-amber-400 font-bold px-1.5 py-0.2 rounded bg-amber-500/10 border border-amber-500/20"><?= $dtShare ?>%</span>
             </div>
         </div>
 
         <!-- Card 5: Nilai Kontrak ODR -->
-        <div class="dr-surface-card p-4 rounded-xl flex flex-col justify-between col-span-2 sm:col-span-1">
+        <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between col-span-2 sm:col-span-1">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Tarif ODR Kontrak</span>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="openEditOdrModal()" class="px-2 py-0.5 rounded-lg bg-blue-500/15 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 flex items-center gap-1 text-[11px] font-bold transition cursor-pointer" title="Ubah Nilai Tarif ODR Armada">
-                        <i class="fa-solid fa-pen-to-square text-[10px]"></i>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tarif ODR Kontrak</span>
+                <div class="flex items-center gap-1">
+                    <button type="button" onclick="openEditOdrModal()" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 flex items-center gap-1 text-[10px] font-bold transition cursor-pointer" title="Ubah Nilai Tarif ODR Armada">
+                        <i class="fa-solid fa-pen-to-square text-[9px]"></i>
                         <span>Ubah</span>
                     </button>
-                    <div class="w-8 h-8 rounded-lg bg-white/[0.05] text-slate-300 border border-slate-700 flex items-center justify-center text-xs">
+                    <div class="w-7 h-7 rounded-lg bg-white/[0.05] text-slate-300 border border-slate-700 flex items-center justify-center text-[11px]">
                         <i class="fa-solid fa-file-invoice-dollar"></i>
                     </div>
                 </div>
             </div>
-            <div class="mt-2 flex items-baseline gap-1 cursor-pointer group" onclick="openEditOdrModal()" title="Klik untuk ubah Tarif ODR Armada">
-                <span class="text-xs text-slate-400 font-bold group-hover:text-blue-400 transition">Rp</span>
-                <span class="text-xl font-extrabold font-num text-white group-hover:text-blue-400 transition"><?= number_format($odr, 0, ',', '.') ?></span>
-                <i class="fa-solid fa-pencil text-[10px] text-slate-500 group-hover:text-blue-400 opacity-0 group-hover:opacity-100 transition ml-1"></i>
+            <div class="mt-1.5 flex items-baseline gap-1 cursor-pointer group" onclick="openEditOdrModal()" title="Klik untuk ubah Tarif ODR Armada">
+                <span class="text-[11px] text-slate-400 font-bold group-hover:text-blue-400 transition">Rp</span>
+                <span class="text-lg sm:text-xl font-extrabold font-num text-white group-hover:text-blue-400 transition"><?= number_format($odr, 0, ',', '.') ?></span>
+                <i class="fa-solid fa-pencil text-[9px] text-slate-500 group-hover:text-blue-400 opacity-0 group-hover:opacity-100 transition ml-0.5"></i>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
                 <span>Operating Day Rate</span>
-                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/[0.04] border border-slate-700 text-slate-300">24 Jam/Hari</span>
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-white/[0.04] border border-slate-700 text-slate-300">24 Jam</span>
             </div>
         </div>
     </div>
@@ -193,14 +193,14 @@
         .dr-senior-select,
         .dr-senior-input {
             width: 100%;
-            height: 44px;
-            padding: 0 14px;
-            border-radius: 12px;
+            height: 38px;
+            padding: 0 11px;
+            border-radius: 9px;
             background-color: var(--background);
-            border: 1.5px solid var(--border-strong) !important;
+            border: 1px solid var(--border-strong) !important;
             color: var(--foreground) !important;
-            font-size: 14px;
-            font-weight: 800;
+            font-size: 13px;
+            font-weight: 700;
             transition: border-color 150ms ease, box-shadow 150ms ease;
         }
         .dr-senior-select:hover,
@@ -211,21 +211,21 @@
         .dr-senior-input:focus {
             outline: none;
             border-color: #2563eb !important;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
+            box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.15) !important;
         }
         .dr-month-step-btn {
-            height: 44px;
-            padding: 0 13px;
+            height: 38px;
+            padding: 0 10px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            border-radius: 12px;
+            gap: 5px;
+            border-radius: 9px;
             background-color: var(--background);
-            border: 1.5px solid var(--border-strong);
+            border: 1px solid var(--border-strong);
             color: var(--foreground);
-            font-size: 12.5px;
-            font-weight: 800;
+            font-size: 11.5px;
+            font-weight: 700;
             white-space: nowrap;
             transition: all 150ms ease;
             cursor: pointer;
@@ -239,21 +239,21 @@
         /* Segmented View Switcher */
         .dr-segmented-group {
             background-color: var(--background);
-            border: 1.5px solid var(--border-strong);
-            padding: 4px;
-            border-radius: 12px;
+            border: 1px solid var(--border-strong);
+            padding: 2.5px;
+            border-radius: 9px;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
+            gap: 2.5px;
         }
         .dr-view-pill {
-            padding: 8px 14px;
-            border-radius: 9px;
-            font-size: 12.5px;
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 11.5px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             color: var(--muted-foreground);
             background: transparent;
             border: 1px solid transparent;
@@ -269,22 +269,22 @@
             background-color: #2563eb !important;
             color: #ffffff !important;
             border-color: #1d4ed8 !important;
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.2);
         }
         .dr-view-pill.active i {
             color: #ffffff !important;
         }
         /* Filter Chips */
         .dr-chip-btn {
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-size: 12.5px;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
             background-color: var(--background);
-            border: 1.5px solid var(--border-strong);
+            border: 1px solid var(--border-strong);
             color: var(--muted-foreground);
             transition: all 150ms ease;
             cursor: pointer;
@@ -316,9 +316,12 @@
         }
         /* Export Button */
         .dr-export-action {
-            height: 44px;
+            height: 38px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 700;
             background-color: #059669;
-            border: 1.5px solid #047857;
+            border: 1px solid #047857;
             color: #ffffff !important;
             transition: all 150ms ease;
         }
@@ -346,18 +349,18 @@
         }
         /* Clear Labeled Row Action Buttons */
         .dr-row-action-btn {
-            height: 32px;
-            padding: 0 10px;
-            border-radius: 8px;
+            height: 28px;
+            padding: 0 8px;
+            border-radius: 6px;
             background-color: var(--background);
             border: 1px solid var(--border-strong);
             color: var(--foreground);
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 5px;
+            gap: 4px;
             transition: all 140ms ease;
             text-decoration: none;
         }
@@ -386,7 +389,7 @@
         }
     </style>
 
-    <div class="dr-toolbar-card p-5 rounded-2xl space-y-4">
+    <div class="dr-toolbar-card p-3.5 sm:p-4 rounded-xl space-y-3">
         <?php
             $bulanList = [
                 1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
@@ -400,11 +403,11 @@
         ?>
 
         <!-- BARIS 1: PILIH RIG, BULAN (DENGAN TOMBOL BULAN LALU/DEPAN), TAHUN & DOWNLOAD EXCEL -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 items-end">
 
             <!-- 1. Pilih Unit Rig (4 Kolom) -->
             <div class="md:col-span-4">
-                <label for="selectRig" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                <label for="selectRig" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1.5">
                     <i class="fa-solid fa-oil-well text-amber-500"></i>
                     <span>1. Pilih Unit Rig</span>
                 </label>
@@ -419,14 +422,14 @@
 
             <!-- 2. Pilih Bulan Operasi + Tombol Ganti Bulan Cepat (4 Kolom) -->
             <div class="md:col-span-4">
-                <label for="selectBulan" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                <label for="selectBulan" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1.5">
                     <i class="fa-regular fa-calendar-check text-blue-500"></i>
                     <span>2. Pilih Bulan Operasi</span>
                 </label>
                 <div class="flex items-center gap-1.5">
                     <a href="<?= base_url("daily-report/{$rigId}/{$prevBulan}/{$prevTahun}") ?>" 
                        class="dr-month-step-btn" title="Pindah ke Bulan <?= $bulanList[$prevBulan] ?? '' ?> <?= $prevTahun ?>">
-                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
                         <span class="hidden sm:inline"><?= substr($bulanList[$prevBulan] ?? '', 0, 3) ?></span>
                     </a>
                     <select id="selectBulan" onchange="navigateGrid()" class="dr-senior-select cursor-pointer flex-1">
@@ -437,14 +440,14 @@
                     <a href="<?= base_url("daily-report/{$rigId}/{$nextBulan}/{$nextTahun}") ?>" 
                        class="dr-month-step-btn" title="Pindah ke Bulan <?= $bulanList[$nextBulan] ?? '' ?> <?= $nextTahun ?>">
                         <span class="hidden sm:inline"><?= substr($bulanList[$nextBulan] ?? '', 0, 3) ?></span>
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </a>
                 </div>
             </div>
 
             <!-- 3. Pilih Tahun (2 Kolom) -->
             <div class="md:col-span-2">
-                <label for="selectTahun" class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                <label for="selectTahun" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1.5">
                     <i class="fa-solid fa-calendar-days text-sky-500"></i>
                     <span>3. Tahun</span>
                 </label>
@@ -457,27 +460,27 @@
 
             <!-- 4. Tombol Download Excel (2 Kolom) -->
             <div class="md:col-span-2">
-                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                     <span>4. Unduh Laporan</span>
                 </label>
                 <button type="button" onclick="openExportModal()"
-                   class="dr-export-action w-full px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-md" title="Buka Menu Pilihan Download Excel">
-                    <i class="fa-solid fa-file-excel text-base"></i>
+                   class="dr-export-action w-full px-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-md" title="Buka Menu Pilihan Download Excel">
+                    <i class="fa-solid fa-file-excel text-sm"></i>
                     <span>Download Excel</span>
                 </button>
             </div>
         </div>
 
         <!-- BARIS 2: PENCARIAN SUMUR, FILTER STATUS & PILIHAN TAMPILAN -->
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 pt-4 border-t border-slate-700/50">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 pt-3 border-t border-slate-700/50">
             <!-- Pencarian Cepat -->
-            <div class="relative flex-1 max-w-md">
-                <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <div class="relative flex-1 max-w-sm">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                 <input type="text" id="searchWellInput" onkeyup="filterWellsTable()" 
                        placeholder="Cari nomor sumur atau nama lokasi (contoh: 5T-52B)..." 
-                       class="dr-senior-input pl-10 pr-9 !font-semibold !text-sm">
+                       class="dr-senior-input pl-8 pr-7 !font-medium !text-xs">
                 <button type="button" onclick="clearSearch()" id="btnClearSearch"
-                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-2 py-1 rounded-md hidden" title="Hapus pencarian (Esc)">
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-[11px] px-1.5 py-0.5 rounded-md hidden" title="Hapus pencarian (Esc)">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -529,24 +532,24 @@
         <div class="dr-surface-card rounded-2xl overflow-hidden">
             
             <!-- Table Header Banner -->
-            <div class="bg-slate-900 border-b border-slate-800 py-3.5 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="text-xs bg-blue-500/15 text-blue-400 font-mono px-3 py-1 rounded-lg font-extrabold border border-blue-500/30">
-                        <span id="renderedWellCount"><?= count($reports) ?></span> Sumur Terdaftar
+            <div class="bg-slate-900 border-b border-slate-800 py-2.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-white">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] bg-blue-500/15 text-blue-400 font-mono px-2 py-0.5 rounded-md font-bold border border-blue-500/30">
+                        <span id="renderedWellCount"><?= count($reports) ?></span> Sumur
                     </span>
-                    <span class="font-extrabold text-sm sm:text-base tracking-tight text-white">
+                    <span class="font-bold text-xs sm:text-sm tracking-tight text-white">
                         Daftar Pekerjaan Sumur <span class="text-blue-400"><?= esc($rig['kode']) ?></span> — <span class="text-slate-300"><?= $bulanList[$bulan] ?? '' ?> <?= $tahun ?></span>
                     </span>
                 </div>
                 <!-- Accordion Quick Triggers -->
-                <div class="flex items-center gap-2 text-xs font-sans font-bold">
-                    <button type="button" onclick="expandAllCompactLogs()" class="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-angles-down text-blue-400 text-xs"></i>
-                        <span>Buka Semua Rincian Harian</span>
+                <div class="flex items-center gap-1.5 text-xs font-sans font-bold">
+                    <button type="button" onclick="expandAllCompactLogs()" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700 transition flex items-center gap-1 text-[11px] cursor-pointer">
+                        <i class="fa-solid fa-angles-down text-blue-400 text-[10px]"></i>
+                        <span>Buka Semua Rincian</span>
                     </button>
-                    <button type="button" onclick="collapseAllCompactLogs()" class="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-angles-up text-slate-400 text-xs"></i>
-                        <span>Tutup Rincian</span>
+                    <button type="button" onclick="collapseAllCompactLogs()" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700 transition flex items-center gap-1 text-[11px] cursor-pointer">
+                        <i class="fa-solid fa-angles-up text-slate-400 text-[10px]"></i>
+                        <span>Tutup</span>
                     </button>
                 </div>
             </div>
@@ -554,19 +557,19 @@
             <!-- Table Body -->
             <div class="w-full overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left border-collapse" id="compactWellTable">
-                    <thead class="dr-table-head font-extrabold uppercase text-xs border-b border-slate-800 tracking-wider text-center select-none">
+                    <thead class="dr-table-head font-bold uppercase text-[10.5px] border-b border-slate-800 tracking-wider text-center select-none">
                         <tr>
-                            <th class="py-3 px-3 w-14 border-r border-slate-800">Well</th>
-                            <th class="py-3 px-4 border-r border-slate-800 min-w-[190px] text-left">Nama Lokasi Sumur</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-36 text-center">Jadwal Tanggal</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-24 text-right">Jarak</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-24 text-right">MIRU (Jam)</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-24 text-right">OPS (Jam)</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-24 text-right">SBWC (Jam)</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-24 text-right">UNPAID (Jam)</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-28 text-right font-extrabold">Total Jam</th>
-                            <th class="py-3 px-3 border-r border-slate-800 w-32 text-center">Status</th>
-                            <th class="py-3 px-3 w-52 text-center">Menu Tindakan</th>
+                            <th class="py-2 px-2.5 w-12 border-r border-slate-800">Well</th>
+                            <th class="py-2 px-3 border-r border-slate-800 min-w-[180px] text-left">Nama Lokasi Sumur</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-32 text-center">Jadwal Tanggal</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-20 text-right">Jarak</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-20 text-right">MIRU</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-20 text-right">OPS</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-20 text-right">SBWC</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-20 text-right">UNPAID</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-24 text-right font-bold">Total Jam</th>
+                            <th class="py-2 px-2.5 border-r border-slate-800 w-28 text-center">Status</th>
+                            <th class="py-2 px-2.5 w-44 text-center">Menu Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800 text-slate-200 font-num" id="compactTableBody">
@@ -650,16 +653,27 @@
                                     </div>
                                 </td>
                                 <td class="py-3.5 px-4 font-bold text-white text-sm border border-slate-800 font-sans">
-                                    <?php $isSuspendRow = (strtoupper(trim((string)($rep['status_job'] ?? ''))) === 'JOB SUSPEND'); ?>
+                                    <?php 
+                                        $stJobUpper = strtoupper(trim((string)($rep['status_job'] ?? '')));
+                                        $isSuspendRow = ($stJobUpper === 'JOB SUSPEND'); 
+                                        $isYearlyRow = ($stJobUpper === 'YEARLY MAINTENANCE');
+                                    ?>
                                     <div class="flex items-center gap-2.5">
-                                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 <?= $isCompleted ? 'bg-emerald-500' : ($isSuspendRow ? 'bg-rose-500' : 'bg-amber-500') ?>"></span>
+                                        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 <?= $isCompleted ? 'bg-emerald-500' : ($isYearlyRow ? 'bg-purple-500' : ($isSuspendRow ? 'bg-rose-500' : 'bg-amber-500')) ?>"></span>
                                         <div class="min-w-0">
-                                            <a href="<?= base_url('daily-report/detail/' . $repId) ?>" 
-                                               onclick="event.stopPropagation()"
-                                               class="group/link inline-flex items-center gap-1.5 text-white hover:text-blue-400 transition-colors text-sm sm:text-base font-extrabold"
-                                               title="Buka Halaman Rincian Penuh Sumur <?= esc($rep['nama_lokasi'] ?? '') ?>">
-                                                <span><?= esc($rep['nama_lokasi'] ?? 'Sumur #' . $rep['no_well']) ?></span>
-                                            </a>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <a href="<?= base_url('daily-report/detail/' . $repId) ?>" 
+                                                   onclick="event.stopPropagation()"
+                                                   class="group/link inline-flex items-center gap-1.5 text-white hover:text-blue-400 transition-colors text-sm sm:text-base font-extrabold"
+                                                   title="Buka Halaman Rincian Penuh Sumur <?= esc($rep['nama_lokasi'] ?? '') ?>">
+                                                    <span><?= esc($rep['nama_lokasi'] ?? 'Sumur #' . $rep['no_well']) ?></span>
+                                                </a>
+                                                <?php if ($isYearlyRow): ?>
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase font-mono bg-purple-500/20 text-purple-300 border border-purple-500/40 inline-flex items-center gap-1">
+                                                        <i class="fa-solid fa-screwdriver-wrench text-[9px]"></i> YEARLY MTC
+                                                    </span>
+                                                <?php endif; ?>
+                                            </div>
                                             <div class="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5 font-sans font-medium">
                                                 <span>Sumur #<?= $rep['no_well'] ?></span>
                                                 <?php if ($hasLogs): ?>
@@ -707,8 +721,16 @@
                                     <?= number_format($totalRowVal, 2) ?>
                                 </td>
                                 <td class="py-3.5 px-3 text-center border border-slate-800 font-sans whitespace-nowrap">
-                                    <?php $isSuspend = (strtoupper(trim((string)($rep['status_job'] ?? ''))) === 'JOB SUSPEND'); ?>
-                                    <?php if ($isCompleted): ?>
+                                    <?php 
+                                        $stJobUpper = strtoupper(trim((string)($rep['status_job'] ?? '')));
+                                        $isSuspend = ($stJobUpper === 'JOB SUSPEND'); 
+                                        $isYearly = ($stJobUpper === 'YEARLY MAINTENANCE');
+                                    ?>
+                                    <?php if ($isYearly): ?>
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                                            <i class="fa-solid fa-screwdriver-wrench text-[10px]"></i> YEARLY MTC
+                                        </span>
+                                    <?php elseif ($isCompleted): ?>
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span> SELESAI
                                         </span>
@@ -784,6 +806,7 @@
                                                     <th class="py-1.5 px-2 border border-slate-800 text-right font-bold">Total DT</th>
                                                     <th class="py-1.5 px-2 border border-slate-800 text-right font-bold">Total Jam</th>
                                                     <th class="py-1.5 px-3 border border-slate-800 text-left font-sans min-w-[200px]">Remark Uraian</th>
+                                                    <th class="py-1.5 px-2 border border-slate-800 text-center font-sans min-w-[85px]">Lampiran File</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-slate-800 text-slate-300 text-[11px]">
@@ -808,6 +831,19 @@
                                                     <td class="py-1.5 px-2 text-right font-bold text-white border border-slate-800"><?= $lgHrs > 0 ? number_format($lgHrs, 2) : '-' ?></td>
                                                     <td class="py-1.5 px-3 text-left font-sans text-slate-300 border border-slate-800 truncate max-w-xs" title="<?= esc($lg['remark_npt'] ?? '') ?>">
                                                         <?= esc($lg['remark_npt'] ?: '-') ?>
+                                                    </td>
+                                                    <td class="py-1.5 px-2 text-center border border-slate-800 whitespace-nowrap">
+                                                        <?php if (!empty($lg['file_report'])): ?>
+                                                            <a href="<?= base_url('daily-report/download-lampiran-log/' . $lg['id']) ?>"
+                                                               target="_blank" onclick="event.stopPropagation()"
+                                                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-[10px] font-bold border border-emerald-500/30 transition shadow-xs"
+                                                               title="Unduh Laporan: <?= esc($lg['file_report_name'] ?: 'File') ?>">
+                                                                <i class="fa-solid fa-paperclip text-[10px]"></i>
+                                                                <span class="max-w-[80px] truncate"><?= esc($lg['file_report_name'] ?: 'Laporan') ?></span>
+                                                            </a>
+                                                        <?php else: ?>
+                                                            <span class="text-[10px] text-slate-500 font-mono italic">-</span>
+                                                        <?php endif; ?>
                                                     </td>
                                                 </tr>
                                                 <?php endforeach; ?>
@@ -874,8 +910,10 @@
                 $wDt = ($wSbwc + $wUnpaid) > 0 ? ($wSbwc + $wUnpaid) : (float)$rep['total_dt'];
                 $wTotal = (float)$rep['total_jam'] > 0 ? (float)$rep['total_jam'] : ($wOps + $wMiru + $wDt);
                 $wOpsPct = $wTotal > 0 ? round(($wOps / $wTotal) * 100) : 0;
-                $isSuspendCard = (strtoupper(trim((string)($rep['status_job'] ?? ''))) === 'JOB SUSPEND');
-                $cardStatusKey = $isComp ? 'COMPLETED' : ($isSuspendCard ? 'SUSPEND' : 'PROGRESS');
+                $stCardUpper = strtoupper(trim((string)($rep['status_job'] ?? '')));
+                $isSuspendCard = ($stCardUpper === 'JOB SUSPEND');
+                $isYearlyCard  = ($stCardUpper === 'YEARLY MAINTENANCE');
+                $cardStatusKey = $isComp ? 'COMPLETED' : ($isYearlyCard ? 'YEARLY' : ($isSuspendCard ? 'SUSPEND' : 'PROGRESS'));
             ?>
             <div class="p-5 rounded-3xl bg-slate-900 border border-slate-700/80 shadow-xl space-y-3.5 relative overflow-hidden group hover:border-blue-500/60 hover:shadow-2xl transition-all duration-300 well-card-item" 
                  data-status="<?= $cardStatusKey ?>"
@@ -905,8 +943,8 @@
                             <?= esc($rep['nama_lokasi'] ?? 'Lokasi Sumur') ?>
                         </h3>
                     </div>
-                    <span class="px-3 py-1 rounded-full text-[10.5px] font-black <?= $isComp ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : ($isSuspendCard ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse') ?>">
-                        <?= $isComp ? 'COMPLETED' : ($isSuspendCard ? 'JOB SUSPEND' : 'ON PROGRESS') ?>
+                    <span class="px-3 py-1 rounded-full text-[10.5px] font-black <?= $isYearlyCard ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : ($isComp ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : ($isSuspendCard ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30 animate-pulse')) ?>">
+                        <?= $isYearlyCard ? '<i class="fa-solid fa-screwdriver-wrench mr-1 text-[9px]"></i>YEARLY MTC' : ($isComp ? 'COMPLETED' : ($isSuspendCard ? 'JOB SUSPEND' : 'ON PROGRESS')) ?>
                     </span>
                 </div>
 
@@ -1033,25 +1071,25 @@
             width: 100%;
             border-collapse: collapse !important;
             font-family: 'Calibri', 'Plus Jakarta Sans', Arial, sans-serif !important;
-            font-size: 12px !important;
+            font-size: 11px !important;
             background: #ffffff !important;
             color: #000000 !important;
         }
         .xl-report-table th,
         .xl-report-table td {
             border: 1px solid #000000 !important;
-            padding: 4px 6px !important;
-            line-height: 1.25 !important;
+            padding: 2.5px 4.5px !important;
+            line-height: 1.2 !important;
             color: #000000 !important;
             vertical-align: middle;
         }
         .xl-title-cell {
             background: #ffffff !important;
             color: #000000 !important;
-            font-size: 16px !important;
+            font-size: 13.5px !important;
             font-weight: 800 !important;
             text-align: center !important;
-            padding: 8px 12px !important;
+            padding: 5px 8px !important;
             letter-spacing: 0.02em;
         }
         .xl-bg-sky     { background-color: #92CDDC !important; font-weight: 700 !important; text-align: center; }
@@ -1074,20 +1112,20 @@
     <div id="viewContainer_full" class="space-y-4">
         <div class="xl-sheet-wrap">
             <!-- Top Action Ribbon above Excel Sheet -->
-            <div class="px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 border-b border-slate-700">
-                <div class="flex items-center gap-2.5">
-                    <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-extrabold flex items-center gap-1.5">
+            <div class="px-4 py-2 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-700">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10.5px] font-bold flex items-center gap-1">
                         <i class="fa-solid fa-table"></i>
                         <span>TEMPLATE EXCEL ASLI</span>
                     </span>
-                    <span class="text-xs sm:text-sm font-bold text-slate-200">
+                    <span class="text-xs font-medium text-slate-300">
                         Klik pada baris tanggal atau nama lokasi sumur untuk langsung mengedit Log Harian sumur tersebut.
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
                     <a href="<?= base_url("export/daily-report/{$rigId}/{$bulan}/{$tahun}") ?>"
-                       class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition">
-                        <i class="fa-solid fa-download"></i>
+                       class="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-download text-xs"></i>
                         <span>Download File Excel (.xlsx) Ini</span>
                     </a>
                 </div>
@@ -1098,7 +1136,7 @@
                     <thead>
                         <!-- BARIS 1: JUDUL UTAMA LAPORAN -->
                         <tr>
-                            <th colspan="23" class="xl-title-cell">
+                            <th colspan="24" class="xl-title-cell">
                                 SUMMARY REPORT PER WELL <?= strtoupper(esc($rig['kode'])) ?> <?= strtoupper($bulanList[$bulan] ?? '') ?> <?= $tahun ?>
                             </th>
                         </tr>
@@ -1118,6 +1156,7 @@
                             <th rowspan="2" class="xl-bg-sage w-16">TOTAL<br>HRS</th>
                             <th rowspan="2" class="xl-bg-sky min-w-[210px]">REMARK NPT</th>
                             <th rowspan="2" class="xl-bg-pink min-w-[100px]">JOB</th>
+                            <th rowspan="2" class="xl-bg-sky min-w-[110px]">ATTACHMENT</th>
                         </tr>
                         <tr class="text-[11px]">
                             <th class="xl-bg-yellow w-14">Rain<br>(U.C)</th>
@@ -1174,6 +1213,7 @@
                             <th class="bg-white"></th>
                             <th class="bg-white"></th>
                             <th class="bg-white"></th>
+                            <th class="bg-white"></th>
                         </tr>
                     </thead>
 
@@ -1184,7 +1224,7 @@
                     <tbody>
                         <?php if (empty($reports)): ?>
                         <tr>
-                            <td colspan="23" class="py-10 text-center font-bold text-slate-500">
+                            <td colspan="24" class="py-10 text-center font-bold text-slate-500">
                                 Belum ada data sumur (Well) pada periode <?= $bulanList[$bulan] ?? '' ?> <?= $tahun ?>. Klik "+ Tambah Well Job Baru" di atas untuk memulai.
                             </td>
                         </tr>
@@ -1360,7 +1400,18 @@
 
                                 <!-- REMARK NPT -->
                                 <td class="xl-white-cell text-left <?= $hasUnpaidDay ? 'xl-text-red' : 'font-semibold' ?>">
-                                    <?= esc($remText) ?>
+                                    <div class="flex items-center justify-between gap-1.5">
+                                        <span><?= esc($remText) ?></span>
+                                        <?php if (!empty($dRow['file_report'])): ?>
+                                            <a href="<?= base_url('daily-report/download-lampiran-log/' . $dRow['id']) ?>"
+                                               onclick="event.stopPropagation()" target="_blank"
+                                               class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200 text-[10px] font-bold border border-emerald-300 transition shrink-0 ml-1"
+                                               title="Unduh Laporan: <?= esc($dRow['file_report_name'] ?: 'File') ?>">
+                                                <i class="fa-solid fa-paperclip text-[9px]"></i>
+                                                <span class="max-w-[70px] truncate"><?= esc($dRow['file_report_name'] ?: 'File') ?></span>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
 
                                 <?php if ($dIdx === 0): ?>
@@ -1368,6 +1419,19 @@
                                         <?= nl2br(esc(str_replace(' ', "\n", trim($rep['status_job'] ?: 'JOB PROGRESS')))) ?>
                                     </td>
                                 <?php endif; ?>
+                                <td class="xl-white-cell text-center whitespace-nowrap">
+                                    <?php if (!empty($dRow['file_report'])): ?>
+                                        <a href="<?= base_url('daily-report/download-lampiran-log/' . $dRow['id']) ?>"
+                                           target="_blank" onclick="event.stopPropagation()"
+                                           class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200 text-[10px] font-bold border border-emerald-300 transition shadow-xs"
+                                           title="Unduh / Lihat Dokumen: <?= esc($dRow['file_report_name'] ?: 'File') ?>">
+                                            <i class="fa-solid fa-paperclip text-[9px]"></i>
+                                            <span class="max-w-[75px] truncate"><?= esc($dRow['file_report_name'] ?: 'Lihat') ?></span>
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-slate-400 font-mono text-[10px]">-</span>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                             <?php endforeach; ?>
 
@@ -1394,6 +1458,7 @@
                                 <td class="xl-bg-sub text-right"><?= $fmtNumComma($wSum['shutdown']) ?></td>
                                 <td class="xl-bg-peach text-right"><?= $fmtNumComma($wSum['total_dt']) ?></td>
                                 <td class="xl-bg-sub text-right font-extrabold"><?= $fmtNumComma($wSum['total_hrs']) ?></td>
+                                <td class="xl-bg-sub"></td>
                                 <td class="xl-bg-sub"></td>
                                 <td class="xl-bg-sub"></td>
                             </tr>
@@ -1487,7 +1552,7 @@
                                 <td class="xl-bg-green text-right font-extrabold"><?= $fmtNumComma($grandTotals['shutdown']) ?></td>
                                 <td rowspan="2" class="xl-bg-orange text-right font-extrabold"><?= $fmtNumComma($gtDt) ?></td>
                                 <td rowspan="2" class="xl-bg-sage text-right font-extrabold"><?= $fmtNumComma($gtHrs) ?></td>
-                                <td colspan="2" class="!border-0 bg-white"></td>
+                                <td colspan="3" class="!border-0 bg-white"></td>
                             </tr>
 
                             <!-- ═══ BARIS 2 FOOTER: SUBTOTAL KELOMPOK DT (RAIN+ROAD | OTHER SBWC | UNPAID | SHUTDOWN) ═══ -->
@@ -1563,7 +1628,7 @@
                                     title="Klik untuk mengubah jam Schedule MTC">
                                     <?= number_format($scheduleMtc, 0, ',', '.') ?>
                                 </td>
-                                <td colspan="17" class="!border-0 bg-white"></td>
+                                <td colspan="18" class="!border-0 bg-white"></td>
                             </tr>
 
                             <!-- ═══ BARIS KPI 3: UTILITITAION + INCENTIVE TARGET ═══ -->
@@ -1580,7 +1645,7 @@
                             <tr>
                                 <td colspan="3" class="xl-bg-green !text-left font-semibold">AVERANGE MIRU</td>
                                 <td class="xl-bg-green text-right font-extrabold"><?= $fmtNumComma($kpiAvgMiru) ?></td>
-                                <td colspan="19" class="!border-0 bg-white"></td>
+                                <td colspan="20" class="!border-0 bg-white"></td>
                             </tr>
 
                             <!-- ═══ BARIS KPI 5: CYCLE TIME + HEADER TABEL FOTO 3 (ODR | DAYS | TOT COST | REVENUE | UTILIZATION) ═══ -->
@@ -1923,10 +1988,14 @@
         </div>
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('modals') ?>
+
 
 <!-- ═══ 4. INTERACTIVE MODAL QUICK LOOK ═══════════════════════════════════════ -->
-<div id="quickLookModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200">
+<div id="quickLookModal" class="simor-modal-backdrop hidden" onclick="if(event.target===this) closeWellQuickLook()">
+    <div class="simor-modal-dialog bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative" onclick="event.stopPropagation()">
         <!-- Close Button -->
         <button type="button" onclick="closeWellQuickLook()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition">
             <i class="fa-solid fa-xmark"></i>
@@ -1997,8 +2066,8 @@
 </div>
 
 <!-- ═══ MODAL PILIHAN EXPORT EXCEL (SENIOR-FRIENDLY & INTUITIF) ══════ -->
-<div id="exportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden transition-all duration-200">
-    <div class="relative w-full max-w-xl rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+<div id="exportModal" class="simor-modal-backdrop hidden" onclick="if(event.target===this) closeExportModal()">
+    <div class="simor-modal-dialog relative w-full max-w-xl rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-6 space-y-5" onclick="event.stopPropagation()">
         <!-- Modal Header -->
         <div class="flex items-start justify-between border-b border-slate-800 pb-4">
             <div class="flex items-center gap-3.5">
@@ -2273,6 +2342,7 @@
 
     // Modal Quick Look Handler
     function openWellQuickLook(data) {
+        lockModalScroll();
         document.getElementById('modalWellNo').textContent = `NO. WELL #${data.no_well}`;
         document.getElementById('modalWellName').textContent = data.nama_lokasi || 'Lokasi Sumur';
         document.getElementById('modalWellDates').textContent = `${data.tanggal_mulai} s/d ${data.tanggal_selesai}`;
@@ -2289,18 +2359,19 @@
     }
 
     function closeWellQuickLook() {
+        unlockModalScroll();
         document.getElementById('quickLookModal').classList.add('hidden');
     }
 
     // Export Modal Handlers
     function openExportModal() {
         const modal = document.getElementById('exportModal');
-        if (modal) modal.classList.remove('hidden');
+        if (modal) { modal.classList.remove('hidden'); lockModalScroll(); }
     }
 
     function closeExportModal() {
         const modal = document.getElementById('exportModal');
-        if (modal) modal.classList.add('hidden');
+        if (modal) { modal.classList.add('hidden'); unlockModalScroll(); }
     }
 
     // Close on Escape or click outside
@@ -2378,6 +2449,7 @@
         const modal = document.getElementById('modalEditOdr');
         if (!modal) return;
         modal.classList.remove('hidden');
+        lockModalScroll();
         modal.classList.add('flex');
         const input = document.getElementById('inpEditOdrModal');
         if (input) {
@@ -2393,6 +2465,7 @@
         if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+        unlockModalScroll();
     }
 
     function formatOdrInput(el) {
@@ -2408,8 +2481,8 @@
 <!-- ════════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL CEPAT UBAH TARIF ODR KONTRAK                                       -->
 <!-- ════════════════════════════════════════════════════════════════════════ -->
-<div id="modalEditOdr" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-    <div class="relative w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-6 space-y-5 text-white">
+<div id="modalEditOdr" class="simor-modal-backdrop hidden" onclick="if(event.target===this) closeEditOdrModal()">
+    <div class="simor-modal-dialog relative w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-6 space-y-5 text-white" onclick="event.stopPropagation()">
         <!-- Header Modal -->
         <div class="flex items-start justify-between">
             <div class="flex items-center gap-3">

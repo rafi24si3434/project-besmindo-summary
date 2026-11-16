@@ -4,16 +4,19 @@ namespace App\Controllers;
 
 use App\Models\RigModel;
 use App\Models\MonthlySummaryModel;
+use App\Models\KontrakModel;
 
 class RekapTahunan extends BaseController
 {
     protected $rigModel;
     protected $monthlySummaryModel;
+    protected $kontrakModel;
 
     public function __construct()
     {
         $this->rigModel = new RigModel();
         $this->monthlySummaryModel = new MonthlySummaryModel();
+        $this->kontrakModel = new KontrakModel();
     }
 
     public function index()
@@ -45,11 +48,14 @@ class RekapTahunan extends BaseController
             $summariesByRig[$row['rig_id']][] = $row;
         }
 
+        $targetDate = ($tahun == (int)date('Y')) ? date('Y-m-d') : sprintf('%04d-06-15', $tahun);
         $annualData = [];
         foreach ($rigs as $r) {
+            $kontrakSah = $this->kontrakModel->getKontrakSahByRigAndDate((int)$r['id'], $targetDate);
             $annualData[$r['id']] = [
-                'rig'    => $r,
-                'months' => $summariesByRig[$r['id']] ?? [],
+                'rig'        => $r,
+                'months'     => $summariesByRig[$r['id']] ?? [],
+                'kontrakSah' => $kontrakSah,
             ];
         }
 
@@ -82,6 +88,9 @@ class RekapTahunan extends BaseController
 
         $rigs = $this->rigModel->getRigAktif();
 
+        $targetDate = ($tahun == (int)date('Y')) ? date('Y-m-d') : sprintf('%04d-06-15', $tahun);
+        $kontrakSah = $this->kontrakModel->getKontrakSahByRigAndDate($rigId, $targetDate);
+
         $data = [
             'title'         => "Rekap Tahunan {$rig['kode']} - Tahun {$tahun}",
             'page_title'    => "Rekap Tahunan: {$rig['kode']} ({$rig['nama_rig']})",
@@ -90,6 +99,7 @@ class RekapTahunan extends BaseController
             'rigs'          => $rigs,
             'tahun'         => $tahun,
             'months'        => $months,
+            'kontrakSah'    => $kontrakSah,
         ];
 
         return view('rekap_tahunan/view_rig', $data);

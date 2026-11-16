@@ -975,7 +975,7 @@ class Export extends BaseController
         $sheet->setShowGridLines(true);
 
         // ── BARIS 1: JUDUL UTAMA ──
-        $sheet->mergeCells('B1:V1');
+        $sheet->mergeCells('B1:X1');
         $sheet->setCellValue('B1', "SUMMARY REPORT PER WELL {$rigKode} {$bulanName} {$tahun}");
         $sheet->getStyle('B1')->applyFromArray([
             'font' => ['name' => 'Calibri', 'size' => 14, 'bold' => true, 'color' => ['rgb' => '000000']],
@@ -997,6 +997,7 @@ class Export extends BaseController
         $sheet->setCellValue('U2', "TOTAL\nHRS");
         $sheet->setCellValue('V2', 'REMARK NPT');
         $sheet->setCellValue('W2', 'JOB');
+        $sheet->setCellValue('X2', "ATTACHMENT /\nLAMPIRAN");
 
         // Sub-header SBWC & UNPAID di Baris 3
         $sheet->setCellValue('G3', "Rain\n(U.C)");
@@ -1026,8 +1027,9 @@ class Export extends BaseController
         $sheet->mergeCells('U2:U3');
         $sheet->mergeCells('V2:V3');
         $sheet->mergeCells('W2:W3');
+        $sheet->mergeCells('X2:X3');
 
-        $sheet->getStyle('A2:W3')->applyFromArray([
+        $sheet->getStyle('A2:X3')->applyFromArray([
             'font' => ['name' => 'Calibri', 'size' => 9, 'bold' => true, 'color' => ['rgb' => '000000']],
             'alignment' => [
                 'horizontal' => Alignment::HORIZONTAL_CENTER,
@@ -1054,6 +1056,7 @@ class Export extends BaseController
         $fillCell($sheet, 'U2:U3', 'A9D08E'); // Soft Green (TOTAL HRS)
         $fillCell($sheet, 'V2:V3', '92CDDC'); // Sky Blue (REMARK NPT)
         $fillCell($sheet, 'W2:W3', 'E6B8B7'); // Rose Pink (JOB)
+        $fillCell($sheet, 'X2:X3', '92CDDC'); // Sky Blue (ATTACHMENT)
 
         $sheet->getRowDimension(2)->setRowHeight(18);
         $sheet->getRowDimension(3)->setRowHeight(32);
@@ -1067,8 +1070,9 @@ class Export extends BaseController
         $sheet->mergeCells('Q4:R4');
         $sheet->setCellValue('Q4', 'Rp      -');
         $sheet->setCellValue('S4', 'Rp   -');
+        $sheet->setCellValue('X4', '');
 
-        $sheet->getStyle('A4:W4')->applyFromArray([
+        $sheet->getStyle('A4:X4')->applyFromArray([
             'font' => ['name' => 'Calibri', 'size' => 9, 'bold' => true, 'color' => ['rgb' => 'FF0000']],
             'borders' => [
                 'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']],
@@ -1189,6 +1193,39 @@ class Export extends BaseController
                     }
                 }
 
+                // ATTACHMENT / LINK DOKUMEN LAPORAN HARIAN (Col X)
+                if (!empty($dRow['file_report'])) {
+                    $fileUrl = base_url('daily-report/download-lampiran-log/' . $dRow['id']);
+                    $linkTitle = !empty($dRow['file_report_name']) ? $dRow['file_report_name'] : 'Lihat Laporan (Klik di sini)';
+                    $sheet->setCellValue("X{$row}", $linkTitle);
+                    $sheet->getCell("X{$row}")->getHyperlink()->setUrl($fileUrl);
+                    $sheet->getStyle("X{$row}")->applyFromArray([
+                        'font' => [
+                            'name'      => 'Calibri',
+                            'size'      => 9,
+                            'color'     => ['rgb' => '0000FF'],
+                            'underline' => true,
+                        ],
+                        'alignment' => [
+                            'horizontal' => Alignment::HORIZONTAL_CENTER,
+                            'vertical'   => Alignment::VERTICAL_CENTER,
+                        ],
+                    ]);
+                } else {
+                    $sheet->setCellValue("X{$row}", '-');
+                    $sheet->getStyle("X{$row}")->applyFromArray([
+                        'font' => [
+                            'name'  => 'Calibri',
+                            'size'  => 9,
+                            'color' => ['rgb' => '888888'],
+                        ],
+                        'alignment' => [
+                            'horizontal' => Alignment::HORIZONTAL_CENTER,
+                            'vertical'   => Alignment::VERTICAL_CENTER,
+                        ],
+                    ]);
+                }
+
                 $sheet->getRowDimension($row)->setRowHeight(17);
                 $row++;
             }
@@ -1235,20 +1272,22 @@ class Export extends BaseController
                 $sheet->setCellValue("{$sCol}{$subRow}", "=SUM({$sCol}{$wStartRow}:{$sCol}{$wEndRow})");
                 $sheet->getStyle("{$sCol}{$subRow}")->getNumberFormat()->setFormatCode('#,##0.00');
             }
-            $fillCell($sheet, "A{$subRow}:W{$subRow}", 'D9E1F2');
+            $fillCell($sheet, "A{$subRow}:X{$subRow}", 'D9E1F2');
+            $sheet->setCellValue("X{$subRow}", '');
             $fillCell($sheet, "T{$subRow}", 'F4B084');
-            $sheet->getStyle("A{$subRow}:W{$subRow}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$subRow}:X{$subRow}")->getFont()->setBold(true);
             $sheet->getRowDimension($subRow)->setRowHeight(18);
             $row++;
         }
 
         $lastWellRow = max(4, $row - 1);
-        $sheet->getStyle("A2:W{$lastWellRow}")->applyFromArray([
+        $sheet->getStyle("A2:X{$lastWellRow}")->applyFromArray([
             'font' => ['name' => 'Calibri'],
             'borders' => [
                 'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']],
             ],
         ]);
+        $sheet->getColumnDimension('X')->setWidth(26);
 
         // ── BARIS FOOTER & KPI SUMMARY BLOCK (PERSIS FOTO 1) + REPORT NOTES (PERSIS FOTO 2) ──
         if (!empty($subtotalRows)) {
@@ -1763,7 +1802,7 @@ class Export extends BaseController
             $allLogsSheet,
             "RINCIAN LOG HARIAN OPERASI SELURUH ARMADA RIG BMS",
             "PERIODE OPERASI: {$bulanName} {$tahun}",
-            'R'
+            'S'
         );
 
         $headersAllLogs = [
@@ -1784,6 +1823,7 @@ class Export extends BaseController
             'TOTAL JAM OPERASI (JAM)'  => Alignment::HORIZONTAL_RIGHT,
             'STATUS JOB'               => Alignment::HORIZONTAL_CENTER,
             'REMARK / URAIAN PEKERJAAN'=> Alignment::HORIZONTAL_LEFT,
+            'ATTACHMENT / DOKUMEN'     => Alignment::HORIZONTAL_CENTER,
         ];
 
         $cLogIdx = 2; // Col B
@@ -1837,6 +1877,20 @@ class Export extends BaseController
             $allLogsSheet->setCellValue("P{$lRow}", (float)($lg['total_hrs'] ?? 0));
             $allLogsSheet->setCellValue("Q{$lRow}", $lg['parent_status'] ?? '-');
             $allLogsSheet->setCellValue("R{$lRow}", $remarkText);
+
+            if (!empty($lg['file_report'])) {
+                $fileUrl = base_url('daily-report/download-lampiran-log/' . $lg['id']);
+                $linkTitle = !empty($lg['file_report_name']) ? $lg['file_report_name'] : 'Lihat Laporan';
+                $allLogsSheet->setCellValue("S{$lRow}", $linkTitle);
+                $allLogsSheet->getCell("S{$lRow}")->getHyperlink()->setUrl($fileUrl);
+                $allLogsSheet->getStyle("S{$lRow}")->applyFromArray([
+                    'font' => ['color' => ['rgb' => '0000FF'], 'underline' => true, 'name' => 'Calibri', 'size' => 10],
+                    'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+                ]);
+            } else {
+                $allLogsSheet->setCellValue("S{$lRow}", '-');
+                $allLogsSheet->getStyle("S{$lRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            }
 
             $allLogsSheet->getStyle("B{$lRow}:D{$lRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $allLogsSheet->getStyle("C{$lRow}")->getFont()->setBold(true);
@@ -2242,7 +2296,7 @@ class Export extends BaseController
             $s4,
             'RINCIAN LOG HARIAN OPERASI & DOWNTIME SELURUH RIG BMS',
             "PERIODE OPERASIONAL: {$bulanName} {$tahun}",
-            'R'
+            'S'
         );
 
         $headersBundleLog = [
@@ -2263,6 +2317,7 @@ class Export extends BaseController
             'TOTAL JAM OPERASI (JAM)'  => Alignment::HORIZONTAL_RIGHT,
             'STATUS JOB'               => Alignment::HORIZONTAL_CENTER,
             'REMARK / URAIAN PEKERJAAN'=> Alignment::HORIZONTAL_LEFT,
+            'ATTACHMENT / DOKUMEN'     => Alignment::HORIZONTAL_CENTER,
         ];
 
         $cIdx4 = 2;

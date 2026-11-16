@@ -98,9 +98,15 @@
                 </div>
 
                 <div class="mt-5 pt-3 border-t border-white/[0.06]">
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="text-slate-400 font-mono text-[11px]">Pagu Nilai Kontrak Aktif</span>
+                        <span class="font-num font-bold text-amber-400 tabular-nums text-xs">
+                            <?= (float)($totalNilaiKontrak ?? 0) > 0 ? 'Rp ' . number_format($totalNilaiKontrak / 1_000_000_000_000, 2, ',', '.') . ' Triliun' : '- Belum Ditetapkan -' ?>
+                        </span>
+                    </div>
                     <div class="flex items-center justify-between text-xs mb-1.5">
-                        <span class="text-slate-400">Target Kontrak Maksimal (ODR)</span>
-                        <span class="font-num font-semibold text-slate-200">Rp <?= number_format($totalRevenueTarget / 1_000_000_000, 2, ',', '.') ?> Miliar</span>
+                        <span class="text-slate-400 font-mono text-[11px]">Target ODR Bulanan</span>
+                        <span class="font-num font-semibold text-slate-200 tabular-nums text-xs">Rp <?= number_format($totalRevenueTarget / 1_000_000_000, 2, ',', '.') ?> Miliar</span>
                     </div>
                     <div class="w-full h-2 rounded-full bg-white/[0.06] overflow-hidden">
                         <div class="h-full rounded-full bg-blue-500 transition-all duration-500" style="width: <?= max(2, min(100, $revRatio)) ?>%"></div>
@@ -305,9 +311,31 @@
                         $uti = (float)($s['utilization'] ?? 0) * 100;
                     ?>
                     <tr class="hover:bg-slate-750/60 transition">
-                        <td class="py-2 px-4 font-bold text-white flex items-center gap-2 text-xs">
-                            <span class="w-2.5 h-2.5 rounded-full <?= $uti > 75 ? 'bg-emerald-400' : ($uti > 40 ? 'bg-amber-400' : 'bg-slate-500') ?>"></span>
-                            <span class="simor-copyable cursor-pointer hover:text-sky-400 transition" data-copy="<?= esc($s['kode']) ?>" title="Klik untuk salin kode rig"><?= esc($s['kode']) ?></span>
+                        <td class="py-2 px-4 font-bold text-white text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 <?= $uti > 75 ? 'bg-emerald-400' : ($uti > 40 ? 'bg-amber-400' : 'bg-slate-500') ?>"></span>
+                                <span class="simor-copyable cursor-pointer hover:text-sky-400 transition font-mono font-bold" data-copy="<?= esc($s['kode']) ?>" title="Klik untuk salin kode rig"><?= esc($s['kode']) ?></span>
+                                <span class="text-[11px] text-slate-400 font-normal truncate"><?= esc($s['nama_rig']) ?></span>
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                <?php if (!empty($s['has_kontrak'])): ?>
+                                    <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20" title="Nomor Kontrak Sah">
+                                        <i class="fa-solid fa-file-signature text-[9px] mr-1"></i><?= esc($s['nomor_kontrak']) ?>
+                                    </span>
+                                    <span class="px-1.5 py-0.2 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 font-bold tabular-nums" title="Tarif ODR Kontrak">
+                                        ODR Rp <?= number_format((float)$s['odr'], 0, ',', '.') ?>
+                                    </span>
+                                    <?php if ((float)($s['nilai_kontrak'] ?? 0) > 0): ?>
+                                        <span class="px-1.5 py-0.2 rounded text-[10px] font-mono text-amber-400 bg-amber-500/10 font-bold tabular-nums" title="Pagu Nilai Kontrak">
+                                            Pagu: Rp <?= number_format((float)$s['nilai_kontrak'] / 1_000_000_000, 1, ',', '.') ?>M
+                                        </span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="px-1.5 py-0.2 rounded text-[10px] font-mono text-slate-400 bg-slate-800 border border-slate-700">
+                                        - Belum Ada Kontrak Aktif -
+                                    </span>
+                                <?php endif; ?>
+                            </div>
                         </td>
                         <td class="py-2 px-2 text-center font-num text-[13px] font-bold">
                             <span class="<?= $rel >= 90 ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($rel, 1) ?>%</span>

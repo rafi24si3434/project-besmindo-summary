@@ -11,7 +11,7 @@ class DailyReportModel extends Model
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
     protected $allowedFields = [
-        'rig_id', 'lokasi_id', 'no_well', 'tanggal_mulai', 'tanggal_selesai',
+        'rig_id', 'lokasi_id', 'no_well', 'tanggal_mulai', 'tanggal_selesai', 'target_hari_yearly', 'tanggal_selesai_jadwal',
         'jarak', 'miru_jam', 'ops_jam', 'total_dt', 'total_jam',
         'status_job', 'job_well', 'remark', 'remark_unpaid',
         'file_report', 'file_report_name', 'file_report_size', 'is_report_required',

@@ -13,6 +13,7 @@ class KontrakHistoryModel extends Model
     protected $allowedFields = [
         'kontrak_id',
         'rig_id',
+        'nilai_kontrak',
         'tipe_perubahan',
         'judul',
         'nilai_lama',
@@ -28,7 +29,8 @@ class KontrakHistoryModel extends Model
     public function getHistoryByKontrak(int $kontrakId): array
     {
         return $this->db->table('kontrak_history kh')
-            ->select('kh.*, u.nama, u.username, r.kode as kode_rig')
+            ->select('kh.*, k.nomor_kontrak, k.nilai_kontrak as kontrak_nilai_kontrak, u.nama, u.username, r.kode as kode_rig')
+            ->join('kontrak k', 'k.id = kh.kontrak_id', 'left')
             ->join('users u', 'u.id = kh.user_id', 'left')
             ->join('rigs r', 'r.id = kh.rig_id', 'left')
             ->where('kh.kontrak_id', $kontrakId)
@@ -42,7 +44,7 @@ class KontrakHistoryModel extends Model
     public function getRecentHistory(int $limit = 10): array
     {
         return $this->db->table('kontrak_history kh')
-            ->select('kh.*, k.nomor_kontrak, k.nama_kontrak, u.nama, u.username, r.kode as kode_rig')
+            ->select('kh.*, k.nomor_kontrak, k.nama_kontrak, k.nilai_kontrak as kontrak_nilai_kontrak, u.nama, u.username, r.kode as kode_rig')
             ->join('kontrak k', 'k.id = kh.kontrak_id', 'left')
             ->join('users u', 'u.id = kh.user_id', 'left')
             ->join('rigs r', 'r.id = kh.rig_id', 'left')
@@ -50,13 +52,14 @@ class KontrakHistoryModel extends Model
             ->limit($limit)
             ->get()->getResultArray();
     }
+
     /**
      * Ambil seluruh riwayat kontrak lengkap dengan detail untuk Tab Riwayat
      */
     public function getAllHistory(?int $kontrakId = null, ?int $rigId = null, int $limit = 200): array
     {
         $builder = $this->db->table('kontrak_history kh')
-            ->select('kh.*, k.nomor_kontrak, k.nama_kontrak, k.klien, u.nama as operator_nama, u.username, r.kode as kode_rig, r.nama_rig')
+            ->select('kh.*, k.nomor_kontrak, k.nama_kontrak, k.nilai_kontrak as kontrak_nilai_kontrak, k.klien, u.nama as operator_nama, u.username, r.kode as kode_rig, r.nama_rig')
             ->join('kontrak k', 'k.id = kh.kontrak_id', 'left')
             ->join('users u', 'u.id = kh.user_id', 'left')
             ->join('rigs r', 'r.id = kh.rig_id', 'left')

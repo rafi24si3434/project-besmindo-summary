@@ -647,11 +647,6 @@ $nextNoWellAuto = $maxWellNo + 1;
                     <?php endfor; ?>
                 </select>
 
-                <a href="<?= $tambahSumurUrl ?>" class="h-11 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow-md shadow-sky-950/40 border border-sky-400/40 flex items-center gap-2 transition-all">
-                    <i class="fa-solid fa-plus text-sm"></i>
-                    <span>Tambah Well Job #<?= $nextNoWellAuto ?></span>
-                </a>
-
                 <a href="<?= base_url("daily-report/{$rigId}/{$bulan}/{$tahun}") ?>" class="lh-preset-btn !py-1 !px-2.5">
                     <i class="fa-solid fa-table-list text-sky-500"></i>
                     <span>Daily Report</span>
@@ -690,7 +685,7 @@ $nextNoWellAuto = $maxWellNo + 1;
     <?php endif; ?>
 
     <!-- ═══ 2. WORKSPACE UTAMA: FORM DI KIRI (8 COL) + MONITOR 24 JAM & DAFTAR SUMUR DI KANAN (4 COL) ═══ -->
-    <form method="POST" action="<?= base_url('daily-report/simpan-log') ?>" id="formDailyLog">
+    <form method="POST" action="<?= base_url('daily-report/simpan-log') ?>" id="formDailyLog" enctype="multipart/form-data" data-no-skeleton="true">
         <?= csrf_field() ?>
         <input type="hidden" name="rig_id" value="<?= $rigId ?>">
         <input type="hidden" name="bulan" value="<?= $bulan ?>">
@@ -709,7 +704,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                 <!-- ─── PANEL UTAMA ATAS: 01. SUMUR & TANGGAL + 02. JAM PRODUKTIF (MIRU & OPERASI) LANGSUNG TERLIHAT TANPA SCROLL ─── -->
                 <div class="lh-surface-card p-4 sm:p-5 space-y-3.5">
 
-                    <!-- BARIS HEADER 01: SUMUR & JADWAL + TOMBOL TACTILE BESAR ALIHKAN KE /daily-report/tambah -->
+                    <!-- BARIS HEADER 01: SUMUR, JADWAL & WIDGET UPLOAD DOKUMEN LAPORAN HARIAN (KOMPAK & SENIOR-PROOF) -->
                     <div class="flex flex-wrap items-center justify-between gap-3 lh-divider-b pb-3.5">
                         <div class="flex flex-wrap items-center gap-2.5 min-w-0">
                             <span class="w-6 h-6 rounded-md lh-badge-sky font-mono text-xs font-black flex items-center justify-center shrink-0">01</span>
@@ -718,30 +713,126 @@ $nextNoWellAuto = $maxWellNo + 1;
                                     <h3 class="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider lh-text-title">
                                         Sumur (Well), Tanggal Operasi &amp; Status Pekerjaan
                                     </h3>
+                                    <span id="badgeYearlyMtc" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                                        <i class="fa-solid fa-screwdriver-wrench text-[10px]"></i>
+                                        <span>YEARLY MAINTENANCE (YARD BMS)</span>
+                                        <span id="badgeYearlyTargetText" class="text-[10px] font-mono font-bold text-purple-300"></span>
+                                    </span>
                                     <span id="wellScheduleNotice" class="inline-flex items-center text-[11px] lh-text-muted"></span>
                                 </div>
                                 <p class="text-[11px] lh-text-muted mt-0.5">
-                                    Selesai mengisi jadwal sumur ini? Klik tombol <strong>Tambah Well Job Baru (Well #<?= $nextNoWellAuto ?>)</strong> di kanan.
+                                    Lampiran berkas laporan harian: <span id="lblActiveDateFile" class="font-bold font-mono text-sky-400">-</span>
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Prominent Tactile CTA Button -> Direct to /daily-report/tambah -->
-                        <a href="<?= $tambahSumurUrl ?>"
-                            class="lh-btn-new-well shrink-0 min-h-[48px] h-12 !px-4"
-                            title="Buka halaman pendaftaran Well Job Baru (Well #<?= $nextNoWellAuto ?>)">
-                            <span class="lh-btn-new-well-icon">
-                                <i class="fa-solid fa-plus"></i>
-                            </span>
-                            <span class="flex flex-col text-left leading-tight pr-1">
-                                <span class="text-xs sm:text-[13px] font-extrabold tracking-tight">
-                                    Tambah Well Job Baru (Well #<?= $nextNoWellAuto ?>)
-                                </span>
-                                <span class="text-[10px] text-sky-100/90 font-medium">
-                                    Lanjut ke well job berikutnya →
-                                </span>
-                            </span>
-                        </a>
+                        <!-- ─── COMPACT WIDGET: UPLOAD LAPORAN HARIAN PER TANGGAL (PENGGANTI TOMBOL TAMBAH WELL) ─── -->
+                        <div id="sectionFileUpload" class="shrink-0 transition-all">
+                            <!-- Input File Hidden (Mengikat form POST multipart) -->
+                            <input type="file" name="file_report" id="inputFileReport"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"
+                                   class="hidden" style="display: none !important;" onchange="onFileReportChange(this)">
+
+                            <!-- State 1: Dropzone / Button Saat Belum Ada File (Ukuran Kompak h-9 / 36px) -->
+                            <div id="dropzoneArea" onclick="document.getElementById('inputFileReport').click()"
+                                class="h-9 px-3 py-1 rounded-xl border border-dashed border-sky-500/50 hover:border-sky-400 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 flex items-center gap-2.5 transition cursor-pointer select-none group shrink-0 shadow-sm"
+                                title="Klik untuk memilih berkas dokumen laporan harian untuk tanggal operasi ini">
+                                <div class="w-6 h-6 rounded-lg bg-sky-500/20 group-hover:bg-sky-500/30 text-sky-400 flex items-center justify-center text-xs shrink-0 transition">
+                                    <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+                                </div>
+                                <div class="flex flex-col text-left leading-tight pr-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">
+                                            Upload Laporan Harian
+                                        </span>
+                                        <span id="badgeUploadRequired" class="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse">
+                                            <i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Wajib
+                                        </span>
+                                    </div>
+                                    <span class="text-[9.5px] text-slate-400 group-hover:text-slate-300">
+                                        PDF, JPG, PNG, DOCX, XLSX (Maks 20MB)
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- State 2: Preview File Lokal yang Baru Dipilih (Sebelum Simpan) -->
+                            <div id="selectedFilePreview" class="hidden h-9 px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-between gap-2 shrink-0 shadow-sm" style="display: none;">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="w-6 h-6 rounded-lg bg-sky-500/25 text-sky-300 flex items-center justify-center text-xs shrink-0">
+                                        <i class="fa-solid fa-file-arrow-up text-[11px]"></i>
+                                    </div>
+                                    <div class="min-w-0 leading-tight">
+                                        <span id="selectedFileName" class="text-xs font-bold text-white truncate max-w-[130px] sm:max-w-[190px] block">file.pdf</span>
+                                        <span id="selectedFileSize" class="text-[9.5px] font-mono text-sky-300/80 block">Siap diunggah</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="previewLocalSelectedFile()"
+                                        class="h-6 px-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition"
+                                        title="Pratinjau berkas yang dipilih">
+                                        <i class="fa-solid fa-eye text-[9px]"></i>
+                                        <span class="hidden sm:inline">Preview</span>
+                                    </button>
+                                    <button type="button" onclick="cancelSelectedFile()"
+                                        class="h-6 px-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition"
+                                        title="Batalkan pilihan">
+                                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- State 3: File yang Sudah Terlampir & Tersimpan di Database untuk Tanggal Ini -->
+                            <div id="existingFileBox" class="hidden h-9 px-2.5 py-1 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between gap-2 shrink-0 shadow-sm" style="display: none;">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs shrink-0">
+                                        <i class="fa-solid fa-file-lines text-[11px]"></i>
+                                    </div>
+                                    <div class="min-w-0 leading-tight">
+                                        <div class="flex items-center gap-1.5">
+                                            <span id="existingFileName" class="text-xs font-bold text-white truncate max-w-[120px] sm:max-w-[180px] block">Laporan.pdf</span>
+                                            <span class="px-1.5 py-0.2 rounded text-[8.5px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TERLAMPIR</span>
+                                        </div>
+                                        <span id="existingFileSize" class="text-[9.5px] font-mono text-slate-400 block">-</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <!-- Tombol Overview / Preview Modal -->
+                                    <button type="button" onclick="previewCurrentLogDocument()" id="btnPreviewExistingFile"
+                                        class="h-6 px-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition"
+                                        title="Lihat Pratinjau Dokumen">
+                                        <i class="fa-solid fa-eye text-[9px]"></i>
+                                        <span class="hidden sm:inline">Lihat</span>
+                                    </button>
+
+                                    <!-- Tombol Unduh Berkas Asli -->
+                                    <a id="btnDownloadExistingFile" href="#" target="_blank"
+                                        class="h-6 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10.5px] font-bold flex items-center gap-1 transition"
+                                        title="Unduh Berkas Laporan">
+                                        <i class="fa-solid fa-download text-[9px]"></i>
+                                    </a>
+
+                                    <!-- Link view jika script membutuhkan elemen dengan ID ini -->
+                                    <a id="btnViewExistingFile" href="#" target="_blank" class="hidden" style="display: none !important;"></a>
+
+                                    <!-- Tombol Ganti Berkas -->
+                                    <button type="button" onclick="triggerReplaceFile()"
+                                        class="h-6 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition"
+                                        title="Ganti Dokumen Tanggal Ini">
+                                        <i class="fa-solid fa-arrow-up-from-bracket text-[9px]"></i>
+                                        <span class="hidden sm:inline">Ganti</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alert Banner Jika Validasi File Gagal (Diletakkan tepat di bawah header) -->
+                    <div id="fileUploadErrorBanner" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-rose-400 text-sm shrink-0"></i>
+                        <div class="flex-1 min-w-0">
+                            <strong class="font-bold text-rose-200">Lampiran Laporan Harian Wajib Disertakan:</strong>
+                            <span id="fileUploadErrorMessage" class="text-[11px] ml-1">Silakan pilih berkas dokumen laporan harian untuk tanggal operasi ini.</span>
+                        </div>
                     </div>
 
                     <!-- BARIS KONTROL 1 BARIS (SUMUR + TANGGAL + JARAK + STATUS) -->
@@ -1493,6 +1584,18 @@ $nextNoWellAuto = $maxWellNo + 1;
                         </td>
                         <td class="px-4 py-3 text-center whitespace-nowrap" onclick="event.stopPropagation()">
                             <div class="inline-flex items-center gap-1.5">
+                                <?php if (!empty($lg['file_report'])): ?>
+                                    <button type="button"
+                                        onclick='previewLogFileDirect(<?= json_encode([
+                                            "file_report" => $lg["file_report"],
+                                            "file_report_name" => $lg["file_report_name"] ?? $lg["file_report"],
+                                            "id" => $lg["id"]
+                                        ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
+                                        class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition cursor-pointer"
+                                        title="Lihat Berkas Laporan Harian (<?= esc($lg['file_report_name'] ?: $lg['file_report']) ?>)">
+                                        <i class="fa-solid fa-file-lines mr-1"></i> Berkas
+                                    </button>
+                                <?php endif; ?>
                                 <button type="button"
                                     onclick='loadLogToForm(<?= json_encode($lg, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, true)'
                                     class="px-2.5 py-1 rounded-lg lh-badge-sky text-[11px] font-bold transition cursor-pointer">
@@ -1521,6 +1624,86 @@ $nextNoWellAuto = $maxWellNo + 1;
 
 <?= $this->endSection() ?>
 
+<?= $this->section('modals') ?>
+<!-- ═════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL OVERVIEW / PREVIEW DOKUMEN LAPORAN HARIAN                     -->
+<!-- ═════════════════════════════════════════════════════════════════════ -->
+<div id="modalPreviewDokumenLog" class="simor-modal-backdrop hidden" style="display: none !important;" onclick="if(event.target===this) closeModalPreviewDokumen()">
+    <div class="simor-modal-dialog relative w-full max-w-5xl rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-5 sm:p-6 flex flex-col max-h-[92vh] overflow-hidden" onclick="event.stopPropagation()">
+        <!-- Header Modal -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 text-lg shrink-0">
+                    <i class="fa-solid fa-file-contract"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h3 id="previewDocModalTitle" class="text-base font-extrabold text-white truncate max-w-sm sm:max-w-md">Dokumen Laporan</h3>
+                        <span id="previewDocModalBadge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">PDF</span>
+                    </div>
+                    <p id="previewDocModalSubtitle" class="text-xs text-slate-400 mt-0.5 truncate">Pratinjau berkas laporan harian operasi rig</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="btnDocModalDownload" href="#" target="_blank"
+                    class="h-9 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow">
+                    <i class="fa-solid fa-download text-xs"></i>
+                    <span>Unduh Asli</span>
+                </a>
+                <button type="button" onclick="closeModalPreviewDokumen()"
+                    class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Body Pratinjau Dokumen -->
+        <div class="py-4 flex-1 overflow-auto min-h-[360px] sm:min-h-[480px] flex flex-col items-center justify-center bg-slate-950/60 rounded-2xl border border-slate-800/80 my-3 p-2 relative">
+            <div id="previewDocLoader" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/80 gap-3 z-10 transition-opacity" style="display: none;">
+                <i class="fa-solid fa-circle-notch fa-spin text-3xl text-sky-400"></i>
+                <span class="text-xs font-mono text-slate-300">Memuat pratinjau dokumen...</span>
+            </div>
+
+            <!-- Frame PDF / Dokumen Browser-Supported -->
+            <iframe id="previewDocIframe" src="about:blank" class="w-full h-full min-h-[450px] rounded-xl border-0 hidden" style="display: none;"></iframe>
+
+            <!-- Wrapper Gambar jika PNG/JPG -->
+            <div id="previewDocImageWrapper" class="max-w-full max-h-[70vh] overflow-auto hidden flex items-center justify-center" style="display: none;">
+                <img id="previewDocImage" alt="" class="max-w-full max-h-[68vh] rounded-xl object-contain shadow-lg border border-slate-700/50">
+            </div>
+
+            <!-- Fallback Dokumen Lain (Word / Excel / ZIP) -->
+            <div id="previewDocFallback" class="hidden flex-col items-center justify-center text-center p-6 max-w-md" style="display: none;">
+                <div class="w-16 h-16 rounded-3xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-2xl mb-3">
+                    <i class="fa-solid fa-file-lines"></i>
+                </div>
+                <h4 class="text-sm font-bold text-white mb-1">Dokumen Terlampir</h4>
+                <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                    Format berkas ini (<span id="fallbackDocExt" class="font-mono text-amber-300 font-bold">DOC</span>) tidak dapat dirender langsung di dalam browser. Silakan unduh dokumen untuk membukanya di aplikasi terkait.
+                </p>
+                <a id="fallbackDocDownloadBtn" href="#" target="_blank"
+                    class="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs inline-flex items-center gap-2 transition shadow">
+                    <i class="fa-solid fa-cloud-arrow-down"></i>
+                    <span>Unduh Dokumen Sekarang</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer Modal -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs text-slate-400 shrink-0 mt-auto font-mono">
+            <span class="flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check text-emerald-400 text-[10px]"></i>
+                Single Source of Truth Daily Report Attachment
+            </span>
+            <button type="button" onclick="closeModalPreviewDokumen()"
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer transition">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+<?= $this->endSection() ?>
+
 <?= $this->section('scripts') ?>
 <script>
     const periodMinDate = '<?= sprintf('%04d-%02d-01', $tahun, $bulan) ?>';
@@ -1532,6 +1715,368 @@ $nextNoWellAuto = $maxWellNo + 1;
         const key = `${lg.daily_report_id}_${lg.tanggal}`;
         logsByWellDateMap[key] = lg;
     });
+
+    let localPreviewBlobUrl = null;
+
+    function closeModalPreviewDokumen() {
+        const modal = document.getElementById('modalPreviewDokumenLog');
+        if (modal) {
+            modal.style.setProperty('display', 'none', 'important');
+            modal.classList.add('hidden');
+        }
+        const iframe = document.getElementById('previewDocIframe');
+        if (iframe) {
+            iframe.src = 'about:blank';
+            iframe.style.display = 'none';
+        }
+        const imgEl = document.getElementById('previewDocImage');
+        if (imgEl) imgEl.removeAttribute('src');
+        const imgWrap = document.getElementById('previewDocImageWrapper');
+        if (imgWrap) imgWrap.style.display = 'none';
+        const fallback = document.getElementById('previewDocFallback');
+        if (fallback) fallback.style.display = 'none';
+        const loader = document.getElementById('previewDocLoader');
+        if (loader) loader.style.display = 'none';
+        if (typeof unlockModalScroll === 'function') unlockModalScroll();
+    }
+
+    function previewLogFileDirect(data) {
+        if (!data || !data.file_report) return;
+        const fileName = data.file_report_name || data.file_report;
+        const fileExt = fileName.split('.').pop().toLowerCase();
+        const fileUrl = `<?= base_url('daily-report/view-lampiran-log') ?>/${data.id}`;
+        const downloadUrl = `<?= base_url('daily-report/download-lampiran-log') ?>/${data.id}`;
+        displayFileInPreviewModal(fileName, fileExt, fileUrl, downloadUrl);
+    }
+
+    function previewCurrentLogDocument() {
+        const sel = document.getElementById('selectWell');
+        const tgl = document.getElementById('inputTanggal');
+        if (!sel || !tgl) return;
+
+        const wellKey = `${sel.value}_${tgl.value}`;
+        const logData = logsByWellDateMap[wellKey];
+        if (!logData || !logData.file_report) {
+            alert('Belum ada berkas dokumen laporan untuk tanggal ini.');
+            return;
+        }
+
+        const fileName = logData.file_report_name || logData.file_report;
+        const fileExt = fileName.split('.').pop().toLowerCase();
+        const fileUrl = `<?= base_url('daily-report/view-lampiran-log') ?>/${logData.id}`;
+        const downloadUrl = `<?= base_url('daily-report/download-lampiran-log') ?>/${logData.id}`;
+        displayFileInPreviewModal(fileName, fileExt, fileUrl, downloadUrl);
+    }
+
+    function previewLocalSelectedFile() {
+        const inp = document.getElementById('inputFileReport');
+        if (!inp || !inp.files || !inp.files[0]) return;
+
+        const file = inp.files[0];
+        const fileName = file.name;
+        const fileExt = fileName.split('.').pop().toLowerCase();
+
+        if (localPreviewBlobUrl) URL.revokeObjectURL(localPreviewBlobUrl);
+        localPreviewBlobUrl = URL.createObjectURL(file);
+
+        displayFileInPreviewModal(fileName, fileExt, localPreviewBlobUrl, localPreviewBlobUrl);
+    }
+
+    function displayFileInPreviewModal(fileName, fileExt, viewUrl, downloadUrl) {
+        const titleEl = document.getElementById('previewDocModalTitle');
+        const badgeEl = document.getElementById('previewDocModalBadge');
+        const dlBtn   = document.getElementById('btnDocModalDownload');
+
+        if (titleEl) titleEl.textContent = fileName;
+        if (badgeEl) badgeEl.textContent = fileExt.toUpperCase();
+        if (dlBtn) dlBtn.href = downloadUrl;
+
+        const loader   = document.getElementById('previewDocLoader');
+        const iframe   = document.getElementById('previewDocIframe');
+        const imgWrap  = document.getElementById('previewDocImageWrapper');
+        const imgEl    = document.getElementById('previewDocImage');
+        const fallback = document.getElementById('previewDocFallback');
+
+        if (loader) {
+            loader.style.setProperty('display', 'flex', 'important');
+            loader.classList.remove('hidden');
+        }
+        if (iframe) {
+            iframe.style.setProperty('display', 'none', 'important');
+            iframe.classList.add('hidden');
+        }
+        if (imgWrap) {
+            imgWrap.style.setProperty('display', 'none', 'important');
+            imgWrap.classList.add('hidden');
+        }
+        if (fallback) {
+            fallback.style.setProperty('display', 'none', 'important');
+            fallback.classList.add('hidden');
+        }
+
+        const modal = document.getElementById('modalPreviewDokumenLog');
+        if (modal) {
+            modal.style.setProperty('display', 'flex', 'important');
+            modal.classList.remove('hidden');
+        }
+        if (typeof lockModalScroll === 'function') lockModalScroll();
+
+        const imageExtensions = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'];
+        const isPdf = (fileExt === 'pdf');
+        const isImage = imageExtensions.includes(fileExt);
+
+        if (isPdf) {
+            if (iframe) {
+                iframe.src = viewUrl;
+                iframe.onload = () => {
+                    if (loader) {
+                        loader.style.setProperty('display', 'none', 'important');
+                        loader.classList.add('hidden');
+                    }
+                    iframe.style.setProperty('display', 'block', 'important');
+                    iframe.classList.remove('hidden');
+                };
+            }
+        } else if (isImage) {
+            if (imgEl && imgWrap) {
+                imgEl.src = viewUrl;
+                imgEl.onload = () => {
+                    if (loader) {
+                        loader.style.setProperty('display', 'none', 'important');
+                        loader.classList.add('hidden');
+                    }
+                    imgWrap.style.setProperty('display', 'flex', 'important');
+                    imgWrap.classList.remove('hidden');
+                };
+            }
+        } else {
+            if (loader) {
+                loader.style.setProperty('display', 'none', 'important');
+                loader.classList.add('hidden');
+            }
+            const extEl = document.getElementById('fallbackDocExt');
+            const fbDl  = document.getElementById('fallbackDocDownloadBtn');
+            if (extEl) extEl.textContent = fileExt.toUpperCase();
+            if (fbDl) fbDl.href = downloadUrl;
+            if (fallback) {
+                fallback.style.setProperty('display', 'flex', 'important');
+                fallback.classList.remove('hidden');
+            }
+        }
+    }
+
+    function updateFileAttachmentUI(logData) {
+        const curDate = document.getElementById('inputTanggal') ? document.getElementById('inputTanggal').value : '';
+        const dateFormatted = formatShortIndoDate(curDate);
+
+        const inputFile = document.getElementById('inputFileReport');
+        if (inputFile) inputFile.value = '';
+
+        const preview = document.getElementById('selectedFilePreview');
+        if (preview) {
+            preview.style.setProperty('display', 'none', 'important');
+            preview.classList.add('hidden');
+        }
+
+        const errBanner = document.getElementById('fileUploadErrorBanner');
+        if (errBanner) errBanner.classList.add('hidden');
+
+        const sectionUpload = document.getElementById('sectionFileUpload');
+        if (sectionUpload) sectionUpload.classList.remove('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
+
+        const lblDate = document.getElementById('lblActiveDateFile');
+        if (lblDate) lblDate.textContent = dateFormatted;
+
+        const existingBox = document.getElementById('existingFileBox');
+        const dropzoneArea = document.getElementById('dropzoneArea');
+        const badgeRequired = document.getElementById('badgeUploadRequired');
+
+        const hasFile = Boolean(logData && logData.file_report);
+
+        if (hasFile) {
+            if (existingBox) {
+                existingBox.style.setProperty('display', 'flex', 'important');
+                existingBox.classList.remove('hidden');
+            }
+            if (dropzoneArea) {
+                dropzoneArea.style.setProperty('display', 'none', 'important');
+                dropzoneArea.classList.add('hidden');
+            }
+            if (badgeRequired) {
+                badgeRequired.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                badgeRequired.innerHTML = '<i class="fa-solid fa-check mr-0.5"></i>Terlampir';
+            }
+
+            const nameEl = document.getElementById('existingFileName');
+            if (nameEl) nameEl.textContent = logData.file_report_name || logData.file_report;
+
+            const sizeEl = document.getElementById('existingFileSize');
+            if (sizeEl) {
+                const kb = logData.file_report_size ? (logData.file_report_size / 1024).toFixed(1) + ' KB' : '';
+                sizeEl.textContent = kb ? `${kb} · ${dateFormatted}` : dateFormatted;
+            }
+
+            const btnView = document.getElementById('btnViewExistingFile');
+            if (btnView) btnView.href = `<?= base_url('daily-report/view-lampiran-log') ?>/${logData.id}`;
+
+            const btnDl = document.getElementById('btnDownloadExistingFile');
+            if (btnDl) btnDl.href = `<?= base_url('daily-report/download-lampiran-log') ?>/${logData.id}`;
+
+        } else {
+            if (existingBox) {
+                existingBox.style.setProperty('display', 'none', 'important');
+                existingBox.classList.add('hidden');
+            }
+            if (dropzoneArea) {
+                dropzoneArea.style.setProperty('display', 'flex', 'important');
+                dropzoneArea.classList.remove('hidden');
+            }
+            if (badgeRequired) {
+                badgeRequired.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse';
+                badgeRequired.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Wajib';
+            }
+        }
+    }
+
+    function triggerReplaceFile() {
+        const dropzoneArea = document.getElementById('dropzoneArea');
+        if (dropzoneArea) {
+            dropzoneArea.classList.remove('hidden');
+            const inp = document.getElementById('inputFileReport');
+            if (inp) inp.click();
+        }
+    }
+
+    function onFileReportChange(input) {
+        const preview = document.getElementById('selectedFilePreview');
+        const nameEl  = document.getElementById('selectedFileName');
+        const sizeEl  = document.getElementById('selectedFileSize');
+        const errBanner = document.getElementById('fileUploadErrorBanner');
+        if (errBanner) errBanner.classList.add('hidden');
+
+        const sectionUpload = document.getElementById('sectionFileUpload');
+        if (sectionUpload) sectionUpload.classList.remove('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
+
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            if (file.size > 20 * 1024 * 1024) {
+                alert('Ukuran file melebihi batas 20MB. Harap pilih file yang lebih kecil.');
+                input.value = '';
+                if (preview) preview.classList.add('hidden');
+                return;
+            }
+            if (nameEl) nameEl.textContent = file.name;
+            if (sizeEl) sizeEl.textContent = `Ukuran: ${sizeMb} MB · Siap diunggah`;
+            if (preview) preview.classList.remove('hidden');
+        } else {
+            if (preview) preview.classList.add('hidden');
+        }
+    }
+
+    function cancelSelectedFile() {
+        const input = document.getElementById('inputFileReport');
+        if (input) input.value = '';
+        const preview = document.getElementById('selectedFilePreview');
+        if (preview) preview.classList.add('hidden');
+
+        const sel = document.getElementById('selectWell');
+        const tgl = document.getElementById('inputTanggal');
+        const wellKey = (sel && tgl) ? `${sel.value}_${tgl.value}` : '';
+        updateFileAttachmentUI(logsByWellDateMap[wellKey] || null);
+    }
+
+    function validateDailyAttachment(targetDate = null) {
+        const sel = document.getElementById('selectWell');
+        if (!sel || !sel.value) return true;
+
+        const tglInput = document.getElementById('inputTanggal');
+        const curDate = targetDate || (tglInput ? tglInput.value : '');
+        if (!curDate) return true;
+
+        const wellKey = `${sel.value}_${curDate}`;
+        const existingLog = logsByWellDateMap[wellKey];
+        const hasExistingFile = Boolean(existingLog && existingLog.file_report);
+
+        const inputFile = document.getElementById('inputFileReport');
+        const hasNewFile = Boolean(inputFile && inputFile.files && inputFile.files.length > 0);
+
+        if (!hasExistingFile && !hasNewFile) {
+            if (window.SimorSkeleton) window.SimorSkeleton.hide();
+            if (window.SimorProgressBar) window.SimorProgressBar.done();
+
+            const dateFmt = formatShortIndoDate(curDate);
+            const alertMsg = `Wajib mengunggah File Laporan Harian untuk tanggal ini (${dateFmt}) sebelum menyimpan atau melanjutkan ke hari berikutnya!`;
+
+            const errBanner = document.getElementById('fileUploadErrorBanner');
+            const errMsg = document.getElementById('fileUploadErrorMessage');
+            if (errBanner) errBanner.classList.remove('hidden');
+            if (errMsg) errMsg.textContent = alertMsg;
+
+            const sectionUpload = document.getElementById('sectionFileUpload');
+            if (sectionUpload) {
+                sectionUpload.classList.add('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
+                sectionUpload.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            if (inputFile) {
+                setTimeout(() => inputFile.focus(), 300);
+            }
+
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Wajib Upload File Laporan',
+                    text: alertMsg,
+                    confirmButtonColor: '#0284c7',
+                    confirmButtonText: 'Unggah Sekarang'
+                });
+            } else {
+                alert(`⚠️ PERINGATAN:
+${alertMsg}`);
+            }
+
+            return false;
+        }
+
+        const errBanner = document.getElementById('fileUploadErrorBanner');
+        if (errBanner) errBanner.classList.add('hidden');
+        const sectionUpload = document.getElementById('sectionFileUpload');
+        if (sectionUpload) {
+            sectionUpload.classList.remove('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
+        }
+
+        return true;
+    }
+
+    function validateDailyLogForm() {
+        const grandTotal = parseFloat(document.getElementById('grandTotalDaily')?.value || '0');
+        const curDate = document.getElementById('inputTanggal')?.value || '';
+
+        if (grandTotal > 24.001) {
+            const excess = (grandTotal - 24.0).toFixed(2);
+            const msg = `Total akumulasi jam harian pada tanggal ini (${grandTotal.toFixed(2)} Jam) MELEBIHI batas 24.00 jam per hari kalender (kelebihan ${excess} jam).
+
+Sistem membatalkan pengiriman formulir.`;
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Melebihi Batas 24 Jam',
+                    text: msg,
+                    confirmButtonColor: '#ef4444'
+                });
+            } else {
+                alert(`⚠️ PERINGATAN:
+${msg}`);
+            }
+            return false;
+        }
+
+        if (!validateDailyAttachment(curDate)) {
+            return false;
+        }
+
+        return true;
+    }
 
     function getOtherWellsInfoOnDate(currentWellId, dateStr) {
         let otherHours = 0;
@@ -2182,6 +2727,7 @@ $nextNoWellAuto = $maxWellNo + 1;
         badge.textContent = `Input Baru (${document.getElementById('inputTanggal').value})`;
 
         highlightActiveHistoryRow('');
+        updateFileAttachmentUI(null);
         calcDailyTotal();
     }
 
@@ -2791,6 +3337,16 @@ $nextNoWellAuto = $maxWellNo + 1;
             return;
         }
 
+        const tglInput = document.getElementById('inputTanggal');
+        const curDate = tglInput ? tglInput.value : '';
+
+        // Validasi Wajib Upload Lampiran File Laporan Harian untuk hari aktif sebelum tambah hari
+        if (!validateDailyAttachment(curDate)) {
+            if (window.SimorSkeleton) window.SimorSkeleton.hide();
+            if (window.SimorProgressBar) window.SimorProgressBar.done();
+            return;
+        }
+
         const opt = sel.options[sel.selectedIndex];
         const wellId = sel.value;
         const wNo = opt.getAttribute('data-nowell') || '';
@@ -3239,6 +3795,13 @@ $nextNoWellAuto = $maxWellNo + 1;
 
         const curWellId = sel.value;
         const curDateStr = tglInput.value;
+
+        // Validasi Wajib Upload Lampiran File Laporan Harian sebelum selesaikan well
+        if (!validateDailyAttachment(curDateStr)) {
+            if (window.SimorSkeleton) window.SimorSkeleton.hide();
+            if (window.SimorProgressBar) window.SimorProgressBar.done();
+            return;
+        }
         const otherInfo = getOtherWellsInfoOnDate(curWellId, curDateStr);
         const combinedDayTotal = grandTotal + otherInfo.hours;
 
@@ -3369,6 +3932,7 @@ $nextNoWellAuto = $maxWellNo + 1;
         }
 
         highlightActiveHistoryRow(`${data.daily_report_id}_${data.tanggal}`);
+        updateFileAttachmentUI(data);
         calcDailyTotal();
 
         if (shouldScroll) {
@@ -3426,6 +3990,26 @@ $nextNoWellAuto = $maxWellNo + 1;
         }
 
         calcDailyTotal();
+
+        // Wire validation to form submit with anti-freeze skeleton guard
+        const formMain = document.getElementById('formDailyLog');
+        if (formMain) {
+            formMain.addEventListener('submit', function(e) {
+                if (!validateDailyLogForm()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    if (window.SimorSkeleton) window.SimorSkeleton.hide();
+                    if (window.SimorProgressBar) window.SimorProgressBar.done();
+                    const btnSub = document.getElementById('btnSubmitDaily');
+                    if (btnSub && !btnSub.classList.contains('is-error')) {
+                        btnSub.disabled = false;
+                    }
+                    return false;
+                }
+                if (window.SimorProgressBar) window.SimorProgressBar.start();
+                if (window.SimorSkeleton) window.SimorSkeleton.show(150, 'MENYIMPAN & MENYINKRONKAN TELEMETRI...');
+            });
+        }
     });
 </script>
 <?= $this->endSection() ?>

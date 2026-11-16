@@ -376,10 +376,66 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                                 Status Pekerjaan
                             </label>
                             <select id="selectStatusWell" name="status_job" class="wf-input w-full px-2.5 font-bold text-xs cursor-pointer">
-                                <option value="JOB PROGRESS" <?= ($curStatus !== 'JOB COMPLETED' && $curStatus !== 'JOB SUSPEND') ? 'selected' : '' ?>>ON PROGRESS</option>
+                                <option value="JOB PROGRESS" <?= ($curStatus !== 'JOB COMPLETED' && $curStatus !== 'JOB SUSPEND' && $curStatus !== 'YEARLY MAINTENANCE') ? 'selected' : '' ?>>ON PROGRESS</option>
+                                <option value="YEARLY MAINTENANCE" <?= ($curStatus === 'YEARLY MAINTENANCE') ? 'selected' : '' ?>>YEARLY MAINTENANCE (Pemeliharaan Tahunan)</option>
                                 <option value="JOB COMPLETED" <?= ($curStatus === 'JOB COMPLETED') ? 'selected' : '' ?>>JOB COMPLETED</option>
                                 <option value="JOB SUSPEND" <?= ($curStatus === 'JOB SUSPEND') ? 'selected' : '' ?>>JOB SUSPEND</option>
                             </select>
+                        </div>
+                    </div>
+
+
+                    <!-- ─── PANEL KHUSUS: PENGATURAN ALOKASI YEARLY MAINTENANCE (YARD BMS) ─── -->
+                    <div id="panelYearlyMaintenance" class="<?= ($curStatus === 'YEARLY MAINTENANCE') ? '' : 'hidden' ?> wf-sub-box p-4 border-l-4 border-l-purple-500 bg-purple-500/5 space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-screwdriver-wrench text-sm"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-black uppercase tracking-wider text-purple-400">
+                                        Alokasi Jadwal Yearly Maintenance (YARD BMS)
+                                    </h4>
+                                    <p class="text-[11px] wf-muted leading-tight mt-0.5">
+                                        Armada rig berada di <strong>YARD BMS</strong>. Tentukan alokasi batas hari jadwal pemeliharaan tahunan.
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                YARD BMS (ID 1333)
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-1">
+                            <div class="sm:col-span-5">
+                                <label for="inputTargetHariYearly" class="block text-xs font-bold wf-title mb-1">
+                                    Target Kuota Hari <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="inputTargetHariYearly" name="target_hari_yearly" min="1" max="90"
+                                        value="<?= (int)old('target_hari_yearly', $report['target_hari_yearly'] ?? 7) ?>"
+                                        oninput="calcYearlyEndDate()"
+                                        class="wf-input w-full px-3 pr-14 font-mono font-black text-sm">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold wf-muted pointer-events-none">Hari</span>
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-7">
+                                <label class="block text-xs font-bold wf-title mb-1">
+                                    Batas Akhir Jadwal (Over-Schedule Deadline)
+                                </label>
+                                <div class="wf-input flex items-center px-3 text-xs font-mono font-bold text-amber-400 bg-amber-500/10 border-amber-500/30" id="previewYearlyEndSchedule">
+                                    <i class="fa-solid fa-calendar-check text-xs text-amber-500 mr-2"></i>
+                                    <span id="labelYearlyEndDate">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-[11px] p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-start gap-2">
+                            <i class="fa-solid fa-circle-exclamation text-rose-400 mt-0.5 shrink-0"></i>
+                            <span>
+                                <strong>Ketentuan Komersial Kontrak Migas:</strong> Jika pengerjaan pemeliharaan melebihi target hari yang ditentukan di atas, seluruh jam operasi hari berikutnya otomatis mendapatkan penalti <strong>UNPAID (0%)</strong>.
+                            </span>
                         </div>
                     </div>
 
@@ -617,6 +673,26 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
         return res;
     }
 
+    function calcYearlyEndDate() {
+        const startEl = document.getElementById('inputTglMulai');
+        const targetEl = document.getElementById('inputTargetHariYearly');
+        const labelEl = document.getElementById('labelYearlyEndDate');
+        if (!startEl || !targetEl || !labelEl) return;
+        const startVal = startEl.value;
+        const days = parseInt(targetEl.value, 10) || 7;
+        if (!startVal) {
+            labelEl.textContent = '-';
+            return;
+        }
+        const d = new Date(startVal + 'T00:00:00');
+        d.setDate(d.getDate() + (days - 1));
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const fmt = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        labelEl.textContent = `${dd}/${mm}/${yyyy} (${fmt}) · Kuota ${days} Hari`;
+    }
+
     function syncWellStartDate() {
         const startEl  = document.getElementById('inputTglMulai');
         const prevDate = document.getElementById('previewWellDateCard');
@@ -626,6 +702,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
             const fmt = (d) => d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
             prevDate.textContent = `Mulai: ${fmt(d1)}`;
         }
+        calcYearlyEndDate();
     }
 
     function syncWellDateRange() {
@@ -795,6 +872,24 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                 closeLokasiDropdown();
             }
         });
+
+        // Handler perubahan Status Pekerjaan (Yearly Maintenance)
+        const statusEl = document.getElementById('selectStatusWell');
+        if (statusEl) {
+            statusEl.addEventListener('change', () => {
+                const isYearly = statusEl.value === 'YEARLY MAINTENANCE';
+                const panelYearly = document.getElementById('panelYearlyMaintenance');
+                const inputJarak = document.getElementById('inputJarakWell');
+                if (panelYearly) panelYearly.classList.toggle('hidden', !isYearly);
+                if (isYearly) {
+                    // Otomatis pilih YARD BMS (ID 1333) dan nol-kan jarak
+                    selectLokasi(1333, 'YARD BMS');
+                    if (inputJarak) inputJarak.value = '0';
+                    calcYearlyEndDate();
+                }
+            });
+        }
+        calcYearlyEndDate();
     });
     function handleReportFileSelected(input) {
         const file = input.files && input.files[0];

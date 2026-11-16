@@ -134,6 +134,7 @@ foreach ($annualData as $rigId => $item) {
 
     $tableRows[] = [
         'r'             => $r,
+        'kontrakSah'    => $item['kontrakSah'] ?? null,
         'monthsByNum'   => $monthsByNum,
         'sumWellJob'    => $sumWellJob,
         'sumRevTarget'  => $sumRevTarget,
@@ -739,9 +740,21 @@ $topRelRig = $sortedByRel[0] ?? null;
                                     <?= esc($r['kode']) ?>
                                 </a>
                             </td>
-                            <td class="text-left">
+                            <td class="text-left py-2">
                                 <div class="font-bold text-[#0f172a]"><?= esc($r['nama_rig']) ?></div>
-                                <div class="text-[10px] font-num text-slate-600">ODR: Rp <?= number_format((float)$r['odr'], 0, ',', '.') ?>/hari</div>
+                                <?php if (!empty($row['kontrakSah'])): ?>
+                                    <div class="text-[10px] font-mono text-blue-700 flex items-center gap-1 font-semibold mt-0.5" title="Kontrak Sah: <?= esc($row['kontrakSah']['nomor_kontrak']) ?>">
+                                        <i class="fa-solid fa-file-contract text-[9px]"></i>
+                                        <span class="truncate max-w-[200px]"><?= esc($row['kontrakSah']['nomor_kontrak']) ?></span>
+                                    </div>
+                                    <div class="text-[10px] font-mono tabular-nums text-slate-600">
+                                        Pagu: Rp <?= number_format((float)$row['kontrakSah']['nilai_kontrak'], 0, ',', '.') ?> | ODR: Rp <?= number_format((float)$row['kontrakSah']['odr'], 0, ',', '.') ?>/hr
+                                    </div>
+                                <?php else: ?>
+                                    <div class="text-[10px] font-mono text-slate-500 mt-0.5">
+                                        - Belum Ada Kontrak Aktif -
+                                    </div>
+                                <?php endif; ?>
                             </td>
                             <td class="text-right font-num <?= $relClass ?>"><?= number_format($row['avgRel'], 2) ?>%</td>
                             <td class="text-right font-num <?= $avaClass ?>"><?= number_format($row['avgAva'], 2) ?>%</td>

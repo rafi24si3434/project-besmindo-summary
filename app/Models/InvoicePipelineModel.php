@@ -103,4 +103,26 @@ class InvoicePipelineModel extends Model
 
         return $summary;
     }
+
+    /**
+     * Total ringkasan keseluruhan pipeline invoice
+     */
+    public function getTotalSummary(): array
+    {
+        $row = $this->db->table('invoice_pipeline')
+            ->select('
+                COUNT(id) as total_count,
+                COALESCE(SUM(nominal), 0) as total_nominal,
+                COALESCE(SUM(CASE WHEN tahap = \'Sudah Dibayar\' THEN nominal ELSE 0 END), 0) as total_paid,
+                COALESCE(SUM(CASE WHEN tahap != \'Sudah Dibayar\' THEN nominal ELSE 0 END), 0) as total_in_progress
+            ')
+            ->get()->getRowArray();
+
+        return [
+            'total_count'       => (int)($row['total_count'] ?? 0),
+            'total_nominal'     => (float)($row['total_nominal'] ?? 0.0),
+            'total_paid'        => (float)($row['total_paid'] ?? 0.0),
+            'total_in_progress' => (float)($row['total_in_progress'] ?? 0.0),
+        ];
+    }
 }

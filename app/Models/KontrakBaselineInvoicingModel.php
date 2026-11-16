@@ -145,6 +145,14 @@ class KontrakBaselineInvoicingModel extends Model
     }
 
     /**
+     * Alias method untuk getExecutiveTotals()
+     */
+    public function getExecutiveSummaryTotals(): array
+    {
+        return $this->getExecutiveTotals();
+    }
+
+    /**
      * Hitung total ringkasan eksekutif Contract Value Status
      */
     public function getExecutiveTotals(): array

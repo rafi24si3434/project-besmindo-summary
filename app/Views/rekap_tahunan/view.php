@@ -558,19 +558,23 @@ $topRelRig = $sortedByRel[0] ?? null;
                  data-rig="<?= esc(strtolower($r['kode'] . ' ' . $r['nama_rig'])) ?>"
                  data-util="<?= $utilCat ?>">
 
-                <!-- Row 1: Header (Rig Code, Nama, Kontrak Sah, Tombol Aksi) -->
+                <!-- Row 1: Header (Foto Logo Besmindo, Rig Code, Nama, Kontrak Sah, Tombol Aksi) -->
                 <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-mono font-black text-sm flex items-center justify-center shrink-0">
-                            <?= esc($r['kode']) ?>
+                        <!-- Foto / Logo Besmindo -->
+                        <div class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 p-1.5 flex items-center justify-center shrink-0 shadow-2xs">
+                            <img src="<?= base_url('assets/img/bms_emblem_transparent.png') ?>" alt="Logo Besmindo" class="w-full h-full object-contain">
                         </div>
                         <div class="min-w-0">
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2 py-0.5 rounded-lg text-xs font-mono font-black bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+                                    <?= esc($r['kode']) ?>
+                                </span>
                                 <h4 class="font-extrabold text-sm text-slate-900 dark:text-white truncate">
                                     <?= esc($r['nama_rig']) ?>
                                 </h4>
                                 <?php if (!empty($row['kontrakSah'])): ?>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
                                         <?= esc($row['kontrakSah']['nomor_kontrak']) ?>
                                     </span>
                                 <?php else: ?>
@@ -720,22 +724,29 @@ $topRelRig = $sortedByRel[0] ?? null;
                         data-util="<?= $utilCat ?>">
                         <!-- 1. Armada Rig & Kontrak -->
                         <td class="py-3 px-3 align-top">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded font-mono font-black text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
-                                    <?= esc($r['kode']) ?>
-                                </span>
-                                <span class="font-extrabold text-slate-900 dark:text-white truncate"><?= esc($r['nama_rig']) ?></span>
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 p-1 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <img src="<?= base_url('assets/img/bms_emblem_transparent.png') ?>" alt="Logo Besmindo" class="w-full h-full object-contain">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="px-1.5 py-0.5 rounded font-mono font-black text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">
+                                            <?= esc($r['kode']) ?>
+                                        </span>
+                                        <span class="font-extrabold text-slate-900 dark:text-white truncate"><?= esc($r['nama_rig']) ?></span>
+                                    </div>
+                                    <?php if (!empty($row['kontrakSah'])): ?>
+                                        <div class="text-[10px] font-mono text-blue-700 dark:text-blue-400 mt-0.5 truncate" title="Kontrak: <?= esc($row['kontrakSah']['nomor_kontrak']) ?>">
+                                            <i class="fa-solid fa-file-contract mr-1"></i><?= esc($row['kontrakSah']['nomor_kontrak']) ?>
+                                        </div>
+                                        <div class="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                            Pagu: Rp <?= number_format((float)$row['kontrakSah']['nilai_kontrak'] / 1_000_000_000, 2, ',', '.') ?>M &bull; Rp <?= number_format((float)$row['kontrakSah']['odr'] / 1_000_000, 0, ',', '.') ?>Jt/hr
+                                        </div>
+                                    <?php else: ?>
+                                        <div class="text-[10px] font-mono text-slate-400 mt-0.5">- Non Kontrak -</div>
+                                    <?php endif; ?>
+                                </div>
                             </div>
-                            <?php if (!empty($row['kontrakSah'])): ?>
-                                <div class="text-[10px] font-mono text-blue-700 dark:text-blue-400 mt-1 truncate" title="Kontrak: <?= esc($row['kontrakSah']['nomor_kontrak']) ?>">
-                                    <i class="fa-solid fa-file-contract mr-1"></i><?= esc($row['kontrakSah']['nomor_kontrak']) ?>
-                                </div>
-                                <div class="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Pagu: Rp <?= number_format((float)$row['kontrakSah']['nilai_kontrak'] / 1_000_000_000, 2, ',', '.') ?>M &bull; Rp <?= number_format((float)$row['kontrakSah']['odr'] / 1_000_000, 0, ',', '.') ?>Jt/hr
-                                </div>
-                            <?php else: ?>
-                                <div class="text-[10px] font-mono text-slate-400 mt-1">- Non Kontrak -</div>
-                            <?php endif; ?>
                         </td>
 
                         <!-- 2. Kinerja RAU (1 Tahun) -->

@@ -152,14 +152,9 @@
             <div>
                 <p class="sidebar-text px-2.5 text-[10px] font-mono font-semibold text-slate-500 uppercase tracking-[0.12em] mb-1.5">02 // Operasional Harian</p>
                 <nav aria-label="Pencatatan operasi harian" class="space-y-0.5">
-                    <a href="<?= base_url('daily-report') ?>" title="Daily Report (Daftar Pekerjaan Sumur / Well Job)" class="nav-item <?= (str_starts_with(uri_string(), 'daily-report') && !str_starts_with(uri_string(), 'daily-report/log-harian')) ? 'active' : '' ?>">
+                    <a href="<?= base_url('daily-report') ?>" title="Daily Report (Daftar Pekerjaan Sumur / Well Job)" class="nav-item <?= str_starts_with(uri_string(), 'daily-report') ? 'active' : '' ?>">
                         <i class="fa-solid fa-bore-hole text-xs w-4 text-center flex-shrink-0"></i>
                         <span class="sidebar-text flex-1 truncate">Daily Report (Pekerjaan Sumur)</span>
-                    </a>
-                    <a href="<?= base_url('daily-report/log-harian') ?>" title="Input Log Harian Operasi & Downtime (24 Jam)" class="nav-item <?= str_starts_with(uri_string(), 'daily-report/log-harian') ? 'active' : '' ?>">
-                        <i class="fa-solid fa-clipboard-list text-xs w-4 text-center flex-shrink-0"></i>
-                        <span class="sidebar-text flex-1 truncate">Log Harian Operasi</span>
-                        <span class="sidebar-text flex-shrink-0 text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white/[0.05] text-slate-400 border border-white/[0.06]">24H</span>
                     </a>
                     <a href="<?= base_url('npt') ?>" title="Laporan & Rekapitulasi Downtime Rig (Buku NPT)" class="nav-item <?= str_starts_with(uri_string(), 'npt') ? 'active' : '' ?>">
                         <i class="fa-solid fa-table-cells text-xs w-4 text-center flex-shrink-0"></i>
@@ -286,13 +281,6 @@
                         <span>Hitam</span>
                     </button>
                 </div>
-
-                <!-- Tombol Cepat: Input Log 24H -->
-                <a href="<?= base_url('daily-report/log-harian') ?>" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition" title="Input Log Harian Operasi (24 Jam)">
-                    <i class="fa-solid fa-plus text-[10px]"></i>
-                    <span class="hidden sm:inline">Input Log 24H</span>
-                    <span class="sm:hidden">Log 24H</span>
-                </a>
             </div>
         </header>
 

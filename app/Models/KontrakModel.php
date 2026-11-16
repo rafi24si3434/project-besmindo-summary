@@ -360,6 +360,33 @@ class KontrakModel extends Model
     }
 
     /**
+     * Ambil Tepat 1 Kontrak Sah milik Rig pada rentang bulan & tahun tertentu (Single Source of Truth)
+     * Sinkronisasi Multi-Rig: start_date <= akhir_bulan AND end_date >= awal_bulan
+     */
+    public function getKontrakSahByRigAndMonth(int $rigId, int $bulan, int $tahun): ?array
+    {
+        $awalBulan  = sprintf('%04d-%02d-01', $tahun, $bulan);
+        $akhirBulan = date('Y-m-t', strtotime($awalBulan));
+
+        return $this->db->table('kontrak_rig kr')
+            ->select('kr.id as kontrak_rig_id, kr.rig_id, kr.odr, k.id as kontrak_id, k.nomor_kontrak, k.nama_kontrak, k.nilai_kontrak, k.klien, k.tanggal_mulai, k.tanggal_selesai, k.status, r.kode as kode_rig, r.nama_rig')
+            ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
+            ->join('rigs r', 'r.id = kr.rig_id', 'inner')
+            ->where('kr.rig_id', $rigId)
+            ->groupStart()
+                ->where('kr.status', 'Aktif')
+                ->orWhere('kr.status', '')
+                ->orWhere('kr.status IS NULL', null, false)
+            ->groupEnd()
+            ->where('k.status !=', 'Ditutup')
+            ->where('k.is_archived', 0)
+            ->where('k.tanggal_mulai <=', $akhirBulan)
+            ->where('k.tanggal_selesai >=', $awalBulan)
+            ->orderBy('k.id', 'DESC')
+            ->get()->getRowArray();
+    }
+
+    /**
      * Ambil Tepat 1 Kontrak Sah milik Rig pada tanggal tertentu (Single Source of Truth)
      * tanggal_operasi BETWEEN start_date AND end_date
      */
@@ -370,8 +397,13 @@ class KontrakModel extends Model
             ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
             ->join('rigs r', 'r.id = kr.rig_id', 'inner')
             ->where('kr.rig_id', $rigId)
-            ->where('kr.status', 'Aktif')
+            ->groupStart()
+                ->where('kr.status', 'Aktif')
+                ->orWhere('kr.status', '')
+                ->orWhere('kr.status IS NULL', null, false)
+            ->groupEnd()
             ->where('k.status !=', 'Ditutup')
+            ->where('k.is_archived', 0)
             ->where('k.tanggal_mulai <=', $tanggal)
             ->where('k.tanggal_selesai >=', $tanggal)
             ->orderBy('k.id', 'DESC')

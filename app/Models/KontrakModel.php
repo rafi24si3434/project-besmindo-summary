@@ -14,24 +14,63 @@ class KontrakModel extends Model
         'nomor_kontrak',
         'nama_kontrak',
         'nilai_kontrak',
+        'prov_sum_value',
+        'remarks_eoc',
         'klien',
         'tanggal_mulai',
         'tanggal_selesai',
         'status',
+        'is_archived',
+        'archived_at',
+        'archive_reason',
+        'archived_by',
         'keterangan',
         'created_at',
         'updated_at',
     ];
 
     /**
-     * Ambil seluruh kontrak beserta rig yang terpasang, sisa hari, dan indikator kedaluwarsa
+     * Ambil kontrak beserta rig yang terpasang, sisa hari, dan indikator kedaluwarsa
+     * 
+     * @param bool|null $archivedOnly false: hanya aktif, true: hanya arsip, null: semua
      */
-    public function getKontrakWithRigs(): array
+    public function getKontrakWithRigs(?bool $archivedOnly = null): array
     {
-        $kontrakList = $this->orderBy('id', 'DESC')->findAll();
-        $kontrakRigModel = new KontrakRigModel($this->db);
+        $todayStr = date('Y-m-d');
+        $today    = strtotime($todayStr);
 
-        $today = strtotime(date('Y-m-d'));
+        // Auto-archive background check: kontrak yang tanggal selesai sudah lewat dan belum diarsipkan
+        try {
+            $this->db->table($this->table)
+                ->where('tanggal_selesai <', $todayStr)
+                ->where('is_archived', 0)
+                ->update([
+                    'is_archived'    => 1,
+                    'archived_at'    => date('Y-m-d H:i:s'),
+                    'archive_reason' => 'Masa kontrak berakhir (Auto-Archive)'
+                ]);
+        } catch (\Throwable $e) {
+            // Ignore jika background update gagal
+        }
+
+        $builder = $this->orderBy('id', 'DESC');
+
+        if ($archivedOnly === false) {
+            // Tab 1: HANYA KONTRAK AKTIF (belum diarsipkan dan masa aktif masih berlaku)
+            $builder->where('is_archived', 0)
+                    ->where('status !=', 'Ditutup')
+                    ->where('tanggal_selesai >=', $todayStr);
+        } elseif ($archivedOnly === true) {
+            // Tab 3: HANYA KONTRAK ARSIP / AUDIT (diarsipkan atau masa berlaku lewat)
+            $builder->groupStart()
+                        ->where('is_archived', 1)
+                        ->orWhere('status', 'Ditutup')
+                        ->orWhere('tanggal_selesai <', $todayStr)
+                    ->groupEnd();
+        }
+
+        $kontrakList = $builder->findAll();
+        $kontrakRigModel = new KontrakRigModel($this->db);
 
         foreach ($kontrakList as &$k) {
             $start = strtotime($k['tanggal_mulai']);
@@ -44,7 +83,11 @@ class KontrakModel extends Model
             $persenBerjalan = min(100, max(0, round(($hariBerjalan / $durasiTotal) * 100, 1)));
 
             // Evaluasi status dinamis
-            if ($k['status'] !== 'Ditutup') {
+            $isArchived = (int)($k['is_archived'] ?? 0) === 1 || $k['status'] === 'Ditutup';
+
+            if ($isArchived) {
+                $statusDinamis = 'Archived';
+            } else {
                 if ($sisaHari < 0) {
                     $statusDinamis = 'Expired';
                 } elseif ($sisaHari <= 30) {
@@ -52,8 +95,6 @@ class KontrakModel extends Model
                 } else {
                     $statusDinamis = 'Aktif';
                 }
-            } else {
-                $statusDinamis = 'Ditutup';
             }
 
             // Ambil daftar rig yang terpasang pada kontrak ini
@@ -75,6 +116,116 @@ class KontrakModel extends Model
         unset($k);
 
         return $kontrakList;
+    }
+
+    /**
+     * Ambil hanya kontrak aktif untuk Tab 1
+     */
+    public function getKontrakAktif(): array
+    {
+        return $this->getKontrakWithRigs(false);
+    }
+
+    /**
+     * Ambil hanya kontrak arsip untuk Tab 3
+     */
+    public function getKontrakArchived(): array
+    {
+        return $this->getKontrakWithRigs(true);
+    }
+
+    /**
+     * Manual Archive: Selesaikan dan arsipkan kontrak
+     */
+    public function arsipkanKontrak(int $id, string $reason = 'EOC / Selesai Lebih Awal', ?int $userId = null): bool
+    {
+        $kontrak = $this->find($id);
+        if (!$kontrak) {
+            return false;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $this->update($id, [
+            'is_archived'    => 1,
+            'status'         => 'Ditutup',
+            'archived_at'    => $now,
+            'archive_reason' => $reason,
+            'archived_by'    => $userId,
+            'updated_at'     => $now,
+        ]);
+
+        // Selesaikan penugasan rig pada kontrak ini agar jadwal rig tidak terbentrok di masa depan
+        $this->db->table('kontrak_rig')
+            ->where('kontrak_id', $id)
+            ->where('status', 'Aktif')
+            ->update([
+                'status'     => 'Selesai',
+                'keterangan' => "Kontrak diarsipkan: {$reason}",
+                'updated_at' => $now,
+            ]);
+
+        // Catat ke kontrak_history
+        $historyModel = new KontrakHistoryModel($this->db);
+        $historyModel->insert([
+            'kontrak_id'     => $id,
+            'tipe_perubahan' => 'ARSIP_KONTRAK',
+            'judul'          => "Kontrak {$kontrak['nomor_kontrak']} Diarsipkan",
+            'nilai_lama'     => $kontrak['status'],
+            'nilai_baru'     => 'Ditutup (Archived)',
+            'keterangan'     => "Alasan Arsip: {$reason}",
+            'user_id'        => $userId,
+            'created_at'     => $now,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Pulihkan kontrak yang pernah diarsipkan
+     */
+    public function pulihkanKontrak(int $id, ?int $userId = null): bool
+    {
+        $kontrak = $this->find($id);
+        if (!$kontrak) {
+            return false;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $this->update($id, [
+            'is_archived'    => 0,
+            'status'         => 'Aktif',
+            'archived_at'    => null,
+            'archive_reason' => null,
+            'archived_by'    => null,
+            'updated_at'     => $now,
+        ]);
+
+        // Jika tanggal selesai masih berlaku di masa depan, aktifkan kembali rig
+        if (strtotime($kontrak['tanggal_selesai']) >= strtotime(date('Y-m-d'))) {
+            $this->db->table('kontrak_rig')
+                ->where('kontrak_id', $id)
+                ->where('status', 'Selesai')
+                ->update([
+                    'status'     => 'Aktif',
+                    'keterangan' => 'Kontrak dipulihkan dari arsip',
+                    'updated_at' => $now,
+                ]);
+        }
+
+        // Catat ke kontrak_history
+        $historyModel = new KontrakHistoryModel($this->db);
+        $historyModel->insert([
+            'kontrak_id'     => $id,
+            'tipe_perubahan' => 'RESTORE_KONTRAK',
+            'judul'          => "Kontrak {$kontrak['nomor_kontrak']} Dipulihkan dari Arsip",
+            'nilai_lama'     => 'Ditutup (Archived)',
+            'nilai_baru'     => 'Aktif',
+            'keterangan'     => 'Kontrak dipulihkan kembali ke status aktif oleh admin.',
+            'user_id'        => $userId,
+            'created_at'     => $now,
+        ]);
+
+        return true;
     }
 
     /**

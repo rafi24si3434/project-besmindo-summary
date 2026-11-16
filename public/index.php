@@ -53,6 +53,15 @@ require FCPATH . '../app/Config/Paths.php';
 
 $paths = new Paths();
 
+// Ensure Composer autoloader prioritizes local worktree app directory
+if (file_exists(FCPATH . '../vendor/autoload.php')) {
+    $composerLoader = require FCPATH . '../vendor/autoload.php';
+    if (is_object($composerLoader) && method_exists($composerLoader, 'setPsr4')) {
+        $composerLoader->setPsr4('App\\', [realpath(FCPATH . '../app')]);
+        $composerLoader->setPsr4('Config\\', [realpath(FCPATH . '../app/Config')]);
+    }
+}
+
 // LOAD THE FRAMEWORK BOOTSTRAP FILE
 require $paths->systemDirectory . '/Boot.php';
 

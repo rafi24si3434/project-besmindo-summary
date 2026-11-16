@@ -46,10 +46,11 @@ class MasterKontrak extends BaseController
      */
     public function index()
     {
-        $kontrakList = $this->kontrakModel->getKontrakWithRigs();
-        $kpiSummary  = $this->kontrakModel->getKpiSummary();
-        $rigs        = $this->rigModel->getRigAktif();
-        $recentLogs  = $this->kontrakHistoryModel->getRecentHistory(12);
+        $kontrakAktif    = $this->kontrakModel->getKontrakAktif();
+        $kontrakArchived = $this->kontrakModel->getKontrakArchived();
+        $kpiSummary      = $this->kontrakModel->getKpiSummary();
+        $rigs            = $this->rigModel->getRigAktif();
+        $recentLogs      = $this->kontrakHistoryModel->getRecentHistory(12);
 
         $activeTab   = (string)($this->request->getGet('tab') ?? 'kontrak');
         $detailedPos = $this->bobotModel->getDetailedPosList();
@@ -90,7 +91,8 @@ class MasterKontrak extends BaseController
             'title'                => 'Manajemen Kontrak Rig & Bobot ODR',
             'page_title'           => 'Manajemen Kontrak Payung, Tarif ODR & Bobot Downtime',
             'page_subtitle'        => 'Kelola masa berlaku addendum, alokasi armada, serta pengaturan bobot SBWC (11 Pos) & UNPAID (2 Pos) dengan sinkronisasi otomatis ke seluruh modul',
-            'kontrakList'          => $kontrakList,
+            'kontrakList'          => $kontrakAktif,
+            'kontrakArchived'      => $kontrakArchived,
             'kpiSummary'           => $kpiSummary,
             'rigs'                 => $rigs,
             'recentLogs'           => $recentLogs,
@@ -530,6 +532,109 @@ class MasterKontrak extends BaseController
             'data'           => $detail,
             'all_rigs'       => $allRigs,
             'assigned_other' => $assignedOther,
+        ]);
+    }
+
+    /**
+     * Manual Archive: Selesaikan & Arsipkan Kontrak (Audit-Safe, No Hard Delete)
+     */
+    public function arsipkan($id)
+    {
+        $id = (int)$id;
+        $reason = (string)($this->request->getPost('archive_reason') ?? 'EOC / Selesai Lebih Awal');
+        if (trim($reason) === '') {
+            $reason = 'EOC / Selesai Lebih Awal';
+        }
+
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $kontrak = $this->kontrakModel->find($id);
+        if (!$kontrak) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Kontrak tidak ditemukan']);
+            }
+            return redirect()->to(base_url('master-kontrak'))->with('error', 'Kontrak tidak ditemukan.');
+        }
+
+        $this->kontrakModel->arsipkanKontrak($id, $reason, $userId);
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'ARCHIVE',
+            'modul'      => 'KONTRAK',
+            'detail'     => "Mengarsipkan kontrak {$kontrak['nomor_kontrak']} dengan alasan: {$reason}",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'message' => "Kontrak {$kontrak['nomor_kontrak']} berhasil diselesaikan dan diarsipkan ke Tab Arsip & Riwayat."
+            ]);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=kontrak'))
+            ->with('success', "Kontrak {$kontrak['nomor_kontrak']} berhasil diselesaikan dan dipindahkan ke Tab Arsip & Riwayat.");
+    }
+
+    /**
+     * Restore / Pulihkan Kontrak dari Arsip ke Status Aktif
+     */
+    public function pulihkan($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $kontrak = $this->kontrakModel->find($id);
+        if (!$kontrak) {
+            return redirect()->to(base_url('master-kontrak?tab=history'))->with('error', 'Kontrak tidak ditemukan.');
+        }
+
+        $this->kontrakModel->pulihkanKontrak($id, $userId);
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'RESTORE',
+            'modul'      => 'KONTRAK',
+            'detail'     => "Memulihkan kontrak {$kontrak['nomor_kontrak']} dari arsip ke status aktif.",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(base_url('master-kontrak?tab=kontrak'))
+            ->with('success', "Kontrak {$kontrak['nomor_kontrak']} berhasil dipulihkan kembali ke status aktif!");
+    }
+
+    /**
+     * Endpoint Data Audit Detail Kontrak (AJAX untuk Modal Audit)
+     */
+    public function getAuditDetailAjax($id)
+    {
+        $id = (int)$id;
+        $detail = $this->kontrakModel->getDetailKontrak($id);
+        if (!$detail) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Kontrak tidak ditemukan']);
+        }
+
+        if (!empty($detail['archived_by'])) {
+            $user = $this->kontrakModel->db->table('users')->where('id', $detail['archived_by'])->get()->getRowArray();
+            $detail['archived_by_name'] = $user['nama_lengkap'] ?? $user['username'] ?? 'Admin';
+        } else {
+            $detail['archived_by_name'] = 'Sistem Auto-Archive';
+        }
+
+        $detail['nilai_kontrak_formatted'] = (float)($detail['nilai_kontrak'] ?? 0) > 0 
+            ? 'Rp ' . number_format((float)$detail['nilai_kontrak'], 0, ',', '.') 
+            : '-';
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'data'   => $detail,
         ]);
     }
 

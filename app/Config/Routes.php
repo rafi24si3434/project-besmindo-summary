@@ -77,6 +77,9 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('lepas-rig', 'MasterKontrak::lepasRig');
         $routes->post('hapus/(:num)', 'MasterKontrak::hapus/$1');
         $routes->get('detail/(:num)', 'MasterKontrak::getDetailAjax/$1');
+        $routes->post('arsipkan/(:num)', 'MasterKontrak::arsipkan/$1');
+        $routes->post('pulihkan/(:num)', 'MasterKontrak::pulihkan/$1');
+        $routes->get('audit-detail/(:num)', 'MasterKontrak::getAuditDetailAjax/$1');
         $routes->get('bobot', 'MasterKontrak::bobot');
         $routes->post('bobot/update', 'MasterKontrak::updateBobot');
         $routes->post('bobot/reset', 'MasterKontrak::resetBobot');

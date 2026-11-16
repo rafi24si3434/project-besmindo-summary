@@ -6,10 +6,19 @@
  * replace them with their own. This file is loaded during
  * the bootstrap process and is called during the framework's
  * execution.
- *
- * This can be looked at as a `master helper` file that is
- * loaded early on, and may also contain additional functions
- * that you'd like to use throughout your entire application
- *
- * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+// Pastikan namespace App selalu memprioritaskan file lokal worktree APPPATH
+if (defined('APPPATH')) {
+    spl_autoload_register(function ($class) {
+        if (str_starts_with($class, 'App\\')) {
+            $rel = str_replace('\\', DIRECTORY_SEPARATOR, substr($class, 4)) . '.php';
+            $file = APPPATH . $rel;
+            if (is_file($file)) {
+                require_once $file;
+                return true;
+            }
+        }
+        return false;
+    }, true, true);
+}

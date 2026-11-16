@@ -358,23 +358,19 @@ html[data-theme="light"] {
                 </select>
             </div>
 
-            <!-- Status Filter Pills -->
+            <!-- Status Filter Pills (Hanya Status Aktif) -->
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="setStatusFilter('all')" id="btnFilterAll"
                         class="mk-filter-pill is-active h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Semua
+                    Semua Aktif (<?= count($kontrakList) ?>)
                 </button>
                 <button type="button" onclick="setStatusFilter('Aktif')" id="btnFilterAktif"
                         class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Aktif (<?= (int)$kpiSummary['aktif'] ?>)
+                    Normal (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Aktif')) ?>)
                 </button>
                 <button type="button" onclick="setStatusFilter('Akan Habis')" id="btnFilterAkanHabis"
                         class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Akan Habis (<?= (int)$kpiSummary['akan_habis'] ?>)
-                </button>
-                <button type="button" onclick="setStatusFilter('Expired')" id="btnFilterExpired"
-                        class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                    Habis (<?= (int)$kpiSummary['expired'] ?>)
+                    Akan Habis (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Akan Habis')) ?>)
                 </button>
             </div>
         </div>
@@ -397,8 +393,8 @@ html[data-theme="light"] {
         <!-- Tab 1 -->
         <button type="button" onclick="switchMainTab('kontrak')" id="mainTabBtnKontrak"
                 class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'kontrak' || empty($activeTab)) ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-file-contract"></i>
-            <span>Daftar Kontrak</span>
+            <i class="fa-solid fa-file-contract text-blue-500"></i>
+            <span>Daftar Kontrak Aktif</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-blue">
                 <?= count($kontrakList) ?>
             </span>
@@ -414,10 +410,10 @@ html[data-theme="light"] {
         <!-- Tab 3 -->
         <button type="button" onclick="switchMainTab('history')" id="mainTabBtnHistory"
                 class="mk-tab-btn px-4 sm:px-5 py-3 rounded-t-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'history') ? 'is-active' : '' ?>">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>Riwayat</span>
+            <i class="fa-solid fa-box-archive text-amber-500"></i>
+            <span>Arsip &amp; Riwayat</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono mk-badge-amber">
-                <?= count($allHistory ?? []) ?>
+                <?= count($kontrakArchived ?? []) ?> Arsip
             </span>
         </button>
 
@@ -463,243 +459,7 @@ html[data-theme="light"] {
     <!-- TAB 1: DAFTAR KONTRAK & RIG (ATUR KONTRAK) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <div id="sectionTabKontrak" class="space-y-4 <?= ($activeTab !== 'kontrak' && !empty($activeTab)) ? 'hidden' : '' ?>">
-
-        <?php if (empty($kontrakList)): ?>
-            <div class="mk-surface-card p-12 text-center space-y-3">
-                <div class="w-14 h-14 mx-auto rounded-2xl mk-badge-blue flex items-center justify-center text-2xl">
-                    <i class="fa-solid fa-file-contract"></i>
-                </div>
-                <h3 class="text-base font-bold mk-title">Belum Ada Kontrak Payung Terdaftar</h3>
-                <p class="text-xs mk-sec max-w-md mx-auto">
-                    Silakan daftarkan kontrak payung baru dan pasangkan armada rig untuk mengaktifkan pemantauan durasi dan sinkronisasi tarif ODR dinamis.
-                </p>
-                <button type="button" onclick="openModalTambahKontrak()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs cursor-pointer shadow-sm">
-                    <i class="fa-solid fa-plus"></i>
-                    Buat Kontrak Sekarang
-                </button>
-            </div>
-        <?php else: ?>
-            <div class="space-y-4" id="kontrakContainer">
-                <?php foreach ($kontrakList as $k): ?>
-                    <?php
-                    $sisaHari = (int)$k['sisa_hari'];
-                    $badgeStyle = 'mk-badge-blue';
-                    $badgeText  = 'Status: ' . $k['status_dinamis'];
-                    $progressColor = 'from-emerald-500 to-teal-400';
-                    $cardHighlight = '';
-
-                    if ($k['status_dinamis'] === 'Aktif') {
-                        $badgeStyle  = 'mk-badge-emerald';
-                        $badgeText   = "Aktif (Sisa {$sisaHari} Hari)";
-                        $progressColor = 'from-emerald-500 to-teal-400';
-                    } elseif ($k['status_dinamis'] === 'Akan Habis') {
-                        $cardHighlight = '!border-amber-500/60 shadow-lg';
-                        $badgeStyle  = 'mk-badge-amber animate-pulse';
-                        $badgeText   = "Akan Habis (Sisa {$sisaHari} Hari)";
-                        $progressColor = 'from-amber-500 to-orange-400';
-                    } elseif ($k['status_dinamis'] === 'Expired') {
-                        $cardHighlight = '!border-rose-500/50';
-                        $badgeStyle  = 'mk-badge-rose';
-                        $hariLewat   = abs($sisaHari);
-                        $badgeText   = "Habis / Expired ({$hariLewat} Hari Lalu)";
-                        $progressColor = 'from-rose-500 to-red-600';
-                    }
-
-                    // Kumpulkan kode rig untuk filter
-                    $rigCodes = [];
-                    foreach ($k['rigs'] as $r) {
-                        $rigCodes[] = strtoupper($r['kode_rig']);
-                    }
-                    $rigSearchData = implode(' ', $rigCodes);
-                    ?>
-                    <div class="kontrak-card mk-surface-card p-5 sm:p-6 transition-all space-y-5 <?= $cardHighlight ?>"
-                         data-status="<?= $k['status_dinamis'] ?>"
-                         data-rigs="<?= esc($rigSearchData) ?>"
-                         data-search="<?= strtolower(esc($k['nomor_kontrak'] . ' ' . $k['nama_kontrak'] . ' ' . $k['klien'] . ' ' . $rigSearchData)) ?>">
-                        
-                        <!-- Header Row: No Kontrak, Klien, Badge Status, & Actions -->
-                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b mk-divider pb-4">
-                            <div class="flex items-start sm:items-center gap-2.5 flex-wrap">
-                                <span class="px-3 py-1 rounded-xl mk-badge-blue font-mono text-xs font-bold flex items-center gap-2">
-                                    <i class="fa-solid fa-file-signature text-blue-500"></i>
-                                    <?= esc($k['nomor_kontrak']) ?>
-                                </span>
-
-                                <span class="px-2.5 py-1 rounded-lg mk-sub-box text-xs font-semibold flex items-center gap-1.5 mk-sec">
-                                    <i class="fa-solid fa-building mk-muted text-[10px]"></i>
-                                    <?= esc($k['klien']) ?>
-                                </span>
-
-                                <span class="px-3 py-1 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 <?= $badgeStyle ?>">
-                                    <i class="fa-solid <?= $k['status_dinamis'] === 'Aktif' ? 'fa-circle-check' : ($k['status_dinamis'] === 'Akan Habis' ? 'fa-triangle-exclamation' : 'fa-clock-rotate-left') ?>"></i>
-                                    <?= $badgeText ?>
-                                </span>
-                            </div>
-
-                            <!-- Tombol Aksi Kontrak: Atur/Edit, Perpanjang, Detail, Hapus -->
-                            <div class="flex items-center gap-2 flex-wrap ml-auto">
-                                <button type="button" onclick="openModalEditKontrak(<?= (int)$k['id'] ?>)"
-                                        class="h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white border border-amber-500/30 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                                        title="Ubah data kontrak, tambah/lepas rig, atau sesuaikan tarif ODR">
-                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
-                                    <span>Atur / Edit Kontrak</span>
-                                </button>
-
-                                <button type="button" onclick="openModalPerpanjang(<?= htmlspecialchars(json_encode($k), ENT_QUOTES, 'UTF-8') ?>)"
-                                        class="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                                        title="Perpanjang masa aktif kontrak (Addendum)">
-                                    <i class="fa-solid fa-calendar-plus text-xs"></i>
-                                    <span>Perpanjang Kontrak</span>
-                                </button>
-
-                                <button type="button" onclick="openModalDetail(<?= (int)$k['id'] ?>)"
-                                        class="mk-btn-sec h-9 px-3 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
-                                        title="Lihat rincian lengkap kontrak dan riwayat perubahannya">
-                                    <i class="fa-solid fa-circle-info text-xs mk-muted"></i>
-                                    <span>Detail</span>
-                                </button>
-
-                                <form action="<?= base_url('master-kontrak/hapus/' . $k['id']) ?>" method="POST" 
-                                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus Kontrak <?= esc($k['nomor_kontrak']) ?>? Seluruh alokasi rig akan dilepaskan secara aman.')" class="inline">
-                                    <?= csrf_field() ?>
-                                    <button type="submit" title="Hapus Kontrak" class="h-9 w-9 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white text-xs border border-rose-500/20 flex items-center justify-center transition-all cursor-pointer">
-                                        <i class="fa-solid fa-trash-can"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-
-                        <!-- Nama Kontrak, Nilai Kontrak & Ringkasan Bobot -->
-                        <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
-                            <div class="flex-1">
-                                <h2 class="text-base sm:text-lg font-bold mk-title leading-snug">
-                                    <?= esc($k['nama_kontrak']) ?>
-                                </h2>
-                                <?php if (!empty($k['keterangan'])): ?>
-                                    <p class="text-xs mk-sec mt-1 leading-relaxed">
-                                        <?= esc($k['keterangan']) ?>
-                                    </p>
-                                <?php endif; ?>
-                            </div>
-
-                            <!-- Nilai Kontrak (Pagu Komersial) -->
-                            <div class="mk-sub-box p-2.5 sm:px-3.5 sm:py-2 text-xs font-mono shrink-0 flex items-center gap-2.5 border-l-4 !border-l-blue-500">
-                                <div class="w-7 h-7 rounded-lg mk-badge-blue flex items-center justify-center text-xs shrink-0">
-                                    <i class="fa-solid fa-coins"></i>
-                                </div>
-                                <div>
-                                    <span class="mk-muted block text-[10px] font-semibold uppercase">Nilai Kontrak (Pagu)</span>
-                                    <span class="text-emerald-500 font-extrabold text-xs sm:text-sm tabular-nums">
-                                        <?= (float)($k['nilai_kontrak'] ?? 0) > 0 ? 'Rp ' . number_format((float)$k['nilai_kontrak'], 0, ',', '.') : '<span class="text-slate-400 font-normal text-xs">- Tidak Ditetapkan -</span>' ?>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <!-- Bobot Summary Badge -->
-                            <div class="mk-sub-box p-2.5 sm:px-3 sm:py-2 text-[11px] font-mono shrink-0 flex items-center gap-3">
-                                <div>
-                                    <span class="mk-muted block text-[10px]">STANDAR BOBOT:</span>
-                                    <span class="mk-title font-bold">OPS 100% | MIRU 75%</span>
-                                </div>
-                                <div class="h-6 w-px mk-divider"></div>
-                                <div>
-                                    <span class="text-emerald-500 font-bold block">SBWC 75% / 65%</span>
-                                    <span class="text-rose-500 font-bold">UNPAID 0%</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Timeline & Progress Sisa Hari -->
-                        <div class="mk-sub-box p-3.5 sm:p-4 space-y-2.5">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs mk-sec gap-1.5 font-mono">
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-regular fa-calendar-days text-blue-500"></i>
-                                    <span>Mulai: <strong class="mk-title tabular-nums"><?= date('d M Y', strtotime($k['tanggal_mulai'])) ?></strong></span>
-                                    <span class="mk-muted">&rarr;</span>
-                                    <span>Selesai: <strong class="mk-title tabular-nums"><?= date('d M Y', strtotime($k['tanggal_selesai'])) ?></strong></span>
-                                </div>
-                                <div class="flex items-center gap-3">
-                                    <span>Total Durasi: <strong class="mk-title tabular-nums"><?= number_format($k['durasi_total'], 0, ',', '.') ?> Hari</strong></span>
-                                    <span class="mk-muted">|</span>
-                                    <span>Berjalan: <strong class="text-blue-500 font-bold tabular-nums"><?= $k['persen_berjalan'] ?>%</strong></span>
-                                </div>
-                            </div>
-                            <div class="w-full h-2.5 mk-progress-track rounded-full overflow-hidden p-0.5 border mk-divider">
-                                <div class="h-full rounded-full bg-gradient-to-r <?= $progressColor ?> transition-all duration-500"
-                                     style="width: <?= min(100, $k['persen_berjalan']) ?>%"></div>
-                            </div>
-                        </div>
-
-                        <!-- Daftar Rig Terhubung (Pill Badges) & Total ODR -->
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between">
-                                <p class="text-xs font-mono font-semibold mk-muted uppercase tracking-wider flex items-center gap-2">
-                                    <i class="fa-solid fa-oil-well text-blue-500"></i>
-                                    Daftar Rig Terhubung (<?= count($k['rigs']) ?> Rig)
-                                </p>
-                                <p class="text-xs font-mono mk-muted">
-                                    Total Tarif ODR: <strong class="text-emerald-500 text-sm font-bold tabular-nums">Rp <?= number_format($k['total_odr_harian'], 0, ',', '.') ?></strong> / hari
-                                </p>
-                            </div>
-
-                            <?php if (empty($k['rigs'])): ?>
-                                <div class="mk-sub-box p-4 border-dashed text-center text-xs mk-muted">
-                                    Belum ada armada rig yang terhubung ke kontrak ini. Klik tombol <strong>"Atur / Edit Kontrak"</strong> di kanan atas untuk memasangkan rig.
-                                </div>
-                            <?php else: ?>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                                    <?php foreach ($k['rigs'] as $rig): ?>
-                                        <div class="mk-rig-card p-3.5 flex flex-col justify-between space-y-2.5 group">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <span class="text-sm font-bold font-mono mk-title group-hover:text-blue-500 transition-colors">
-                                                        <?= esc($rig['kode_rig']) ?>
-                                                    </span>
-                                                    <p class="text-[11px] mk-muted truncate max-w-[150px]">
-                                                        <?= esc($rig['nama_rig']) ?>
-                                                    </p>
-                                                </div>
-                                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold mk-badge-emerald">
-                                                    Aktif
-                                                </span>
-                                            </div>
-
-                                            <div class="border-t mk-divider pt-2">
-                                                <p class="text-[10px] font-mono mk-muted uppercase">Tarif ODR Kontrak</p>
-                                                <p class="text-xs sm:text-sm font-extrabold font-mono text-emerald-500 tabular-nums">
-                                                    Rp <?= number_format((float)$rig['odr'], 0, ',', '.') ?>
-                                                    <span class="text-[10px] mk-muted font-normal">/hr</span>
-                                                </p>
-                                            </div>
-
-                                            <div class="flex items-center gap-1.5 pt-1">
-                                                <button type="button" 
-                                                        onclick="openModalUbahOdr(<?= (int)$k['id'] ?>, <?= (int)$rig['rig_id'] ?>, '<?= esc($rig['kode_rig'], 'js') ?>', <?= (float)$rig['odr'] ?>)"
-                                                        class="flex-1 h-8 rounded-lg bg-blue-500/10 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white font-semibold text-[11px] border border-blue-500/20 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-                                                    <i class="fa-solid fa-pen text-[10px]"></i>
-                                                    <span>Ubah ODR</span>
-                                                </button>
-
-                                                <form action="<?= base_url('master-kontrak/lepas-rig') ?>" method="POST" 
-                                                      onsubmit="return confirm('Lepaskan rig <?= esc($rig['kode_rig']) ?> dari kontrak <?= esc($k['nomor_kontrak']) ?>?')" class="inline">
-                                                    <?= csrf_field() ?>
-                                                    <input type="hidden" name="kontrak_id" value="<?= (int)$k['id'] ?>">
-                                                    <input type="hidden" name="rig_id" value="<?= (int)$rig['rig_id'] ?>">
-                                                    <button type="submit" title="Lepaskan Rig dari Kontrak" 
-                                                            class="h-8 px-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white text-xs border border-rose-500/20 flex items-center justify-center transition-all cursor-pointer">
-                                                        <i class="fa-solid fa-link-slash"></i>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+        <?= $this->include('master_kontrak/partials/_tab_kontrak_aktif') ?>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -938,92 +698,7 @@ html[data-theme="light"] {
     <!-- TAB 3: RIWAYAT KONTRAK (HISTORI PERUBAHAN & ADDENDUM) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <div id="sectionTabHistory" class="space-y-4 <?= ($activeTab !== 'history') ? 'hidden' : '' ?>">
-        <div class="mk-surface-card p-5 sm:p-6 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b mk-divider pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg mk-badge-amber flex items-center justify-center font-bold text-xs">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-sm font-bold mk-title">Audit Trail &amp; Rekam Jejak Kontrak</h4>
-                        <p class="text-[11px] mk-muted">Riwayat resmi penambahan kontrak, addendum masa berlaku, perubahan tarif ODR, dan pengalihan armada.</p>
-                    </div>
-                </div>
-
-                <!-- History Live Search -->
-                <div class="relative min-w-[220px]">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
-                    <input type="text" id="searchHistoryInput" oninput="filterHistoryLive()" 
-                           placeholder="Cari log riwayat..."
-                           class="mk-input w-full h-9 pl-8 pr-3 text-xs">
-                </div>
-            </div>
-
-            <?php if (empty($allHistory)): ?>
-                <div class="p-8 text-center text-xs mk-muted font-mono">
-                    Belum ada riwayat aktivitas kontrak yang tercatat.
-                </div>
-            <?php else: ?>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs" id="historyTable">
-                        <thead class="border-b mk-divider text-slate-400 font-mono text-[11px] uppercase">
-                            <tr>
-                                <th class="py-3 px-3">Waktu</th>
-                                <th class="py-3 px-3">Jenis Perubahan</th>
-                                <th class="py-3 px-3">Kontrak</th>
-                                <th class="py-3 px-3">Nilai Kontrak</th>
-                                <th class="py-3 px-3">Rig</th>
-                                <th class="py-3 px-3">Nilai Lama &rarr; Baru</th>
-                                <th class="py-3 px-3">Keterangan</th>
-                                <th class="py-3 px-3">Operator</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y mk-divider">
-                            <?php foreach ($allHistory as $h): ?>
-                                <?php
-                                $tipeBadge = 'mk-badge-blue';
-                                if ($h['tipe_perubahan'] === 'BUAT_KONTRAK') $tipeBadge = 'mk-badge-emerald';
-                                elseif ($h['tipe_perubahan'] === 'ADDENDUM_PERPANJANGAN') $tipeBadge = 'mk-badge-blue';
-                                elseif ($h['tipe_perubahan'] === 'UPDATE_ODR') $tipeBadge = 'mk-badge-amber';
-                                elseif ($h['tipe_perubahan'] === 'PENGALIHAN_RIG') $tipeBadge = 'mk-badge-rose';
-                                ?>
-                                <tr class="hover:bg-slate-500/5 transition history-row"
-                                    data-search="<?= strtolower(esc($h['judul'] . ' ' . $h['nomor_kontrak'] . ' ' . $h['kode_rig'] . ' ' . $h['keterangan'] . ' ' . $h['tipe_perubahan'])) ?>">
-                                    <td class="py-3 px-3 font-mono text-slate-400 whitespace-nowrap">
-                                        <?= date('d/m/Y H:i', strtotime($h['created_at'])) ?>
-                                    </td>
-                                    <td class="py-3 px-3 whitespace-nowrap">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold <?= $tipeBadge ?>">
-                                            <?= esc($h['tipe_perubahan']) ?>
-                                        </span>
-                                    </td>
-                                    <td class="py-3 px-3 font-mono font-semibold mk-title whitespace-nowrap">
-                                        <?= esc($h['nomor_kontrak'] ?? '-') ?>
-                                    </td>
-                                    <td class="py-3 px-3 font-mono font-bold text-emerald-500 tabular-nums whitespace-nowrap">
-                                        <?= (float)($h['nilai_kontrak'] ?? $h['kontrak_nilai_kontrak'] ?? 0) > 0 ? 'Rp ' . number_format((float)($h['nilai_kontrak'] ?? $h['kontrak_nilai_kontrak']), 0, ',', '.') : '-' ?>
-                                    </td>
-                                    <td class="py-3 px-3 font-mono font-bold text-amber-500 whitespace-nowrap">
-                                        <?= esc($h['kode_rig'] ?? '-') ?>
-                                    </td>
-                                    <td class="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
-                                        <span class="line-through text-slate-400"><?= esc($h['nilai_lama'] ?? '-') ?></span>
-                                        <span class="text-slate-400 mx-1">&rarr;</span>
-                                        <span class="text-emerald-500 font-bold"><?= esc($h['nilai_baru'] ?? '-') ?></span>
-                                    </td>
-                                    <td class="py-3 px-3 mk-sec max-w-xs truncate" title="<?= esc($h['keterangan']) ?>">
-                                        <?= esc($h['keterangan'] ?? $h['judul']) ?>
-                                    </td>
-                                    <td class="py-3 px-3 mk-muted font-mono whitespace-nowrap">
-                                        <?= esc($h['operator_nama'] ?? $h['username'] ?? 'Sistem') ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </div>
+        <?= $this->include('master_kontrak/partials/_tab_arsip_riwayat') ?>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -1066,6 +741,8 @@ html[data-theme="light"] {
 <?= $this->include('master_kontrak/invoicing/_modal_pipeline') ?>
 <?= $this->include('master_kontrak/invoicing/_modal_revenue') ?>
 <?= $this->include('master_kontrak/invoicing/_modal_prov_sum') ?>
+<?= $this->include('master_kontrak/partials/_modal_kelola_kontrak') ?>
+<?= $this->include('master_kontrak/partials/_modal_audit_detail') ?>
 
 
 <!-- ══════════════════════════════════════════════════════════════════════ -->
@@ -2143,5 +1820,6 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <?= $this->include('master_kontrak/invoicing/_scripts_invoicing') ?>
+<?= $this->include('master_kontrak/partials/_scripts_archive') ?>
 
 <?= $this->endSection() ?>

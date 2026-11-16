@@ -47,7 +47,7 @@
                         <select name="rig_id" required class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-xs focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none">
                             <option value="">-- Pilih Rig --</option>
                             <?php foreach ($rigs as $r): ?>
-                                <option value="<?= $r['id'] ?>"><?= esc($r['kode']) ?> - <?= esc($r['nama']) ?></option>
+                                <option value="<?= $r['id'] ?>"><?= esc($r['kode']) ?> - <?= esc($r['nama_rig'] ?? $r['nama'] ?? '') ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

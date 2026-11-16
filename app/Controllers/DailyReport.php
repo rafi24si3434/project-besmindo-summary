@@ -680,7 +680,21 @@ class DailyReport extends BaseController
             ?: (int)session('last_tahun') 
             ?: (int)date('Y');
 
-        return redirect()->to(base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}"));
+        $wellId    = (int)$this->request->getGet('well_id');
+        $dateParam = $this->request->getGet('date') ?: $this->request->getGet('tanggal');
+
+        // Jika well_id disediakan, arahkan langsung ke halaman input log harian untuk well tersebut
+        if ($wellId > 0) {
+            $url = "daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$wellId}";
+            if (!empty($dateParam)) {
+                $url .= "&date=" . urlencode($dateParam);
+            }
+            return redirect()->to(base_url($url));
+        }
+
+        // Alur tegas SIMOR BMS: Operator wajib memilih Well Job terlebih dahulu di daily-report
+        return redirect()->to(base_url("daily-report/{$rigId}/{$bulan}/{$tahun}"))
+            ->with('info', 'Silakan pilih salah satu Well Job terlebih dahulu untuk menginput Log Harian.');
     }
 
     /**
@@ -692,6 +706,22 @@ class DailyReport extends BaseController
         $rig = $this->rigModel->find($rigId);
         if (!$rig) {
             return redirect()->to(base_url('daily-report'))->with('error', 'Rig tidak ditemukan.');
+        }
+
+        $wellId    = (int)$this->request->getGet('well_id');
+        $dateParam = $this->request->getGet('date') ?: $this->request->getGet('tanggal');
+
+        // Alur tegas SIMOR BMS: Operator wajib memilih Well Job terlebih dahulu dari Daily Report
+        if ($wellId <= 0) {
+            return redirect()->to(base_url("daily-report/{$rigId}/{$bulan}/{$tahun}"))
+                ->with('info', 'Silakan pilih salah satu Well Job terlebih dahulu untuk menginput Log Harian.');
+        }
+
+        // Dapatkan data sumur yang dipilih
+        $selectedWell = $this->dailyReportModel->find($wellId);
+        if (!$selectedWell) {
+            return redirect()->to(base_url("daily-report/{$rigId}/{$bulan}/{$tahun}"))
+                ->with('error', 'Pekerjaan sumur yang dipilih tidak ditemukan.');
         }
 
         // Simpan state rig, bulan, tahun terakhir ke session
@@ -753,7 +783,7 @@ class DailyReport extends BaseController
         $kontrakSah   = $kontrakModel->getKontrakSahByRigAndDate($rigId, $targetDate);
 
         $data = [
-            'title'         => "Input Daily Report - {$rig['kode']}",
+            'title'         => "Input Daily Report - {$rig['kode']} (" . ($selectedWell['nama_lokasi'] ?? '') . ")",
             'page_title'    => "Input Daily Report: {$rig['kode']} ({$rig['nama_rig']})",
             'page_subtitle' => "Pencatatan laporan operasi harian rig per tanggal (00:00 - 24:00)",
             'rig'           => $rig,
@@ -763,6 +793,9 @@ class DailyReport extends BaseController
             'allRigs'       => $allRigs,
             'rigs'          => $allRigs,
             'wells'         => $wells,
+            'selectedWell'  => $selectedWell,
+            'selectedWellId'=> $wellId,
+            'selectedDate'  => $dateParam,
             'kategoriList'  => $kategoriList,
             'lokasiList'    => $lokasiList,
             'thirdParties'  => $thirdParties,

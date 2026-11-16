@@ -606,9 +606,13 @@ $nextNoWellAuto = $maxWellNo + 1;
     <div class="bms-bezel-shell">
         <div class="bms-bezel-core px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg lh-badge-sky flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-calendar-day text-xs"></i>
-                </div>
+                <a href="<?= base_url("daily-report/{$rigId}/{$bulan}/{$tahun}") ?>" 
+                   class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 font-bold text-xs transition shadow-sm"
+                   title="Kembali ke Daftar Pekerjaan Sumur (Daily Report)">
+                    <i class="fa-solid fa-arrow-left text-xs text-sky-400"></i>
+                    <span>Kembali ke Daftar Well</span>
+                </a>
+                <div class="h-5 w-px bg-slate-700 hidden sm:block"></div>
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-sm sm:text-base font-extrabold lh-text-title tracking-tight">
                         Log Harian Operasional (24 Jam)
@@ -647,17 +651,63 @@ $nextNoWellAuto = $maxWellNo + 1;
                     <?php endfor; ?>
                 </select>
 
-                <a href="<?= base_url("daily-report/{$rigId}/{$bulan}/{$tahun}") ?>" class="lh-preset-btn !py-1 !px-2.5">
-                    <i class="fa-solid fa-table-list text-sky-500"></i>
-                    <span>Daily Report</span>
-                </a>
-
                 <a href="<?= base_url("npt/{$rigId}/{$bulan}/{$tahun}") ?>" class="lh-preset-btn !py-1 !px-2.5">
                     <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
                     <span>Grid NPT</span>
                 </a>
             </div>
         </div>
+    </div>
+
+    <!-- ═══ BANNER WELL AKTIF (FOKUS INPUT UNTUK SUMUR TERPILIH) ═══ -->
+    <?php if (!empty($selectedWell)): 
+        $stWell = strtoupper(trim((string)($selectedWell['status_job'] ?? '')));
+        $isCompWell = ($stWell === 'JOB COMPLETED');
+        $isYearlyWell = ($stWell === 'YEARLY MAINTENANCE');
+        $isSuspendWell = ($stWell === 'JOB SUSPEND');
+    ?>
+    <div class="lh-surface-card p-3 sm:p-4 border-l-4 border-l-blue-500 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-oil-well"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-blue-600/20 text-blue-400 text-[11px] font-mono font-bold border border-blue-500/30 shrink-0">
+                        WELL #<?= $selectedWell['no_well'] ?>
+                    </span>
+                    <h3 class="text-sm sm:text-base font-extrabold lh-text-title truncate">
+                        <?= esc($selectedWell['nama_lokasi'] ?? 'Lokasi') ?>
+                    </h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-black uppercase shrink-0 <?= $isYearlyWell ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : ($isCompWell ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : ($isSuspendWell ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30')) ?>">
+                        <?= $isYearlyWell ? 'YEARLY MTC' : ($isCompWell ? 'COMPLETED' : ($isSuspendWell ? 'JOB SUSPEND' : 'ON PROGRESS')) ?>
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs lh-text-muted mt-1 tabular-nums">
+                    <span><i class="fa-solid fa-route text-sky-400 mr-1"></i><?= (float)($selectedWell['jarak'] ?? 0) ?> KM</span>
+                    <span class="text-slate-600">•</span>
+                    <span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i><?= $selectedWell['tanggal_mulai'] ? date('d M Y', strtotime($selectedWell['tanggal_mulai'])) : '-' ?> s/d <?= $selectedWell['tanggal_selesai'] ? date('d M Y', strtotime($selectedWell['tanggal_selesai'])) : '-' ?></span>
+                    <span class="text-slate-600">•</span>
+                    <span>Total OPS: <strong class="lh-text-title font-mono"><?= number_format((float)($selectedWell['ops_jam'] ?? 0), 2) ?>h</strong></span>
+                    <span class="text-slate-600">•</span>
+                    <span>Total MIRU: <strong class="lh-text-title font-mono"><?= number_format((float)($selectedWell['miru_jam'] ?? 0), 2) ?>h</strong></span>
+                    <span class="text-slate-600">•</span>
+                    <span>Total DT: <strong class="<?= ((float)($selectedWell['total_dt'] ?? 0) > 0) ? 'text-rose-400 font-extrabold' : 'lh-text-title' ?> font-mono"><?= number_format((float)($selectedWell['total_dt'] ?? 0), 2) ?>h</strong></span>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="<?= base_url("daily-report/{$rigId}/{$bulan}/{$tahun}") ?>" class="lh-preset-btn text-xs font-bold" title="Kembali ke Daftar Sumur">
+                <i class="fa-solid fa-list-check text-sky-400"></i>
+                <span>Ganti Well</span>
+            </a>
+            <a href="<?= base_url("daily-report/edit/" . $selectedWell['id']) ?>" class="lh-preset-btn text-xs font-bold" title="Edit Data Master Sumur">
+                <i class="fa-solid fa-pen-to-square text-amber-400"></i>
+                <span>Edit Sumur</span>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
     </div>
 
     <!-- ═══ PERINGATAN BELUM ADA SUMUR (JIKA MASIH KOSONG) ═══ -->
@@ -3968,7 +4018,7 @@ ${msg}`);
     document.addEventListener('DOMContentLoaded', () => {
         const urlParams = new URLSearchParams(window.location.search);
         const qWellId = urlParams.get('well_id');
-        const qTanggal = urlParams.get('tanggal');
+        const qTanggal = urlParams.get('date') || urlParams.get('tanggal');
         const sel = document.getElementById('selectWell');
 
         if (sel && qWellId) {

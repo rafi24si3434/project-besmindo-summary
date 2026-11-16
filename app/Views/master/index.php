@@ -309,11 +309,13 @@ foreach ($lokasi as $l) {
                  data-search="<?= esc(strtolower($r['kode'] . ' ' . $r['nama_rig'])) ?>"
                  data-status="<?= $isAktif ?>">
 
-                <!-- Header Card: Rig Code + Nama Rig + Badge Status -->
+                <!-- Header Card: Foto Logo Besmindo + Rig Code + Nama Rig + Badge Status -->
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 p-1 flex items-center justify-center shrink-0 shadow-2xs">
+                            <img src="<?= base_url('assets/img/bms_emblem_transparent.png') ?>" alt="Logo Besmindo" class="w-full h-full object-contain">
+                        </div>
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-mono font-bold text-xs shrink-0">
-                            <i class="fa-solid fa-oil-well text-[10px]"></i>
                             <?= esc($r['kode']) ?>
                         </span>
                         <h4 class="font-extrabold text-sm text-slate-900 dark:text-white truncate" title="<?= esc($r['nama_rig']) ?>">

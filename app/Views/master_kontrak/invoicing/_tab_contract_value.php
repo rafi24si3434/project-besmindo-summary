@@ -150,11 +150,14 @@
 
                 <!-- ── 1. BARIS ATAS: IDENTITAS & STATUS BUDGET / EOC ── -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
-                    <!-- Kiri: Rig Code, Nomor Kontrak, Periode Kontrak -->
+                    <!-- Kiri: Foto Logo Besmindo, Rig Code, Nomor Kontrak, Periode Kontrak -->
                     <div class="flex items-center gap-2 flex-wrap min-w-0">
+                        <div class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 p-0.5 flex items-center justify-center shrink-0 shadow-2xs">
+                            <img src="<?= base_url('assets/img/bms_emblem_transparent.png') ?>" alt="Logo Besmindo" class="w-full h-full object-contain">
+                        </div>
+
                         <!-- Badge Rig -->
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 dark:bg-blue-500/15 border border-blue-500/25 text-blue-700 dark:text-blue-300 font-mono font-bold text-xs tracking-tight shrink-0">
-                            <i class="fa-solid fa-oil-well text-[10px]"></i>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500/10 dark:bg-blue-500/15 border border-blue-500/25 text-blue-700 dark:text-blue-300 font-mono font-bold text-xs tracking-tight shrink-0">
                             <?= esc($c['rig_kode']) ?>
                         </span>
 

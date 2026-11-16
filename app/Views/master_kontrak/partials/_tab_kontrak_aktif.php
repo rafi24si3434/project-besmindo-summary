@@ -119,9 +119,9 @@
                                 <span class="text-xs text-slate-400 italic">Belum ada rig terpasang</span>
                             <?php else: ?>
                                 <?php foreach ($k['rigs'] as $rig): ?>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60"
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60"
                                           title="<?= esc($rig['nama_rig']) ?> (ODR: Rp <?= number_format($rig['odr'], 0, ',', '.') ?>/hr)">
-                                        <i class="fa-solid fa-oil-well text-[9px] text-blue-500"></i>
+                                        <img src="<?= base_url('assets/img/bms_emblem_transparent.png') ?>" alt="BMS" class="w-3.5 h-3.5 object-contain inline-block">
                                         <span><?= esc($rig['kode_rig']) ?></span>
                                     </span>
                                 <?php endforeach; ?>

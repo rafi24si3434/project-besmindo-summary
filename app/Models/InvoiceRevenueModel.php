@@ -61,4 +61,60 @@ class InvoiceRevenueModel extends Model
 
         return (float)($row['grand_total'] ?? 0);
     }
+
+    /**
+     * Alias method untuk getMonthlyGrandTotal()
+     */
+    public function getGrandTotal(int $bulan, int $tahun): float
+    {
+        return $this->getMonthlyGrandTotal($bulan, $tahun);
+    }
+
+    /**
+     * Simpan / Upsert data revenue per rig untuk bulan dan tahun berjalan
+     */
+    public function simpanPerRig(
+        int $kontrakId,
+        int $rigId,
+        int $bulan,
+        int $tahun,
+        float $p1, float $p2, float $p3, float $p4, float $p5, float $p6,
+        string $l1 = '', string $l2 = '', string $l3 = '', string $l4 = '', string $l5 = '', string $l6 = ''
+    ): bool {
+        $totalEst = $p1 + $p2 + $p3 + $p4 + $p5 + $p6;
+
+        $existing = $this->where('kontrak_id', $kontrakId)
+            ->where('rig_id', $rigId)
+            ->where('bulan', $bulan)
+            ->where('tahun', $tahun)
+            ->first();
+
+        $data = [
+            'kontrak_id'        => $kontrakId,
+            'rig_id'            => $rigId,
+            'bulan'             => $bulan,
+            'tahun'             => $tahun,
+            'period_1_label'    => $l1 ?: '01 - 05',
+            'period_1_amount'   => $p1,
+            'period_2_label'    => $l2 ?: '06 - 10',
+            'period_2_amount'   => $p2,
+            'period_3_label'    => $l3 ?: '11 - 15',
+            'period_3_amount'   => $p3,
+            'period_4_label'    => $l4 ?: '16 - 20',
+            'period_4_amount'   => $p4,
+            'period_5_label'    => $l5 ?: '21 - 25',
+            'period_5_amount'   => $p5,
+            'period_6_label'    => $l6 ?: '26 - 30/31',
+            'period_6_amount'   => $p6,
+            'total_est_invoice' => $totalEst,
+            'updated_at'        => date('Y-m-d H:i:s'),
+        ];
+
+        if ($existing) {
+            return (bool)$this->update($existing['id'], $data);
+        } else {
+            $data['created_at'] = date('Y-m-d H:i:s');
+            return (bool)$this->insert($data);
+        }
+    }
 }

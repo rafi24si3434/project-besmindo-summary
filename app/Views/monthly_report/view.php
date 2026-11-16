@@ -27,6 +27,9 @@ $productiveHoursAll = $totMiru + $totOps;
 $productivePctAll   = $totJam > 0 ? round(($productiveHoursAll / $totJam) * 100, 1) : 0;
 $dtHoursAll         = $totSbwc + $totUnpaid;
 $dtPctAll           = $totJam > 0 ? round(($dtHoursAll / $totJam) * 100, 1) : 0;
+$targetRau          = isset($rauSetting['target_percent']) ? (float)$rauSetting['target_percent'] : 95.00;
+$colorPass          = $rauSetting['color_pass'] ?? 'emerald';
+$colorFail          = $rauSetting['color_fail'] ?? 'red';
 
 $decodeRemarkDisplay = static function (?string $raw): string {
     $raw = trim((string)$raw);
@@ -207,6 +210,12 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     </button>
                 </form>
 
+                <button type="button" onclick="openModalTargetRau()"
+                    class="dr-action-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:border-amber-500 shadow-xs" title="Konfigurasi Ambang Batas Target KPI RAU">
+                    <i class="fa-solid fa-bullseye text-amber-500"></i>
+                    <span>Target RAU: <strong class="tabular-nums font-mono"><?= number_format($targetRau, 1) ?>%</strong></span>
+                </button>
+
                 <button type="button" onclick="openExportModal()"
                     class="h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-md transition cursor-pointer">
                     <i class="fa-solid fa-file-excel"></i>
@@ -280,7 +289,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         Rata-Rata Indeks RAU Armada
                     </span>
                     <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black text-emerald-500">
+                        <span class="text-2xl sm:text-3xl font-black tabular-nums <?= ($avgReliability * 100) >= $targetRau ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>">
                             <?= number_format($avgReliability * 100, 1) ?>%
                         </span>
                         <span class="text-xs font-bold" style="color: var(--muted-foreground);">Reliability</span>
@@ -291,8 +300,8 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                 </div>
             </div>
             <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>Availability: <strong class="text-sky-500"><?= number_format($avgAvailability * 100, 1) ?>%</strong></span>
-                <span>Utilization: <strong class="text-indigo-500"><?= number_format($avgUtilization * 100, 1) ?>%</strong></span>
+                <span>Availability: <strong class="tabular-nums <?= ($avgAvailability * 100) >= $targetRau ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>"><?= number_format($avgAvailability * 100, 1) ?>%</strong></span>
+                <span>Utilization: <strong class="tabular-nums <?= ($avgUtilization * 100) >= $targetRau ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>"><?= number_format($avgUtilization * 100, 1) ?>%</strong></span>
             </div>
         </div>
 
@@ -349,7 +358,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         Total Downtime / NPT Armada
                     </span>
                     <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black text-rose-500">
+                        <span class="text-2xl sm:text-3xl font-black tabular-nums <?= $dtHoursAll > 0.001 ? 'text-red-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>">
                             <?= number_format($dtHoursAll, 2) ?>
                         </span>
                         <span class="text-xs font-bold" style="color: var(--muted-foreground);">Jam (<?= $dtPctAll ?>%)</span>
@@ -360,8 +369,8 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                 </div>
             </div>
             <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>SBWC: <strong class="text-amber-500"><?= number_format($totSbwc, 2) ?>j</strong></span>
-                <span>UNPAID: <strong class="text-rose-500"><?= number_format($totUnpaid, 2) ?>j</strong></span>
+                <span>SBWC: <strong class="tabular-nums <?= $totSbwc > 0.001 ? 'text-red-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totSbwc, 2) ?>j</strong></span>
+                <span>UNPAID: <strong class="tabular-nums <?= $totUnpaid > 0.001 ? 'text-red-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totUnpaid, 2) ?>j</strong></span>
             </div>
         </div>
     </div>
@@ -421,7 +430,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <thead class="bg-[#0B1E4A] text-white font-extrabold uppercase text-[11px] border-b-2 border-slate-700 tracking-wider text-center select-none">
                         <tr>
                             <th rowspan="2" class="py-2.5 px-2.5 w-10 border border-slate-700 bg-[#0B1E4A]">NO</th>
-                            <th rowspan="2" class="py-2.5 px-3 border border-slate-700 bg-[#0B1E4A] min-w-[105px]">NAME RIG</th>
+                            <th rowspan="2" class="py-2.5 px-3 border border-slate-700 bg-[#0B1E4A] min-w-[160px]">NAME RIG &amp; KONTRAK</th>
                             <th colspan="3" class="py-2 px-2 border border-slate-700 bg-[#0E2A66]">RAU INDEX</th>
                             <th rowspan="2" class="py-2.5 px-2.5 border border-slate-700 bg-[#0B1E4A] min-w-[85px]">TOTAL MIRU<br>(HRS)</th>
                             <th rowspan="2" class="py-2.5 px-2.5 border border-slate-700 bg-[#0B1E4A] min-w-[85px]">TOTAL OPS<br>(HRS)</th>
@@ -454,22 +463,47 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         ?>
                         <tr class="hover:bg-slate-800/80 transition monthly-rig-row" data-rig="<?= strtolower(esc($s['kode'] . ' ' . ($s['nama_rig'] ?? '') . ' ' . $cleanRemark)) ?>">
                             <td class="py-2.5 px-2.5 text-center text-xs text-slate-400 border border-slate-800 bg-slate-900/50"><?= $no++ ?></td>
-                            <td class="py-2.5 px-3 font-extrabold text-white text-xs sm:text-[13px] border border-slate-800 font-sans bg-slate-900/50">
-                                <a href="<?= $dailyUrl ?>" class="hover:text-amber-400 flex items-center justify-between gap-1.5 transition" title="Buka Laporan Per Well <?= esc($s['kode']) ?>">
+                            <td class="py-2 px-3 font-sans border border-slate-800 bg-slate-900/50">
+                                <a href="<?= $dailyUrl ?>" class="hover:text-amber-400 flex items-center justify-between gap-1.5 transition font-extrabold text-white text-xs sm:text-[13px]" title="Buka Laporan Per Well <?= esc($s['kode']) ?>">
                                     <span><?= esc($s['kode']) ?></span>
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-60"></i>
                                 </a>
+                                <?php if (!empty($s['has_yearly_mtc'])): ?>
+                                    <div class="mt-1">
+                                        <span class="px-2 py-0.5 rounded text-[9.5px] font-extrabold uppercase font-mono bg-purple-500/20 text-purple-300 border border-purple-500/40 inline-flex items-center gap-1 shadow-sm" title="Armada Rig sedang menjalani agenda Yearly Maintenance di Yard BMS">
+                                            <i class="fa-solid fa-screwdriver-wrench text-[8.5px]"></i> YEARLY MTC
+                                        </span>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($s['has_kontrak']) && !empty($s['nomor_kontrak']) && $s['nomor_kontrak'] !== '- Belum Ada Kontrak Aktif -'): ?>
+                                    <div class="mt-1 pt-1 border-t border-slate-800/80 flex flex-col gap-0.5 text-[10px] font-mono leading-tight">
+                                        <div class="text-blue-400 font-semibold truncate flex items-center gap-1" title="<?= esc($s['nomor_kontrak']) ?>">
+                                            <i class="fa-solid fa-file-contract text-[9px]"></i>
+                                            <span class="truncate"><?= esc($s['nomor_kontrak']) ?></span>
+                                        </div>
+                                        <div class="text-slate-400 tabular-nums">
+                                            Pagu: Rp <?= number_format((float)($s['nilai_kontrak'] ?? 0), 0, ',', '.') ?>
+                                        </div>
+                                        <div class="text-emerald-400 tabular-nums font-semibold">
+                                            ODR: Rp <?= number_format((float)($s['odr'] ?? 0), 0, ',', '.') ?>/hr
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="mt-1 pt-1 border-t border-slate-800/80 text-[10px] text-slate-500 font-mono">
+                                        - Belum Ada Kontrak -
+                                    </div>
+                                <?php endif; ?>
                             </td>
 
                             <!-- Kolom RAU Index -->
                             <td class="py-2.5 px-2 text-center border border-slate-800 bg-slate-850/60">
-                                <span class="text-[13px] font-bold <?= $rel >= 99.9 ? 'text-emerald-400' : 'text-amber-400' ?>"><?= number_format($rel, 2) ?>%</span>
+                                <span class="text-[13px] font-bold tabular-nums <?= $rel >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($rel, 2) ?>%</span>
                             </td>
                             <td class="py-2.5 px-2 text-center border border-slate-800 bg-slate-850/60">
-                                <span class="text-[13px] font-bold <?= $ava >= 99.9 ? 'text-emerald-400' : 'text-amber-400' ?>"><?= number_format($ava, 2) ?>%</span>
+                                <span class="text-[13px] font-bold tabular-nums <?= $ava >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($ava, 2) ?>%</span>
                             </td>
                             <td class="py-2.5 px-2 text-center border border-slate-800 bg-slate-850/60">
-                                <span class="text-[13px] font-bold text-indigo-400"><?= number_format($uti, 2) ?>%</span>
+                                <span class="text-[13px] font-bold tabular-nums <?= $uti >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($uti, 2) ?>%</span>
                             </td>
 
                             <!-- Total MIRU & Total OPS -->
@@ -484,8 +518,8 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                             <td class="py-2.5 px-2 text-center text-[13.5px] font-extrabold text-white border border-slate-800"><?= (int)($s['total_well_job'] ?? 0) ?></td>
 
                             <!-- Downtime SBWC & UNPAID -->
-                            <td class="py-2.5 px-2.5 text-right text-[13px] font-bold border border-slate-800 <?= (float)($s['sbwc_jam'] ?? 0) > 0 ? 'text-amber-400' : 'text-slate-500' ?>"><?= number_format((float)($s['sbwc_jam'] ?? 0), 2) ?></td>
-                            <td class="py-2.5 px-2.5 text-right text-[13px] font-bold border border-slate-800 <?= (float)($s['unpaid_jam'] ?? 0) > 0 ? 'text-rose-400' : 'text-slate-500' ?>"><?= number_format((float)($s['unpaid_jam'] ?? 0), 2) ?></td>
+                            <td class="py-2.5 px-2.5 text-right text-[13px] border border-slate-800 tabular-nums <?= (float)($s['sbwc_jam'] ?? 0) > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-500 font-normal' ?>"><?= number_format((float)($s['sbwc_jam'] ?? 0), 2) ?></td>
+                            <td class="py-2.5 px-2.5 text-right text-[13px] border border-slate-800 tabular-nums <?= (float)($s['unpaid_jam'] ?? 0) > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-500 font-normal' ?>"><?= number_format((float)($s['unpaid_jam'] ?? 0), 2) ?></td>
 
                             <!-- Revenue Incentive Target & Actual -->
                             <td class="py-2.5 px-2.5 text-right text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">
@@ -512,16 +546,16 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <tfoot class="bg-[#0B1E4A] font-extrabold text-white border-t-2 border-slate-600 text-xs font-num">
                         <tr>
                             <td colspan="2" class="py-3 px-3 text-center border border-slate-700 font-sans uppercase">AVERAGE / TOTAL</td>
-                            <td class="py-3 px-2 text-center border border-slate-700 text-emerald-400"><?= number_format($avgReliability * 100, 2) ?>%</td>
-                            <td class="py-3 px-2 text-center border border-slate-700 text-emerald-400"><?= number_format($avgAvailability * 100, 2) ?>%</td>
-                            <td class="py-3 px-2 text-center border border-slate-700 text-indigo-300"><?= number_format($avgUtilization * 100, 2) ?>%</td>
+                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgReliability * 100) >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($avgReliability * 100, 2) ?>%</td>
+                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgAvailability * 100) >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($avgAvailability * 100, 2) ?>%</td>
+                            <td class="py-3 px-2 text-center border border-slate-700 tabular-nums font-bold <?= ($avgUtilization * 100) >= $targetRau ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($avgUtilization * 100, 2) ?>%</td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-sky-300"><?= number_format($totMiru, 2) ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-emerald-300"><?= number_format($totOps, 2) ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-slate-300"><?= number_format($avgMiruAll, 2) ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-slate-300"><?= number_format($avgCycleTimeAll, 2) ?></td>
                             <td class="py-3 px-2 text-center border border-slate-700 text-white text-sm"><?= $totWell ?></td>
-                            <td class="py-3 px-2.5 text-right border border-slate-700 text-amber-300"><?= number_format($totSbwc, 2) ?></td>
-                            <td class="py-3 px-2.5 text-right border border-slate-700 text-rose-300"><?= number_format($totUnpaid, 2) ?></td>
+                            <td class="py-3 px-2.5 text-right border border-slate-700 tabular-nums <?= $totSbwc > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-400 font-normal' ?>"><?= number_format($totSbwc, 2) ?></td>
+                            <td class="py-3 px-2.5 text-right border border-slate-700 tabular-nums <?= $totUnpaid > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-400 font-normal' ?>"><?= number_format($totUnpaid, 2) ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-slate-300 whitespace-nowrap">Rp <?= number_format($totRevTarget, 0, ',', '.') ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700 text-emerald-400 text-sm whitespace-nowrap">Rp <?= number_format($totRevActual, 0, ',', '.') ?></td>
                             <td class="py-3 px-2.5 text-right border border-slate-700"><?= number_format($totJam, 2) ?></td>
@@ -675,17 +709,22 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         ?>
                         <tr class="hover:bg-slate-800 transition monthly-rig-row" data-rig="<?= strtolower(esc($s['kode'])) ?>">
                             <td class="py-2 px-2.5 text-center text-xs text-slate-400 border border-slate-800 sticky left-0 bg-slate-900"><?= $no++ ?></td>
-                            <td class="py-2 px-3 font-bold text-white text-xs border border-slate-800 sticky left-10 bg-slate-900 font-sans"><?= esc($s['kode']) ?></td>
+                            <td class="py-2 px-3 font-bold text-white text-xs border border-slate-800 sticky left-10 bg-slate-900 font-sans">
+                                <?= esc($s['kode']) ?>
+                                <?php if (!empty($s['has_yearly_mtc'])): ?>
+                                    <span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold font-mono bg-purple-500/20 text-purple-300 border border-purple-500/40 inline-flex items-center gap-0.5" title="Yearly Maintenance di Yard BMS"><i class="fa-solid fa-screwdriver-wrench text-[8px]"></i> MTC</span>
+                                <?php endif; ?>
+                            </td>
                             <?php foreach ($kategoriList as $kat):
                                 $val = (float)($summaryAllRig[$s['rig_id']][$kat['id']] ?? 0);
                                 $rigTotalDT += $val;
                                 $colTotals[$kat['id']] = ($colTotals[$kat['id']] ?? 0) + $val;
                             ?>
-                                <td class="py-2 px-1.5 text-center border border-slate-800 text-[13px] <?= $val > 0 ? ($kat['tipe'] == 'UNPAID' ? 'text-rose-400 font-bold' : 'text-yellow-300 font-bold') : 'text-slate-600' ?>">
+                                <td class="py-2 px-1.5 text-center border border-slate-800 text-[13px] tabular-nums <?= $val > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-500 font-normal' ?>">
                                     <?= $val > 0 ? number_format($val, 2) : '-' ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td class="py-2 px-3 text-right font-extrabold text-[13.5px] text-yellow-300 bg-[#0E2A66]/40 border border-slate-800">
+                            <td class="py-2 px-3 text-right text-[13.5px] tabular-nums bg-[#0E2A66]/40 border border-slate-800 <?= $rigTotalDT > 0.001 ? 'text-rose-400 font-extrabold' : 'text-slate-400 font-normal' ?>">
                                 <?= number_format($rigTotalDT, 2) ?>
                             </td>
                         </tr>
@@ -698,11 +737,11 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         <tr>
                             <td colspan="2" class="py-2.5 px-3 text-center border border-slate-700 sticky left-0 bg-[#0B1E4A] font-sans">TOTAL DOWNTIME</td>
                             <?php foreach ($kategoriList as $kat): ?>
-                                <td class="py-2.5 px-1.5 text-center border border-slate-700 text-emerald-400">
+                                <td class="py-2.5 px-1.5 text-center border border-slate-700 tabular-nums <?= ((float)($colTotals[$kat['id']] ?? 0)) > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-400 font-normal' ?>">
                                     <?= number_format($colTotals[$kat['id']] ?? 0, 2) ?>
                                 </td>
                             <?php endforeach; ?>
-                            <td class="py-2.5 px-3 text-right font-extrabold text-[14px] text-yellow-300 bg-[#0E2A66] border border-slate-700">
+                            <td class="py-2.5 px-3 text-right text-[14px] tabular-nums bg-[#0E2A66] border border-slate-700 <?= $grandTotalDT > 0.001 ? 'text-rose-400 font-extrabold' : 'text-slate-400 font-normal' ?>">
                                 <?= number_format($grandTotalDT, 2) ?>
                             </td>
                         </tr>
@@ -782,7 +821,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <span class="font-bold uppercase tracking-wider text-[10px]">Fleet Reliability</span>
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 </div>
-                <div class="text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight">
+                <div class="text-xl font-black tabular-nums <?= ($avgReliability * 100) >= $targetRau ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-rose-400' ?> font-mono tracking-tight">
                     <?= number_format($avgReliability * 100, 2) ?>%
                 </div>
                 <span class="text-[10px] text-[var(--muted-foreground)] mt-1">Rata-rata Keandalan Rig</span>
@@ -794,7 +833,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <span class="font-bold uppercase tracking-wider text-[10px]">Fleet Availability</span>
                     <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
                 </div>
-                <div class="text-xl font-black text-sky-600 dark:text-sky-400 font-mono tracking-tight">
+                <div class="text-xl font-black tabular-nums <?= ($avgAvailability * 100) >= $targetRau ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-rose-400' ?> font-mono tracking-tight">
                     <?= number_format($avgAvailability * 100, 2) ?>%
                 </div>
                 <span class="text-[10px] text-[var(--muted-foreground)] mt-1">Rata-rata Kesiapan Kerja</span>
@@ -806,7 +845,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <span class="font-bold uppercase tracking-wider text-[10px]">Fleet Utilization</span>
                     <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
                 </div>
-                <div class="text-xl font-black text-indigo-600 dark:text-indigo-400 font-mono tracking-tight">
+                <div class="text-xl font-black tabular-nums <?= ($avgUtilization * 100) >= $targetRau ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-rose-400' ?> font-mono tracking-tight">
                     <?= number_format($avgUtilization * 100, 2) ?>%
                 </div>
                 <span class="text-[10px] text-[var(--muted-foreground)] mt-1">Tingkat Utilisasi Operasi</span>
@@ -913,13 +952,13 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         <button type="button" onclick="setChartDisplayMode('rau', 'bar')" id="btnMode_rau_bar" class="px-2 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">Batang</button>
                         <button type="button" onclick="setChartDisplayMode('rau', 'line')" id="btnMode_rau_line" class="px-2 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">Garis</button>
                     </div>
-                    <span class="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-mono font-bold">
+                    <span class="px-2.5 py-1 rounded-xl <?= ($avgReliability * 100) >= $targetRau ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums">
                         Avg Rel: <?= number_format($avgReliability * 100, 2) ?>%
                     </span>
-                    <span class="px-2.5 py-1 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-xs font-mono font-bold">
+                    <span class="px-2.5 py-1 rounded-xl <?= ($avgAvailability * 100) >= $targetRau ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums">
                         Avg Avail: <?= number_format($avgAvailability * 100, 2) ?>%
                     </span>
-                    <span class="px-2.5 py-1 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs font-mono font-bold">
+                    <span class="px-2.5 py-1 rounded-xl <?= ($avgUtilization * 100) >= $targetRau ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' ?> text-xs font-mono font-bold tabular-nums">
                         Avg Util: <?= number_format($avgUtilization * 100, 2) ?>%
                     </span>
                 </div>
@@ -1028,10 +1067,14 @@ $decodeRemarkDisplay = static function (?string $raw): string {
 
     </div>
 </div>
+<?= $this->endSection() ?>
+
+<?= $this->section('modals') ?>
+
 
 <!-- ═══ MODAL PILIHAN EXPORT EXCEL (MONTHLY REPORT & BUNDLE) ══════ -->
-<div id="exportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden transition-all duration-200">
-    <div class="relative w-full max-w-xl rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+<div id="exportModal" class="simor-modal-backdrop hidden" onclick="if(event.target===this) closeExportModal()">
+    <div class="simor-modal-dialog relative w-full max-w-xl rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-6 space-y-5" onclick="event.stopPropagation()">
         <!-- Modal Header -->
         <div class="flex items-start justify-between border-b border-slate-800 pb-4">
             <div class="flex items-center gap-3.5">
@@ -1131,6 +1174,112 @@ $decodeRemarkDisplay = static function (?string $raw): string {
         </div>
     </div>
 </div>
+<!-- ═══ MODAL PENGATURAN TARGET RAU DINAMIS (SINGLE SOURCE OF TRUTH) ══════ -->
+<div id="modalTargetRau" class="simor-modal-backdrop hidden" onclick="if(event.target===this) closeModalTargetRau()">
+    <div class="simor-modal-dialog relative w-full max-w-lg rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-6 sm:p-7 space-y-6" onclick="event.stopPropagation()">
+        <!-- Header Modal -->
+        <div class="flex items-start justify-between border-b border-slate-800 pb-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-2xl flex-shrink-0">
+                    <i class="fa-solid fa-bullseye"></i>
+                </div>
+                <div>
+                    <h3 class="text-base sm:text-lg font-black text-white tracking-tight">Atur Target &amp; Evaluasi RAU</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Single Source of Truth untuk Evaluasi Kinerja Seluruh Rig
+                    </p>
+                </div>
+            </div>
+            <button type="button" onclick="closeModalTargetRau()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition" title="Tutup (Esc)">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <form action="<?= base_url('monthly-report/update-rau-setting') ?>" method="POST" class="space-y-5">
+            <?= csrf_field() ?>
+            <input type="hidden" name="bulan" value="<?= $bulan ?>">
+            <input type="hidden" name="tahun" value="<?= $tahun ?>">
+
+            <!-- Field Input Target RAU (%) -->
+            <div class="space-y-2">
+                <label for="inputTargetPercent" class="block text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                    Target Ambang Batas RAU (%) <span class="text-rose-400">*</span>
+                </label>
+                <div class="relative rounded-2xl border-2 border-slate-700 bg-slate-950 focus-within:border-blue-500 transition shadow-inner">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                        <i class="fa-solid fa-percent text-sm"></i>
+                    </div>
+                    <input type="number" id="inputTargetPercent" name="target_percent"
+                           step="0.05" min="1" max="100" required
+                           value="<?= number_format($targetRau, 2, '.', '') ?>"
+                           class="w-full h-12 pl-11 pr-16 bg-transparent text-white font-mono text-xl font-black tabular-nums focus:outline-none"
+                           placeholder="95.00">
+                    <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-bold text-xs">
+                        PERSEN
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Standar KPI migas adalah <strong class="text-amber-400 font-mono">95.00%</strong>. Nilai ini dipakai untuk mengevaluasi Reliabilitas, Availability, dan Utilisasi.
+                </p>
+            </div>
+
+            <!-- Standar Warna Indikator (Preview & Konfigurasi) -->
+            <div class="p-4 rounded-2xl bg-slate-850/80 border border-slate-800 space-y-3">
+                <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                    Standarisasi Indikator Warna RAU
+                </span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <!-- Status Lulus / Tercapai -->
+                    <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-check text-emerald-400 text-sm mt-0.5"></i>
+                        <div>
+                            <div class="font-extrabold text-emerald-400 uppercase tracking-wide text-[11px]">
+                                Tercapai (&ge; Target)
+                            </div>
+                            <div class="text-slate-300 text-[11.5px] mt-0.5 font-medium">
+                                Teks <strong class="text-emerald-400 font-bold">Hijau Tegas</strong>
+                            </div>
+                            <input type="hidden" name="color_pass" value="emerald">
+                        </div>
+                    </div>
+
+                    <!-- Status Tidak Tercapai -->
+                    <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-400 text-sm mt-0.5"></i>
+                        <div>
+                            <div class="font-extrabold text-rose-400 uppercase tracking-wide text-[11px]">
+                                Di Bawah (&lt; Target)
+                            </div>
+                            <div class="text-slate-300 text-[11.5px] mt-0.5 font-medium">
+                                Teks <strong class="text-rose-400 font-bold">Merah Tegas</strong>
+                            </div>
+                            <input type="hidden" name="color_fail" value="red">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-[11px] text-slate-400 flex items-center gap-1.5 pt-1">
+                    <i class="fa-solid fa-info-circle text-sky-400 text-xs"></i>
+                    <span>Warna otomatis diterapkan ke seluruh tabel matriks, kartu ringkasan, dan garis target grafik KPI.</span>
+                </div>
+            </div>
+
+            <!-- Footer Modal Buttons -->
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button type="button" onclick="closeModalTargetRau()"
+                    class="h-11 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                    class="h-11 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Simpan &amp; Terapkan Target</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <?= $this->endSection() ?>
 
@@ -1138,17 +1287,38 @@ $decodeRemarkDisplay = static function (?string $raw): string {
 <script>
     function openExportModal() {
         const modal = document.getElementById('exportModal');
-        if (modal) modal.classList.remove('hidden');
+        if (modal) { modal.classList.remove('hidden'); lockModalScroll(); }
+    }
+
+    function openModalTargetRau() {
+        const modal = document.getElementById('modalTargetRau');
+        if (modal) {
+            modal.classList.remove('hidden');
+            lockModalScroll();
+            setTimeout(() => {
+                const inp = document.getElementById('inputTargetPercent');
+                if (inp) { inp.focus(); inp.select(); }
+            }, 50);
+        }
+    }
+
+    function closeModalTargetRau() {
+        const modal = document.getElementById('modalTargetRau');
+        if (modal) {
+            modal.classList.add('hidden');
+            unlockModalScroll();
+        }
     }
 
     function closeExportModal() {
         const modal = document.getElementById('exportModal');
-        if (modal) modal.classList.add('hidden');
+        if (modal) { modal.classList.add('hidden'); unlockModalScroll(); }
     }
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeExportModal();
+            closeModalTargetRau();
         }
     });
     function navigateReport() {
@@ -1335,7 +1505,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
             avgCtLine: Array(d.labels.length).fill(avgCt),
             avgWell,
             avgWellLine: Array(d.labels.length).fill(avgWell),
-            targetKpiLine: Array(d.labels.length).fill(95.0)
+            targetKpiLine: Array(d.labels.length).fill(<?= (float)$targetRau ?>)
         };
     }
 
@@ -1641,7 +1811,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         },
                         {
                             type: 'line',
-                            label: 'Target KPI (95%)',
+                            label: 'Target KPI (<?= number_format($targetRau, 1) ?>%)',
                             data: lines.targetKpiLine,
                             borderColor: '#10b981',
                             borderWidth: 2,

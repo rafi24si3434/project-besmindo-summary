@@ -6,6 +6,8 @@ use App\Models\RigModel;
 use App\Models\MonthlySummaryModel;
 use App\Models\KategoriDowntimeModel;
 use App\Models\NptModel;
+use App\Models\RauSettingModel;
+use App\Models\ActivityLogModel;
 
 class MonthlyReport extends BaseController
 {
@@ -13,6 +15,7 @@ class MonthlyReport extends BaseController
     protected $monthlySummaryModel;
     protected $kategoriModel;
     protected $nptModel;
+    protected $rauSettingModel;
 
     public function __construct()
     {
@@ -20,6 +23,7 @@ class MonthlyReport extends BaseController
         $this->monthlySummaryModel = new MonthlySummaryModel();
         $this->kategoriModel = new KategoriDowntimeModel();
         $this->nptModel = new NptModel();
+        $this->rauSettingModel = new RauSettingModel();
     }
 
     public function index()
@@ -95,6 +99,8 @@ class MonthlyReport extends BaseController
         $avgMiruAll = $totWell > 0 ? ($totMiru / $totWell) : 0;
         $avgCycleTimeAll = $totWell > 0 ? ($totJam - ($totWell - $activeRigsCount)) / $totWell : 0;
 
+        $rauSetting = $this->rauSettingModel->getSetting();
+
         $data = [
             'title'            => "Monthly Report - Bulan {$bulan}/{$tahun}",
             'page_title'       => "Monthly Report: Rekapitulasi Operasi Rig BMS",
@@ -104,6 +110,7 @@ class MonthlyReport extends BaseController
             'summaries'        => $summaries,
             'kategoriList'     => $kategoriList,
             'summaryAllRig'    => $summaryAllRig,
+            'rauSetting'       => $rauSetting,
             'totMiru'          => $totMiru,
             'totOps'           => $totOps,
             'totWell'          => $totWell,
@@ -120,6 +127,32 @@ class MonthlyReport extends BaseController
         ];
 
         return view('monthly_report/view', $data);
+    }
+
+    public function updateRauSetting()
+    {
+        $bulan = (int)$this->request->getPost('bulan') ?: (int)date('n');
+        $tahun = (int)$this->request->getPost('tahun') ?: (int)date('Y');
+
+        $targetPercent = (float)$this->request->getPost('target_percent');
+        $colorPass     = trim((string)$this->request->getPost('color_pass')) ?: 'emerald';
+        $colorFail     = trim((string)$this->request->getPost('color_fail')) ?: 'red';
+
+        if ($targetPercent <= 0 || $targetPercent > 100) {
+            return redirect()->to(base_url("monthly-report/{$bulan}/{$tahun}"))
+                ->with('error', 'Target RAU harus berada di antara 0.01% hingga 100.00%.');
+        }
+
+        $this->rauSettingModel->saveSetting($targetPercent, $colorPass, $colorFail);
+
+        ActivityLogModel::record(
+            'MONTHLY_REPORT',
+            'UPDATE_RAU_TARGET',
+            "Memperbarui Target KPI RAU menjadi {$targetPercent}% (Pass: {$colorPass}, Fail: {$colorFail})"
+        );
+
+        return redirect()->to(base_url("monthly-report/{$bulan}/{$tahun}"))
+            ->with('success', "Target RAU berhasil diperbarui menjadi " . number_format($targetPercent, 2) . "%. Standar warna evaluasi RAU telah diterapkan.");
     }
 
     public function hitung()

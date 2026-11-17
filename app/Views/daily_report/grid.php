@@ -455,6 +455,111 @@
                 $totalOperasional = $wOps + $wMiru;
                 $rauPct = $wTotal > 0 ? round(($totalOperasional / $wTotal) * 100, 1) : 100.0;
                 $rauPass = ($rauPct >= 90.0);
+
+                // ─── DATA MODAL DETAIL: KALKULASI PER-WELL ───────────────────
+                // Split SBWC-75% vs SBWC-65% dari dtDetails + kategoriList
+                $sbwc75Jam = 0.0; $sbwc65Jam = 0.0;
+                $shutdownJam = 0.0;
+                foreach ($kategoriList as $k) {
+                    $jamKat = (float)($dt[$k['id']] ?? 0);
+                    if ($k['tipe'] === 'SBWC') {
+                        if (in_array((int)$k['id'], [3, 4], true)
+                            || stripos($k['nama'], 'rain') !== false
+                            || stripos($k['nama'], 'dry road') !== false) {
+                            $sbwc75Jam += $jamKat;
+                        } else {
+                            $sbwc65Jam += $jamKat;
+                        }
+                    }
+                }
+                // Fallback dari log rows jika dtDetails kosong untuk SBWC-split
+                if (!empty($logs) && ($sbwc75Jam + $sbwc65Jam) == 0 && $wSbwc > 0) {
+                    foreach ($logs as $lgRow) {
+                        $sbwc75Jam += (float)($lgRow['dt_rain'] ?? 0) + (float)($lgRow['dt_dry_road'] ?? 0);
+                        $sbwc65Jam += (float)($lgRow['dt_dry_pad'] ?? 0) + (float)($lgRow['dt_phr_op'] ?? 0)
+                                    + (float)($lgRow['dt_trans'] ?? 0)   + (float)($lgRow['dt_ce_pe'] ?? 0)
+                                    + (float)($lgRow['dt_3rd_party'] ?? 0) + (float)($lgRow['dt_daylight'] ?? 0)
+                                    + (float)($lgRow['dt_phr_well'] ?? 0) + (float)($lgRow['dt_foam'] ?? 0);
+                    }
+                }
+                // Shutdown jam dari log rows
+                foreach ($logs as $lgRow) {
+                    $shutdownJam += (float)($lgRow['dt_shutdown'] ?? 0);
+                }
+                // Rate per jam
+                $mdlRateOps   = (float)($rateOps  ?? ($odr > 0 ? $odr / 24.0 : 0));
+                $mdlRateMiru  = (float)($rateMiru ?? $mdlRateOps * 0.75);
+                $mdlRateSbwc75 = $mdlRateOps * 0.75;
+                $mdlRateSbwc65 = $mdlRateOps * 0.65;
+                // Revenue per kategori
+                $revOps    = $wOps     * $mdlRateOps;
+                $revMiru   = $wMiru    * $mdlRateMiru;
+                $revSbwc75 = $sbwc75Jam * $mdlRateSbwc75;
+                $revSbwc65 = $sbwc65Jam * $mdlRateSbwc65;
+                $revActual = (int)round($revOps + $revMiru + $revSbwc75 + $revSbwc65);
+                // Incentive target per-well
+                $cleanRigCode   = strtoupper(str_replace([' ', '-', '#'], '', (string)($rig['kode'] ?? '')));
+                $mdlTarget94    = ['BMS10','BMS11','BMS15','BMS17','BMS18','BMS19','BMS20','BMS21'];
+                $mdlTargetRatio = in_array($cleanRigCode, $mdlTarget94, true) ? 0.94 : 0.92;
+                $revTarget = (int)round($odr * ($wTotal / 24.0) * $mdlTargetRatio);
+                // RAU 3-pilar per-well (schedule_mtc pakai 0 — tidak tersedia di grid context)
+                $wellRel  = $wTotal > 0 ? max(0.0, min(1.0, ($wTotal - $wUnpaid) / $wTotal)) : 1.0;
+                $wellAvail= $wTotal > 0 ? max(0.0, min(1.0, ($wTotal - $wUnpaid) / $wTotal)) : 1.0; // mtc=0
+                $wellUtil = $wTotal > 0 ? min(1.0, ($wOps + $wMiru) / $wTotal) : 0.0;
+                // Timeline remarks
+                $mdlTimeline = array_map(fn($lg) => [
+                    'tanggal'          => $lg['tanggal'] ?? '',
+                    'remark_npt'       => $lg['remark_npt'] ?? '',
+                    'remark_unpaid'    => $lg['remark_unpaid'] ?? '',
+                    'file_report'      => $lg['file_report'] ?? '',
+                    'file_report_name' => $lg['file_report_name'] ?? '',
+                    'miru_jam'         => (float)($lg['miru_jam'] ?? 0),
+                    'ops_jam'          => (float)($lg['ops_jam'] ?? 0),
+                    'total_dt'         => (float)($lg['total_dt'] ?? 0),
+                    'log_id'           => (int)($lg['id'] ?? 0),
+                ], $logs);
+                // Encode ke JSON untuk JS
+                $mdlData = [
+                    'rep_id'         => (int)$rep['id'],
+                    'no_well'        => $rep['no_well'],
+                    'nama_lokasi'    => $rep['nama_lokasi'] ?? '',
+                    'job_well'       => $rep['job_well'] ?? '',
+                    'status_job'     => $rep['status_job'],
+                    'tanggal_mulai'  => $rep['tanggal_mulai'] ? date('d/m/Y', strtotime($rep['tanggal_mulai'])) : '-',
+                    'tanggal_selesai'=> $rep['tanggal_selesai'] ? date('d/m/Y', strtotime($rep['tanggal_selesai'])) : '-',
+                    'jarak'          => (float)$rep['jarak'],
+                    'ops_jam'        => $wOps,
+                    'miru_jam'       => $wMiru,
+                    'sbwc75_jam'     => $sbwc75Jam,
+                    'sbwc65_jam'     => $sbwc65Jam,
+                    'sbwc_jam'       => $wSbwc,
+                    'unpaid_jam'     => $wUnpaid,
+                    'shutdown_jam'   => $shutdownJam,
+                    'total_jam'      => $wTotal,
+                    'rau_pct'        => round($rauPct, 1),
+                    'reliability'    => round($wellRel  * 100, 2),
+                    'availability'   => round($wellAvail * 100, 2),
+                    'utilization'    => round($wellUtil  * 100, 2),
+                    'target_ratio'   => round($mdlTargetRatio * 100, 1),
+                    'odr'            => $odr,
+                    'rate_ops'       => $mdlRateOps,
+                    'rate_miru'      => $mdlRateMiru,
+                    'rate_sbwc75'    => $mdlRateSbwc75,
+                    'rate_sbwc65'    => $mdlRateSbwc65,
+                    'rev_ops'        => (int)round($revOps),
+                    'rev_miru'       => (int)round($revMiru),
+                    'rev_sbwc75'     => (int)round($revSbwc75),
+                    'rev_sbwc65'     => (int)round($revSbwc65),
+                    'rev_actual'     => $revActual,
+                    'rev_target'     => $revTarget,
+                    'remark'         => $rep['remark'] ?? '',
+                    'timeline'       => $mdlTimeline,
+                    'edit_url'       => base_url('daily-report/edit/' . $rep['id']),
+                    'log_url'        => base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$rep['id']}"),
+                ];
+                $mdlJson = htmlspecialchars(json_encode($mdlData, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_TAG), ENT_QUOTES, 'UTF-8');
+                // ──────────────────────────────────────────────────────────────
+
                 $targetLogUrl = base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$rep['id']}");
             ?>
             <div class="dr-surface-card p-4 sm:p-5 rounded-2xl space-y-3.5 hover:border-blue-500/50 hover:shadow-lg transition-all duration-200 well-card-item cursor-pointer"
@@ -799,6 +904,175 @@
     </div>
 </div>
 
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     MODAL WELL DETAIL LENGKAP — RAU + Revenue + Timeline Remarks
+     ═══════════════════════════════════════════════════════════════════════ -->
+<div id="wellDetailModal"
+     class="hidden fixed inset-0 z-[9990] items-center justify-center bg-black/60 backdrop-blur-sm px-3 py-4"
+     onclick="if(event.target===this) closeWellDetailModal()">
+    <div class="relative w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden">
+
+        <!-- HEADER MODAL -->
+        <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-700/80 flex-shrink-0 bg-slate-50 dark:bg-slate-900/90">
+            <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded-lg bg-blue-600/15 text-blue-500 dark:text-blue-400 text-xs font-mono font-extrabold border border-blue-500/30">
+                        <i class="fa-solid fa-chart-pie mr-1 text-[10px]"></i>Detail Kinerja Sumur
+                    </span>
+                    <span id="mdlWellStatus" class="px-2.5 py-1 rounded-full text-[10.5px] font-black uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">—</span>
+                </div>
+                <h2 id="mdlWellTitle" class="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight truncate">—</h2>
+                <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span><i class="fa-regular fa-calendar mr-1 text-slate-400"></i><span id="mdlWellPeriode">—</span></span>
+                    <span><i class="fa-solid fa-route mr-1 text-sky-400"></i><span id="mdlWellJarak">—</span></span>
+                </div>
+            </div>
+            <button onclick="closeWellDetailModal()" class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition text-sm" title="Tutup (Esc)">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- BODY MODAL (SCROLLABLE) -->
+        <div class="overflow-y-auto flex-1 px-5 py-4 space-y-5">
+
+            <!-- ─── BLOK 1: RAU 3-PILAR + INDEKS ───────────────────────── -->
+            <div>
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-gauge-high text-indigo-500"></i>
+                    Blok 1 — Kinerja RAU & Indeks Efisiensi
+                </h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <!-- Reliability -->
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Reliability</span>
+                        <div id="mdlRel" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        <span class="text-[9.5px] text-slate-400 font-mono">Target ≥ 99%</span>
+                    </div>
+                    <!-- Availability -->
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Availability</span>
+                        <div id="mdlAvl" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        <span class="text-[9.5px] text-slate-400 font-mono">Target ≥ 98%</span>
+                    </div>
+                    <!-- Utilization -->
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Utilization</span>
+                        <div id="mdlUtl" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        <span class="text-[9.5px] text-slate-400 font-mono">Target ≥ 90%</span>
+                    </div>
+                    <!-- Indeks RAU (Ops+Miru / Total) -->
+                    <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700/50 flex flex-col gap-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Indeks RAU</span>
+                        <div id="mdlRauPct" class="text-lg font-extrabold tabular-nums text-indigo-600 dark:text-indigo-400">—</div>
+                        <span class="text-[9.5px] text-indigo-400 font-mono">(OPS+MIRU) / Total</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── BLOK 2: EFISIENSI WAKTU & BREAKDOWN JAM ─────────────── -->
+            <div>
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-clock-rotate-left text-sky-500"></i>
+                    Blok 2 — Efisiensi Waktu & Distribusi Jam (%)
+                </h3>
+                <!-- 3 mini-stat cards -->
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-center">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Avg MIRU</span>
+                        <span id="mdlAvgMiru" class="text-sm font-extrabold tabular-nums text-sky-600 dark:text-sky-400">—</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-center">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Cycle Time</span>
+                        <span id="mdlCycleTime" class="text-sm font-extrabold tabular-nums text-slate-800 dark:text-slate-100">—</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-center">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Total Jam</span>
+                        <span id="mdlTotalJam" class="text-sm font-extrabold tabular-nums text-slate-800 dark:text-slate-100">—</span>
+                    </div>
+                </div>
+                <!-- Breakdown bar list -->
+                <div id="mdlBreakdown" class="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60"></div>
+            </div>
+
+            <!-- ─── BLOK 3: REVENUE vs INCENTIVE TARGET ──────────────────── -->
+            <div>
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-sack-dollar text-emerald-500"></i>
+                    Blok 3 — Revenue Aktual vs Target Incentive
+                </h3>
+                <div class="bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden mb-3">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                                <th class="py-2 px-3 text-left text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Kategori</th>
+                                <th class="py-2 px-3 text-right text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Jam</th>
+                                <th class="py-2 px-3 text-right text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Tarif/Jam</th>
+                                <th class="py-2 px-3 text-right text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mdlRevRows"></tbody>
+                    </table>
+                </div>
+                <!-- Total Actual vs Target card -->
+                <div class="p-4 rounded-xl bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/60 dark:to-slate-900/60 border border-slate-200 dark:border-slate-700/70 space-y-3">
+                    <div class="flex items-end justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Total Revenue Aktual</span>
+                            <span id="mdlRevActual" class="text-base font-extrabold tabular-nums text-slate-800 dark:text-slate-100">—</span>
+                        </div>
+                        <div class="text-right">
+                            <span id="mdlRevTargetLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Target Incentive 92%</span>
+                            <span id="mdlRevTarget" class="text-sm tabular-nums text-slate-500 dark:text-slate-400">—</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] text-slate-400 font-bold">Pencapaian</span>
+                            <div id="mdlRevPct" class="text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                            <div id="mdlRevBar" class="bg-emerald-500 h-full rounded-full" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── BLOK 4: TIMELINE REMARK & LAMPIRAN ───────────────────── -->
+            <div>
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-timeline text-violet-500"></i>
+                    Blok 4 — Kronologi Remark & Lampiran Harian
+                </h3>
+                <div id="mdlTimeline" class="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-3 border border-slate-200 dark:border-slate-700/60 max-h-72 overflow-y-auto space-y-0"></div>
+            </div>
+
+        </div><!-- /body -->
+
+        <!-- FOOTER MODAL -->
+        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/90 flex-shrink-0">
+            <div class="flex items-center gap-2">
+                <a id="mdlBtnEdit" href="#"
+                   class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+                    <span>Edit Data Master</span>
+                </a>
+                <a id="mdlBtnLog" href="#"
+                   class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-clipboard-check text-[11px]"></i>
+                    <span>Kelola Log Harian</span>
+                </a>
+            </div>
+            <button onclick="closeWellDetailModal()"
+                    class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-xmark text-[11px]"></i>
+                <span>Tutup</span>
+            </button>
+        </div>
+
+    </div><!-- /dialog panel -->
+</div><!-- /modal backdrop -->
+
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -939,6 +1213,181 @@
         unlockModalScroll();
     }
 
+
+    // ═══════════════════════════════════════════════════════════════
+    // WELL DETAIL MODAL — openWellDetailModal(data)
+    // ═══════════════════════════════════════════════════════════════
+    function fmt(n, d = 2) {
+        return new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+    }
+    function fmtRp(n) {
+        return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n));
+    }
+    function rauColor(pct, target) {
+        return pct >= target ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+    }
+    function rauIcon(pct, target) {
+        return pct >= target
+            ? '<i class="fa-solid fa-circle-check text-emerald-500 mr-0.5"></i>'
+            : '<i class="fa-solid fa-circle-xmark text-rose-500 mr-0.5"></i>';
+    }
+    function dtColor(jam) {
+        return jam > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200';
+    }
+
+    function openWellDetailModal(data) {
+        const modal = document.getElementById('wellDetailModal');
+        if (!modal) return;
+
+        // Header
+        document.getElementById('mdlWellTitle').textContent = 'WELL #' + data.no_well + (data.nama_lokasi ? ' — ' + data.nama_lokasi : '');
+        const statusEl = document.getElementById('mdlWellStatus');
+        const st = (data.status_job || '').toUpperCase();
+        if (st === 'JOB COMPLETED') {
+            statusEl.className = 'px-2.5 py-1 rounded-full text-[10.5px] font-black uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+            statusEl.innerHTML = '<i class="fa-solid fa-circle-check mr-1 text-[9px]"></i>SELESAI';
+        } else if (st === 'YEARLY MAINTENANCE') {
+            statusEl.className = 'px-2.5 py-1 rounded-full text-[10.5px] font-black uppercase bg-purple-500/15 text-purple-500 dark:text-purple-400 border border-purple-500/30';
+            statusEl.innerHTML = '<i class="fa-solid fa-screwdriver-wrench mr-1 text-[9px]"></i>YEARLY MTC';
+        } else if (st === 'JOB SUSPEND') {
+            statusEl.className = 'px-2.5 py-1 rounded-full text-[10.5px] font-black uppercase bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/30';
+            statusEl.innerHTML = '<i class="fa-solid fa-pause mr-1 text-[9px]"></i>SUSPEND';
+        } else {
+            statusEl.className = 'px-2.5 py-1 rounded-full text-[10.5px] font-black uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+            statusEl.innerHTML = '<i class="fa-solid fa-spinner mr-1 text-[9px] animate-spin"></i>BERJALAN';
+        }
+        document.getElementById('mdlWellPeriode').textContent = (data.tanggal_mulai || '-') + ' s/d ' + (data.tanggal_selesai || '-');
+        document.getElementById('mdlWellJarak').textContent = data.jarak > 0 ? fmt(data.jarak, 1) + ' KM' : '-';
+
+        // ── BLOK 1: RAU 3-Pilar ──────────────────────────────────────
+        const relPct  = data.reliability;
+        const avlPct  = data.availability;
+        const utlPct  = data.utilization;
+        const rauPct  = data.rau_pct;
+        const tgtRatio = data.target_ratio || 92;
+
+        const relTarget = 99, avlTarget = 98, utlTarget = 90;
+
+        document.getElementById('mdlRel').innerHTML  = rauIcon(relPct, relTarget)  + fmt(relPct, 2) + '%';
+        document.getElementById('mdlRel').className  = 'text-xl sm:text-2xl font-extrabold tabular-nums ' + rauColor(relPct, relTarget);
+        document.getElementById('mdlAvl').innerHTML  = rauIcon(avlPct, avlTarget)  + fmt(avlPct, 2) + '%';
+        document.getElementById('mdlAvl').className  = 'text-xl sm:text-2xl font-extrabold tabular-nums ' + rauColor(avlPct, avlTarget);
+        document.getElementById('mdlUtl').innerHTML  = rauIcon(utlPct, utlTarget)  + fmt(utlPct, 2) + '%';
+        document.getElementById('mdlUtl').className  = 'text-xl sm:text-2xl font-extrabold tabular-nums ' + rauColor(utlPct, utlTarget);
+        document.getElementById('mdlRauPct').innerHTML = rauIcon(rauPct, 90) + fmt(rauPct, 1) + '%';
+        document.getElementById('mdlRauPct').className = 'text-lg font-extrabold tabular-nums ' + rauColor(rauPct, 90);
+
+        // ── BLOK 2: Efisiensi & Breakdown Jam ────────────────────────
+        const totalJam = data.total_jam || 0;
+        const pct = (j) => totalJam > 0 ? fmt((j / totalJam) * 100, 1) : '0.0';
+
+        document.getElementById('mdlTotalJam').textContent   = fmt(totalJam, 2) + ' Jam';
+        document.getElementById('mdlCycleTime').textContent  = fmt(totalJam, 1) + ' Jam';
+        document.getElementById('mdlAvgMiru').textContent    = fmt(data.miru_jam, 2) + ' Jam';
+
+        // Breakdown rows
+        const breakdown = [
+            { label: 'OPS',          jam: data.ops_jam,      color: 'bg-emerald-500', isDt: false },
+            { label: 'MIRU / Moving', jam: data.miru_jam,    color: 'bg-sky-500',     isDt: false },
+            { label: 'SBWC 75%',     jam: data.sbwc75_jam,   color: 'bg-amber-400',   isDt: true  },
+            { label: 'SBWC 65%',     jam: data.sbwc65_jam,   color: 'bg-orange-400',  isDt: true  },
+            { label: 'UNPAID NPT',   jam: data.unpaid_jam,   color: 'bg-rose-500',    isDt: true  },
+            { label: 'SHUTDOWN',     jam: data.shutdown_jam, color: 'bg-slate-500',   isDt: true  },
+        ];
+        const bkEl = document.getElementById('mdlBreakdown');
+        bkEl.innerHTML = breakdown.map(b => {
+            const p = pct(b.jam);
+            const jamColor = b.isDt ? dtColor(b.jam) : 'text-slate-700 dark:text-slate-200';
+            return `<div class="flex items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                <div class="w-2.5 h-2.5 rounded-sm flex-shrink-0 ${b.color}"></div>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 w-24 flex-shrink-0">${b.label}</span>
+                <div class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                    <div class="${b.color} h-full rounded-full" style="width:${Math.min(100, parseFloat(p) || 0)}%"></div>
+                </div>
+                <span class="text-xs tabular-nums font-bold ${jamColor} w-14 text-right">${fmt(b.jam, 2)}j</span>
+                <span class="text-[10px] tabular-nums text-slate-400 w-10 text-right font-mono">${p}%</span>
+            </div>`;
+        }).join('');
+
+        // ── BLOK 3: Revenue ──────────────────────────────────────────
+        const revRows = [
+            { label: 'OPS',       rev: data.rev_ops,    rate: data.rate_ops,    jam: data.ops_jam    },
+            { label: 'MIRU',      rev: data.rev_miru,   rate: data.rate_miru,   jam: data.miru_jam   },
+            { label: 'SBWC 75%',  rev: data.rev_sbwc75, rate: data.rate_sbwc75, jam: data.sbwc75_jam },
+            { label: 'SBWC 65%',  rev: data.rev_sbwc65, rate: data.rate_sbwc65, jam: data.sbwc65_jam },
+        ];
+        const revEl = document.getElementById('mdlRevRows');
+        revEl.innerHTML = revRows.map(r => `
+            <tr class="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td class="py-2 pr-3 text-xs font-bold text-slate-600 dark:text-slate-300">${r.label}</td>
+                <td class="py-2 pr-3 text-[11px] tabular-nums text-slate-500 dark:text-slate-400 text-right">${fmt(r.jam, 2)}j</td>
+                <td class="py-2 pr-3 text-[11px] tabular-nums text-slate-500 dark:text-slate-400 text-right">${fmtRp(r.rate)}/j</td>
+                <td class="py-2 text-xs tabular-nums font-extrabold text-slate-800 dark:text-slate-100 text-right">${fmtRp(r.rev)}</td>
+            </tr>
+        `).join('');
+
+        const revActual = data.rev_actual || 0;
+        const revTarget = data.rev_target || 0;
+        const revPct = revTarget > 0 ? Math.min(999, (revActual / revTarget) * 100) : 0;
+        const revColor = revPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+        const revBarColor = revPct >= 100 ? 'bg-emerald-500' : 'bg-rose-500';
+        document.getElementById('mdlRevActual').textContent  = fmtRp(revActual);
+        document.getElementById('mdlRevTarget').textContent  = fmtRp(revTarget);
+        document.getElementById('mdlRevPct').textContent     = fmt(revPct, 1) + '%';
+        document.getElementById('mdlRevPct').className       = 'text-2xl font-extrabold tabular-nums ' + revColor;
+        document.getElementById('mdlRevBar').style.width     = Math.min(100, revPct) + '%';
+        document.getElementById('mdlRevBar').className       = revBarColor + ' h-full rounded-full transition-all duration-700';
+        document.getElementById('mdlRevTargetLabel').textContent = 'Target Incentive ' + tgtRatio + '%';
+
+        // ── BLOK 4: Timeline Remarks ──────────────────────────────────
+        const timeline = (data.timeline || []).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+        const tlEl = document.getElementById('mdlTimeline');
+        if (timeline.length === 0) {
+            tlEl.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-4">Belum ada catatan remark atau log harian.</p>';
+        } else {
+            tlEl.innerHTML = timeline.map(t => {
+                const hasRemark = t.remark_npt || t.remark_unpaid;
+                const hasFile   = !!t.file_report;
+                const tglFmt    = t.tanggal ? new Date(t.tanggal + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+                const dtNum     = t.total_dt > 0 ? `<span class="text-rose-500 font-mono font-bold">DT ${fmt(t.total_dt, 1)}j</span>` : '';
+                return `<div class="flex gap-3 py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                    <div class="flex flex-col items-center flex-shrink-0">
+                        <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-[9px] font-extrabold text-slate-500 dark:text-slate-400">${new Date(t.tanggal + 'T00:00:00').getDate()}</div>
+                        <div class="w-px flex-1 bg-slate-200 dark:bg-slate-700 mt-1"></div>
+                    </div>
+                    <div class="flex-1 min-w-0 pb-1">
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="text-[10.5px] font-extrabold text-slate-600 dark:text-slate-300">${tglFmt}</span>
+                            <span class="text-[10px] text-slate-400 font-mono">OPS ${fmt(t.ops_jam,1)}j · MIRU ${fmt(t.miru_jam,1)}j</span>
+                            ${dtNum}
+                        </div>
+                        ${t.remark_npt ? `<p class="text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed mb-1"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[9px] font-bold mr-1">NPT</span>${t.remark_npt}</p>` : ''}
+                        ${t.remark_unpaid ? `<p class="text-[11px] text-rose-600 dark:text-rose-400 leading-relaxed mb-1"><span class="inline-block px-1.5 py-0.5 rounded bg-rose-500/10 text-[9px] font-bold mr-1">UNPAID</span>${t.remark_unpaid}</p>` : ''}
+                        ${!hasRemark ? `<p class="text-[10.5px] text-slate-400 italic">Tidak ada catatan remark.</p>` : ''}
+                        ${hasFile ? `<a href="<?= base_url('daily-report/download-lampiran/') ?>${t.log_id}" target="_blank" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-300 text-[10px] font-bold hover:bg-sky-100 transition"><i class="fa-solid fa-file-pdf text-[9px]"></i><span>Preview: ${t.file_report_name || 'Lampiran'}</span></a>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ── Footer buttons ──────────────────────────────────────────
+        document.getElementById('mdlBtnEdit').href    = data.edit_url;
+        document.getElementById('mdlBtnLog').href     = data.log_url;
+
+        // ── Tampilkan modal ─────────────────────────────────────────
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        lockModalScroll();
+    }
+
+    function closeWellDetailModal() {
+        const modal = document.getElementById('wellDetailModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        unlockModalScroll();
+    }
+
     function formatOdrInput(el) {
         let val = el.value.replace(/[^\d]/g, '');
         if (val === '') {
@@ -951,6 +1400,7 @@
     // Close on Escape
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            closeWellDetailModal();
             closeExportModal();
             closeEditOdrModal();
             const searchInput = document.getElementById('searchWellInput');

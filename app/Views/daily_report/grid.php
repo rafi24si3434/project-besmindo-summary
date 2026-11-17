@@ -610,6 +610,14 @@
                                 <i class="fa-solid fa-clipboard-check text-[11px]"></i>
                                 <span>Input / Kelola Log</span>
                             </a>
+                            <button type="button"
+                                data-detail="<?= $mdlJson ?>"
+                                onclick="event.stopPropagation(); openWellDetailModal(this.dataset.detail)"
+                                class="px-2.5 py-1 rounded-lg bg-indigo-600/15 hover:bg-indigo-600 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-bold transition flex items-center gap-1 shadow-sm"
+                                title="Lihat Detail Kinerja RAU &amp; Revenue Sumur Ini">
+                                <i class="fa-solid fa-chart-pie text-[10px]"></i>
+                                <span>Detail</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -709,6 +717,210 @@
                 </div>
             </div>
             <?php endforeach; ?>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- 5. PANEL RINGKASAN AKUMULASI BULAN BERJALAN (SENIOR-PROOF & EXECUTIVE) -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <?php
+            // Hitung akumulasi bulanan dari data yang tersedia
+            $mSbwc75 = 0.0;
+            $mSbwc65 = 0.0;
+            $mUnpaid = (float)($footerKatTotals[1] ?? 0) + (float)($footerKatTotals[2] ?? 0);
+            $mShutdown = 0.0;
+
+            foreach ($kategoriList as $k) {
+                $jamKat = (float)($footerKatTotals[$k['id']] ?? 0);
+                if ($k['tipe'] === 'SBWC') {
+                    if (in_array((int)$k['id'], [3, 4], true)
+                        || stripos($k['nama'], 'rain') !== false
+                        || stripos($k['nama'], 'dry road') !== false) {
+                        $mSbwc75 += $jamKat;
+                    } else {
+                        $mSbwc65 += $jamKat;
+                    }
+                }
+            }
+
+            // Fallback shutdown dari dailyLogs
+            foreach ($dailyLogs as $wLogs) {
+                foreach ($wLogs as $lg) {
+                    $mShutdown += (float)($lg['dt_shutdown'] ?? 0);
+                }
+            }
+
+            $mRateOps    = (float)($rateOps ?? ($odr > 0 ? $odr / 24.0 : 0));
+            $mRateMiru   = (float)($rateMiru ?? $mRateOps * 0.75);
+            $mRateSbwc75 = $mRateOps * 0.75;
+            $mRateSbwc65 = $mRateOps * 0.65;
+
+            $mRevOps    = (float)$totalOps * $mRateOps;
+            $mRevMiru   = (float)$totalMiru * $mRateMiru;
+            $mRevSbwc75 = $mSbwc75 * $mRateSbwc75;
+            $mRevSbwc65 = $mSbwc65 * $mRateSbwc65;
+            $mRevActual = (int)round($mRevOps + $mRevMiru + $mRevSbwc75 + $mRevSbwc65);
+
+            $cleanRigCode = strtoupper(str_replace([' ', '-', '#'], '', (string)($rig['kode'] ?? '')));
+            $mdlTarget94  = ['BMS10','BMS11','BMS15','BMS17','BMS18','BMS19','BMS20','BMS21'];
+            $mTargetRatio = in_array($cleanRigCode, $mdlTarget94, true) ? 0.94 : 0.92;
+            $mRevTarget   = (int)round($odr * ($totalHoursAll / 24.0) * $mTargetRatio);
+            $mRevPct      = $mRevTarget > 0 ? round(($mRevActual / $mRevTarget) * 100, 1) : 0;
+            $mRevPass     = ($mRevPct >= 100.0);
+
+            // RAU 3-Pilar Bulanan
+            $mRel  = $totalHoursAll > 0 ? max(0.0, min(1.0, ($totalHoursAll - $mUnpaid) / $totalHoursAll)) : 1.0;
+            $mAvail= $totalHoursAll > 0 ? max(0.0, min(1.0, ($totalHoursAll - $mUnpaid) / $totalHoursAll)) : 1.0;
+            $mUtil = $totalHoursAll > 0 ? min(1.0, ((float)$totalOps + (float)$totalMiru) / $totalHoursAll) : 0.0;
+            $mRauPct = $totalHoursAll > 0 ? round((((float)$totalOps + (float)$totalMiru) / $totalHoursAll) * 100, 1) : 0.0;
+
+            // Kumpulkan seluruh log sebulan untuk timeline akumulasi
+            $allLogsMonth = [];
+            foreach ($dailyLogs as $wLogs) {
+                foreach ($wLogs as $lg) {
+                    $allLogsMonth[] = [
+                        'tanggal'          => $lg['tanggal'] ?? '',
+                        'remark_npt'       => $lg['remark_npt'] ?? '',
+                        'remark_unpaid'    => $lg['remark_unpaid'] ?? '',
+                        'file_report'      => $lg['file_report'] ?? '',
+                        'file_report_name' => $lg['file_report_name'] ?? '',
+                        'miru_jam'         => (float)($lg['miru_jam'] ?? 0),
+                        'ops_jam'          => (float)($lg['ops_jam'] ?? 0),
+                        'total_dt'         => (float)($lg['total_dt'] ?? 0),
+                        'log_id'           => (int)($lg['id'] ?? 0),
+                    ];
+                }
+            }
+
+            $monthlyModalData = [
+                'rep_id'         => 0,
+                'no_well'        => 'AKUMULASI BULAN',
+                'nama_lokasi'    => 'Seluruh Armada Rig ' . ($rig['kode'] ?? '') . ' (' . $wellJobCount . ' Well Jobs)',
+                'job_well'       => $completedCount . ' Selesai · ' . $progressCount . ' Berjalan',
+                'status_job'     => 'MONTHLY SUMMARY',
+                'tanggal_mulai'  => '01/' . sprintf('%02d', $bulan) . '/' . $tahun,
+                'tanggal_selesai'=> date('t', strtotime("{$tahun}-{$bulan}-01")) . '/' . sprintf('%02d', $bulan) . '/' . $tahun,
+                'jarak'          => (float)$totalDistance,
+                'ops_jam'        => (float)$totalOps,
+                'miru_jam'       => (float)$totalMiru,
+                'sbwc75_jam'     => $mSbwc75,
+                'sbwc65_jam'     => $mSbwc65,
+                'sbwc_jam'       => (float)($grandTotalDt - $mUnpaid),
+                'unpaid_jam'     => $mUnpaid,
+                'shutdown_jam'   => $mShutdown,
+                'total_jam'      => $totalHoursAll,
+                'rau_pct'        => $mRauPct,
+                'reliability'    => round($mRel * 100, 2),
+                'availability'   => round($mAvail * 100, 2),
+                'utilization'    => round($mUtil * 100, 2),
+                'target_ratio'   => round($mTargetRatio * 100, 1),
+                'odr'            => $odr,
+                'rate_ops'       => $mRateOps,
+                'rate_miru'      => $mRateMiru,
+                'rate_sbwc75'    => $mRateSbwc75,
+                'rate_sbwc65'    => $mRateSbwc65,
+                'rev_ops'        => (int)round($mRevOps),
+                'rev_miru'       => (int)round($mRevMiru),
+                'rev_sbwc75'     => (int)round($mRevSbwc75),
+                'rev_sbwc65'     => (int)round($mRevSbwc65),
+                'rev_actual'     => $mRevActual,
+                'rev_target'     => $mRevTarget,
+                'remark'         => 'Akumulasi bulanan seluruh pekerjaan sumur Rig ' . ($rig['kode'] ?? ''),
+                'timeline'       => $allLogsMonth,
+                'edit_url'       => base_url('monthly-report'),
+                'log_url'        => base_url("daily-report/{$rigId}/{$bulan}/{$tahun}"),
+            ];
+            $monthlyJson = htmlspecialchars(json_encode($monthlyModalData, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_TAG), ENT_QUOTES, 'UTF-8');
+        ?>
+
+        <div class="dr-surface-card p-4 sm:p-5 rounded-2xl border border-slate-700/80 bg-gradient-to-br from-slate-900/90 via-slate-900 to-slate-950 shadow-xl space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-400">
+                                Ringkasan Akumulasi Bulan Berjalan
+                            </span>
+                            <span class="px-2 py-0.2 rounded text-[10px] font-mono font-bold bg-white/[0.06] text-slate-300 border border-white/10">
+                                <?= $bulanList[$bulan] ?> <?= $tahun ?>
+                            </span>
+                        </div>
+                        <h4 class="text-base sm:text-lg font-black text-white tracking-tight">
+                            Total Kinerja & Revenue Rig <?= esc($rig['kode']) ?>
+                        </h4>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Ringkasan -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button"
+                            data-detail="<?= $monthlyJson ?>"
+                            onclick="openWellDetailModal(this.dataset.detail)"
+                            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-950/40 border border-indigo-400/30 transition flex items-center gap-1.5 cursor-pointer"
+                            title="Buka Modal Detail Kinerja & Revenue Seluruh Bulan">
+                        <i class="fa-solid fa-chart-pie text-xs"></i>
+                        <span>Lihat Detail Akumulasi Bulan</span>
+                    </button>
+                    <a href="<?= base_url('monthly-report') ?>"
+                       class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 hover:text-white border border-white/10 font-bold text-xs transition flex items-center gap-1.5"
+                       title="Buka Halaman Laporan Bulanan Resmi">
+                        <i class="fa-solid fa-file-invoice text-xs text-sky-400"></i>
+                        <span>Buka Monthly Report</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Grid 4 Kolom Stat Ringkasan Akumulasi -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <!-- Stat 1: Total Jam Operasional -->
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Total Jam Operasi (OPS+MIRU)</span>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-lg sm:text-xl font-extrabold tabular-nums text-white"><?= number_format((float)$totalOps + (float)$totalMiru, 1) ?></span>
+                        <span class="text-xs text-slate-400">Jam</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono mt-0.5 block">
+                        OPS: <?= number_format($totalOps, 1) ?>j · MIRU: <?= number_format($totalMiru, 1) ?>j
+                    </span>
+                </div>
+
+                <!-- Stat 2: Total Downtime -->
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Total Downtime (NPT)</span>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-lg sm:text-xl font-extrabold tabular-nums <?= $grandTotalDt > 0 ? 'text-rose-400' : 'text-white' ?>"><?= number_format($grandTotalDt, 1) ?></span>
+                        <span class="text-xs text-slate-400">Jam</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono mt-0.5 block">
+                        SBWC: <?= number_format($grandTotalDt - $mUnpaid, 1) ?>j · UNP: <?= number_format($mUnpaid, 1) ?>j
+                    </span>
+                </div>
+
+                <!-- Stat 3: Indeks RAU Bulanan -->
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Indeks RAU Bulan Ini</span>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-lg sm:text-xl font-extrabold tabular-nums <?= $mRauPct >= 90.0 ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($mRauPct, 1) ?>%</span>
+                    </div>
+                    <span class="text-[10px] font-mono <?= $mRauPct >= 90.0 ? 'text-emerald-400' : 'text-rose-400' ?> font-bold mt-0.5 block">
+                        Target ≥ 90% <?= $mRauPct >= 90.0 ? '✓' : '✗' ?>
+                    </span>
+                </div>
+
+                <!-- Stat 4: Revenue Aktual vs Target -->
+                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Revenue vs Target Incentive</span>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-lg sm:text-xl font-extrabold tabular-nums <?= $mRevPass ? 'text-emerald-400' : 'text-rose-400' ?>"><?= number_format($mRevPct, 1) ?>%</span>
+                        <span class="text-xs text-slate-400">Pencapaian</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono mt-0.5 block truncate" title="Rp <?= number_format($mRevActual, 0, ',', '.') ?> / Rp <?= number_format($mRevTarget, 0, ',', '.') ?>">
+                        Rp <?= number_format($mRevActual / 1000000, 1) ?>M / Rp <?= number_format($mRevTarget / 1000000, 1) ?>M
+                    </span>
+                </div>
+            </div>
         </div>
         <?php else: ?>
         <!-- EMPTY STATE -->
@@ -936,36 +1148,42 @@
         <!-- BODY MODAL (SCROLLABLE) -->
         <div class="overflow-y-auto flex-1 px-5 py-4 space-y-5">
 
-            <!-- ─── BLOK 1: RAU 3-PILAR + INDEKS ───────────────────────── -->
+            <!-- ─── BLOK 1: RAU 3-PILAR, MAINTENANCE & INDEKS ─────────── -->
             <div>
                 <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 flex items-center gap-1.5">
                     <i class="fa-solid fa-gauge-high text-indigo-500"></i>
-                    Blok 1 — Kinerja RAU & Indeks Efisiensi
+                    Blok 1 — Kinerja RAU (3 Pilar) & Schedule Maintenance
                 </h3>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <!-- Reliability -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <!-- 1. Reliability -->
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Reliability</span>
-                        <div id="mdlRel" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        <div id="mdlRel" class="text-lg sm:text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
                         <span class="text-[9.5px] text-slate-400 font-mono">Target ≥ 99%</span>
                     </div>
-                    <!-- Availability -->
+                    <!-- 2. Availability -->
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Availability</span>
-                        <div id="mdlAvl" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        <div id="mdlAvl" class="text-lg sm:text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
                         <span class="text-[9.5px] text-slate-400 font-mono">Target ≥ 98%</span>
                     </div>
-                    <!-- Utilization -->
+                    <!-- 3. Utilization -->
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Utilization</span>
-                        <div id="mdlUtl" class="text-xl sm:text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
+                        <div id="mdlUtl" class="text-lg sm:text-xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">—</div>
                         <span class="text-[9.5px] text-slate-400 font-mono">Target ≥ 90%</span>
                     </div>
-                    <!-- Indeks RAU (Ops+Miru / Total) -->
+                    <!-- 4. Schedule MTC -->
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-col gap-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-purple-400">Schedule MTC</span>
+                        <div id="mdlScheduleMtc" class="text-lg sm:text-xl font-extrabold tabular-nums text-slate-800 dark:text-slate-100">0.0j</div>
+                        <span class="text-[9.5px] text-slate-400 font-mono">Perawatan Terjadwal</span>
+                    </div>
+                    <!-- 5. Indeks RAU (Ops+Miru / Total) -->
                     <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-700/50 flex flex-col gap-1">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Indeks RAU</span>
-                        <div id="mdlRauPct" class="text-lg font-extrabold tabular-nums text-indigo-600 dark:text-indigo-400">—</div>
-                        <span class="text-[9.5px] text-indigo-400 font-mono">(OPS+MIRU) / Total</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Indeks Operasi</span>
+                        <div id="mdlRauPct" class="text-lg sm:text-xl font-extrabold tabular-nums text-indigo-600 dark:text-indigo-400">—</div>
+                        <span class="text-[9.5px] text-indigo-400 font-mono">Target ≥ 90%</span>
                     </div>
                 </div>
             </div>
@@ -1239,6 +1457,15 @@
         const modal = document.getElementById('wellDetailModal');
         if (!modal) return;
 
+        if (typeof data === 'string') {
+            try {
+                data = JSON.parse(data);
+            } catch (e) {
+                console.error('Error parsing modal data:', e);
+                return;
+            }
+        }
+
         // Header
         document.getElementById('mdlWellTitle').textContent = 'WELL #' + data.no_well + (data.nama_lokasi ? ' — ' + data.nama_lokasi : '');
         const statusEl = document.getElementById('mdlWellStatus');
@@ -1275,7 +1502,10 @@
         document.getElementById('mdlUtl').innerHTML  = rauIcon(utlPct, utlTarget)  + fmt(utlPct, 2) + '%';
         document.getElementById('mdlUtl').className  = 'text-xl sm:text-2xl font-extrabold tabular-nums ' + rauColor(utlPct, utlTarget);
         document.getElementById('mdlRauPct').innerHTML = rauIcon(rauPct, 90) + fmt(rauPct, 1) + '%';
-        document.getElementById('mdlRauPct').className = 'text-lg font-extrabold tabular-nums ' + rauColor(rauPct, 90);
+        document.getElementById('mdlRauPct').className = 'text-lg sm:text-xl font-extrabold tabular-nums ' + rauColor(rauPct, 90);
+        const mtcJam = (data.schedule_mtc !== undefined && data.schedule_mtc !== null) ? Number(data.schedule_mtc) : 0.0;
+        const mtcEl = document.getElementById('mdlScheduleMtc');
+        if (mtcEl) mtcEl.textContent = fmt(mtcJam, 1) + 'j';
 
         // ── BLOK 2: Efisiensi & Breakdown Jam ────────────────────────
         const totalJam = data.total_jam || 0;
@@ -1309,12 +1539,14 @@
             </div>`;
         }).join('');
 
-        // ── BLOK 3: Revenue ──────────────────────────────────────────
+        // ── BLOK 3: Revenue (Termasuk Unpaid & Shutdown Rp 0) ─────────
         const revRows = [
-            { label: 'OPS',       rev: data.rev_ops,    rate: data.rate_ops,    jam: data.ops_jam    },
-            { label: 'MIRU',      rev: data.rev_miru,   rate: data.rate_miru,   jam: data.miru_jam   },
-            { label: 'SBWC 75%',  rev: data.rev_sbwc75, rate: data.rate_sbwc75, jam: data.sbwc75_jam },
-            { label: 'SBWC 65%',  rev: data.rev_sbwc65, rate: data.rate_sbwc65, jam: data.sbwc65_jam },
+            { label: 'OPS (100%)',          rev: data.rev_ops,    rate: data.rate_ops,    jam: data.ops_jam    },
+            { label: 'MIRU (75%)',          rev: data.rev_miru,   rate: data.rate_miru,   jam: data.miru_jam   },
+            { label: 'SBWC 75% (Cuaca/Jln)',rev: data.rev_sbwc75, rate: data.rate_sbwc75, jam: data.sbwc75_jam },
+            { label: 'SBWC 65% (Lainnya)',  rev: data.rev_sbwc65, rate: data.rate_sbwc65, jam: data.sbwc65_jam },
+            { label: 'UNPAID NPT',          rev: 0,               rate: 0,                jam: data.unpaid_jam },
+            { label: 'SHUTDOWN',            rev: 0,               rate: 0,                jam: data.shutdown_jam || 0 },
         ];
         const revEl = document.getElementById('mdlRevRows');
         revEl.innerHTML = revRows.map(r => `
@@ -1364,7 +1596,7 @@
                         ${t.remark_npt ? `<p class="text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed mb-1"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[9px] font-bold mr-1">NPT</span>${t.remark_npt}</p>` : ''}
                         ${t.remark_unpaid ? `<p class="text-[11px] text-rose-600 dark:text-rose-400 leading-relaxed mb-1"><span class="inline-block px-1.5 py-0.5 rounded bg-rose-500/10 text-[9px] font-bold mr-1">UNPAID</span>${t.remark_unpaid}</p>` : ''}
                         ${!hasRemark ? `<p class="text-[10.5px] text-slate-400 italic">Tidak ada catatan remark.</p>` : ''}
-                        ${hasFile ? `<a href="<?= base_url('daily-report/download-lampiran/') ?>${t.log_id}" target="_blank" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-300 text-[10px] font-bold hover:bg-sky-100 transition"><i class="fa-solid fa-file-pdf text-[9px]"></i><span>Preview: ${t.file_report_name || 'Lampiran'}</span></a>` : ''}
+                        ${hasFile ? `<a href="<?= base_url('daily-report/view-lampiran-log/') ?>${t.log_id}" target="_blank" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-300 text-[10px] font-bold hover:bg-sky-100 transition"><i class="fa-solid fa-file-pdf text-[9px]"></i><span>Preview: ${t.file_report_name || 'Lampiran'}</span></a>` : ''}
                     </div>
                 </div>`;
             }).join('');

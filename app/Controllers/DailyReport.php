@@ -364,20 +364,104 @@ class DailyReport extends BaseController
             ->with('success', "Sumur #{$noWell} berhasil didaftarkan (Jadwal: " . date('d/m/Y', strtotime($tglMulai)) . " s/d " . date('d/m/Y', strtotime($tglSelesai)) . ").");
     }
 
-    public function detail(int $id)
+    public function detail($param1, $param2 = null)
     {
-        $this->recalcParentWell($id);
-        $report = $this->dailyReportModel->find($id);
-        if (!$report) {
-            return redirect()->to(base_url('daily-report'))->with('error', 'Data pekerjaan sumur tidak ditemukan.');
+        $db = \Config\Database::connect('default');
+
+        // Resolusi apakah dipanggil sebagai detail($id) atau detail($rigSegment, $wellSegment)
+        $rig = null;
+        $report = null;
+
+        if ($param2 === null) {
+            // Mode legacy: detail($id)
+            $wellId = (int)$param1;
+            $report = $this->dailyReportModel->find($wellId);
+            if ($report) {
+                $rig = $this->rigModel->find((int)$report['rig_id']);
+            }
+        } else {
+            // Mode modern: detail($rigSegment, $wellSegment)
+            $rigSegment = (string)$param1;
+            $wellSegment = (string)$param2;
+
+            // 1. Resolusi Rig
+            if (is_numeric($rigSegment)) {
+                $rig = $this->rigModel->find((int)$rigSegment);
+            }
+            if (!$rig) {
+                $cleanRig = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $rigSegment));
+                $allRigs = $this->rigModel->findAll();
+                foreach ($allRigs as $r) {
+                    $rClean = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string)$r['kode']));
+                    if ($rClean === $cleanRig || strtolower($r['kode']) === strtolower($rigSegment)) {
+                        $rig = $r;
+                        break;
+                    }
+                }
+            }
+
+            // 2. Resolusi Well
+            if ($rig) {
+                $rigId = (int)$rig['id'];
+
+                if (is_numeric($wellSegment)) {
+                    // Cek ID primary key terlebih dahulu
+                    $w = $this->dailyReportModel->find((int)$wellSegment);
+                    if ($w && (int)$w['rig_id'] === $rigId) {
+                        $report = $w;
+                    } else {
+                        // Cek no_well di rig ini
+                        $report = $this->dailyReportModel
+                            ->where('rig_id', $rigId)
+                            ->where('no_well', (int)$wellSegment)
+                            ->orderBy('id', 'DESC')
+                            ->first();
+                        if (!$report && $w) {
+                            $report = $w;
+                        }
+                    }
+                } elseif (preg_match('/(?:well|sumur)[-_ ]*(\d+)/i', $wellSegment, $m)) {
+                    // Format misal "well1", "well-1", "sumur02"
+                    $noWellNum = (int)$m[1];
+                    $report = $this->dailyReportModel
+                        ->where('rig_id', $rigId)
+                        ->where('no_well', $noWellNum)
+                        ->orderBy('id', 'DESC')
+                        ->first();
+                }
+
+                if (!$report) {
+                    // Coba search by job_well
+                    $report = $this->dailyReportModel
+                        ->where('rig_id', $rigId)
+                        ->like('job_well', $wellSegment)
+                        ->first();
+                }
+            } else {
+                // Jika rig tidak ditemukan via segment, coba cari well by numeric id
+                if (is_numeric($wellSegment)) {
+                    $report = $this->dailyReportModel->find((int)$wellSegment);
+                    if ($report) {
+                        $rig = $this->rigModel->find((int)$report['rig_id']);
+                    }
+                }
+            }
         }
 
-        $rig = $this->rigModel->find($report['rig_id']);
-        $lokasi = $this->lokasiModel->find($report['lokasi_id']);
-        $namaLokasi = $lokasi['nama_lokasi'] ?? ('Sumur #' . $report['no_well']);
+        if (!$report || !$rig) {
+            return redirect()->to(base_url('daily-report'))->with('error', 'Data pekerjaan sumur atau unit rig tidak ditemukan.');
+        }
 
-        $db = \Config\Database::connect('default');
-        
+        $id = (int)$report['id'];
+        $rigId = (int)$rig['id'];
+        $this->recalcParentWell($id);
+        $report = $this->dailyReportModel->find($id);
+
+        $bulan = (int)$report['bulan'];
+        $tahun = (int)$report['tahun'];
+        $lokasi = $this->lokasiModel->find($report['lokasi_id']);
+        $namaLokasi = $lokasi['nama_lokasi'] ?? ($report['job_well'] ?: ('Sumur #' . $report['no_well']));
+
         // Ambil rincian log harian per tanggal
         $logs = $db->table('daily_report_log')
             ->where('daily_report_id', $id)
@@ -386,54 +470,187 @@ class DailyReport extends BaseController
 
         // Ambil rincian pos downtime terinci
         $dtRows = $db->table('daily_report_dt')
-            ->select('daily_report_dt.*, kategori_downtime.nama as nama_kategori, kategori_downtime.tipe')
+            ->select('daily_report_dt.*, kategori_downtime.nama as nama_kategori, kategori_downtime.tipe, kategori_downtime.kode as kode_kategori')
             ->join('kategori_downtime', 'kategori_downtime.id = daily_report_dt.kategori_id', 'left')
             ->where('daily_report_id', $id)
             ->get()->getResultArray();
 
         $kategoriList = $this->kategoriModel->getKategoriAktif();
 
-        // Hitung total-total jam
-        $miruJam  = (float)($report['miru_jam'] ?? 0);
-        $opsJam   = (float)($report['ops_jam'] ?? 0);
-        $totalDt  = (float)($report['total_dt'] ?? 0);
-        $totalJam = (float)($report['total_jam'] ?? 0);
-        if ($totalJam <= 0) {
-            $totalJam = $miruJam + $opsJam + $totalDt;
+        // Cari Kontrak Sah untuk Rig pada periode tersebut (Single Source of Truth)
+        $kontrakModel = new \App\Models\KontrakModel();
+        $targetDate   = !empty($report['tanggal_mulai']) ? $report['tanggal_mulai'] : sprintf('%04d-%02d-15', $tahun, $bulan);
+        $kontrakSah   = $kontrakModel->getKontrakSahByRigAndMonth($rigId, $bulan, $tahun)
+                     ?? $kontrakModel->getKontrakSahByRigAndDate($rigId, $targetDate);
+
+        if ($kontrakSah && (float)$kontrakSah['odr'] > 0) {
+            $odr = (float)$kontrakSah['odr'];
+        } else {
+            $odr = (float)($rig['odr'] ?? 0);
         }
 
-        // Breakdown SBWC vs UNPAID
-        $sbwcJam = 0;
-        $unpaidJam = 0;
+        // Ambil Konfigurasi Bobot Rate
+        $bobotModel = new \App\Models\BobotModel();
+        $bobotMap   = $bobotModel->getBobotForDate($targetDate);
+
+        $pctOps       = ($bobotMap['ops_rate'] ?? 100.0) / 100.0;
+        $pctMiru      = ($bobotMap['miru_rate'] ?? 75.0) / 100.0;
+        $pctRainRoad  = ($bobotMap['sbwc_rain'] ?? 75.0) / 100.0;
+        $pctSbwcOther = ($bobotMap['sbwc_pad'] ?? 65.0) / 100.0;
+        $targetStd    = ($bobotMap['target_revenue_standard'] ?? 92.0) / 100.0;
+        $targetHigh   = ($bobotMap['target_revenue_high'] ?? 94.0) / 100.0;
+
+        $rateOps    = ($odr > 0 ? $odr / 24.0 : 0) * $pctOps;
+        $rateMiru   = $rateOps * $pctMiru;
+        $rateSbwc75 = $rateOps * $pctRainRoad;
+        $rateSbwc65 = $rateOps * $pctSbwcOther;
+
+        // Hitung akumulasi jam
+        $opsJam   = (float)($report['ops_jam'] ?? 0);
+        $miruJam  = (float)($report['miru_jam'] ?? 0);
+        $jarak    = (float)($report['jarak'] ?? 0);
+        $statusJob= strtoupper(trim((string)($report['status_job'] ?? 'PROGRESS')));
+        $isYearly = ($statusJob === 'YEARLY MAINTENANCE');
+
+        // Breakdown DT
+        $sbwc75Jam   = 0.0;
+        $sbwc65Jam   = 0.0;
+        $unpaidJam   = 0.0;
+        $shutdownJam = 0.0;
+
         foreach ($dtRows as $dtr) {
-            if (($dtr['tipe'] ?? '') === 'UNPAID') {
-                $unpaidJam += (float)$dtr['jam'];
-            } else {
-                $sbwcJam += (float)$dtr['jam'];
+            $tipe = strtoupper((string)($dtr['tipe'] ?? ''));
+            $nama = strtolower((string)($dtr['nama_kategori'] ?? ''));
+            $kId  = (int)($dtr['kategori_id'] ?? 0);
+            $jam  = (float)($dtr['jam'] ?? 0);
+
+            if ($tipe === 'UNPAID') {
+                $unpaidJam += $jam;
+            } elseif ($tipe === 'SBWC') {
+                if (in_array($kId, [3, 4], true) || str_contains($nama, 'rain') || str_contains($nama, 'dry road')) {
+                    $sbwc75Jam += $jam;
+                } else {
+                    $sbwc65Jam += $jam;
+                }
             }
         }
-        if ($sbwcJam == 0 && $totalDt > $unpaidJam) {
-            $sbwcJam = $totalDt - $unpaidJam;
+
+        // Hitung shutdown dari log harian jika ada
+        foreach ($logs as $lg) {
+            $shutdownJam += (float)($lg['dt_shutdown'] ?? 0);
         }
 
+        // Fallback dari log jika dtRows kosong
+        if (!empty($logs) && ($sbwc75Jam + $sbwc65Jam + $unpaidJam) == 0) {
+            foreach ($logs as $lg) {
+                $unpaidJam += (float)($lg['dt_rig'] ?? 0) + (float)($lg['dt_tool'] ?? 0);
+                $sbwc75Jam += (float)($lg['dt_rain'] ?? 0) + (float)($lg['dt_dry_road'] ?? 0);
+                $sbwc65Jam += (float)($lg['dt_dry_pad'] ?? 0) + (float)($lg['dt_phr_op'] ?? 0)
+                            + (float)($lg['dt_trans'] ?? 0)   + (float)($lg['dt_ce_pe'] ?? 0)
+                            + (float)($lg['dt_3rd_party'] ?? 0) + (float)($lg['dt_daylight'] ?? 0)
+                            + (float)($lg['dt_phr_well'] ?? 0) + (float)($lg['dt_foam'] ?? 0);
+            }
+        }
+
+        $sbwcJam = $sbwc75Jam + $sbwc65Jam;
+        $totalDt = (float)($report['total_dt'] ?? 0);
+        if ($totalDt <= 0) {
+            $totalDt = $sbwcJam + $unpaidJam + $shutdownJam;
+        }
+
+        $totalJam = (float)($report['total_jam'] ?? 0);
+        if ($totalJam <= 0) {
+            $totalJam = $opsJam + $miruJam + $totalDt;
+        }
+
+        // Schedule MTC
+        $scheduleMtc = 0.0;
+        if ($isYearly) {
+            $scheduleMtc = $totalJam;
+        } else {
+            // Cek apakah ada di remark atau catatan perawatan
+            $remarkStr = (string)($report['remark'] ?? '');
+            if (preg_match('/(\d+(?:[.,]\d+)?)\s*(?:hr|hrs|jam)\b.*?preventive\s+maintenance/i', $remarkStr, $m)) {
+                $scheduleMtc = (float)str_replace(',', '.', $m[1]);
+            }
+        }
+
+        // 3 Pilar RAU & Indeks Operasi
+        $reliability  = $totalJam > 0 ? max(0.0, min(1.0, ($totalJam - $unpaidJam) / $totalJam)) * 100 : 100.0;
+        $availability = $totalJam > 0 ? max(0.0, min(1.0, ($totalJam - ($unpaidJam + $scheduleMtc)) / $totalJam)) * 100 : 100.0;
+        $utilization  = $totalJam > 0 ? min(1.0, max(0.0, ($opsJam + $miruJam) / $totalJam)) * 100 : 0.0;
+        $rauIndex     = $totalJam > 0 ? round((($opsJam + $miruJam) / $totalJam) * 100, 1) : 0.0;
+
+        // Efisiensi Waktu
+        $avgMiru   = $miruJam;
+        $cycleTime = $totalJam;
+
+        // Revenue Breakdown
+        $revOps    = (float)$opsJam * $rateOps;
+        $revMiru   = (float)$miruJam * $rateMiru;
+        $revSbwc75 = (float)$sbwc75Jam * $rateSbwc75;
+        $revSbwc65 = (float)$sbwc65Jam * $rateSbwc65;
+        $revActual = (int)round($revOps + $revMiru + $revSbwc75 + $revSbwc65);
+
+        // Incentive Target
+        $cleanRigCode = strtoupper(str_replace([' ', '-', '#'], '', (string)$rig['kode']));
+        $target94List = ['BMS10','BMS11','BMS15','BMS17','BMS18','BMS19','BMS20','BMS21'];
+        $targetRatio  = in_array($cleanRigCode, $target94List, true) ? $targetHigh : $targetStd;
+        $targetRatioPct = round($targetRatio * 100, 1);
+        $revTarget    = (int)round($odr * ($totalJam / 24.0) * $targetRatio);
+        $revPct       = $revTarget > 0 ? round(($revActual / $revTarget) * 100, 1) : 0.0;
+        $isRevAchieved= ($revActual >= $revTarget);
+
+        // URLs & Navigasi
+        $rigSlug      = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string)$rig['kode']));
+        $backUrl      = base_url("daily-report/{$rigId}/{$bulan}/{$tahun}");
+        $logUrl       = base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$id}");
+        $editMasterUrl= base_url("daily-report/edit/{$id}");
+
         $data = [
-            'title'         => "Detail Sumur {$namaLokasi} - {$rig['kode']}",
-            'page_title'    => "Detail Pekerjaan Sumur {$namaLokasi}",
-            'page_subtitle' => "Rig {$rig['kode']} ({$rig['nama_rig']}) — Periode {$report['bulan']}/{$report['tahun']}",
-            'report'        => $report,
-            'rig'           => $rig,
-            'lokasi'        => $lokasi,
-            'namaLokasi'    => $namaLokasi,
-            'logs'          => $logs,
-            'dtRows'        => $dtRows,
-            'kategoriList'  => $kategoriList,
-            'miruJam'       => $miruJam,
-            'opsJam'        => $opsJam,
-            'totalDt'       => $totalDt,
-            'totalJam'      => $totalJam,
-            'sbwcJam'       => $sbwcJam,
-            'unpaidJam'     => $unpaidJam,
-            'backUrl'       => base_url("daily-report/{$report['rig_id']}/{$report['bulan']}/{$report['tahun']}"),
+            'title'           => "Detail Sumur {$namaLokasi} — Rig {$rig['kode']}",
+            'report'          => $report,
+            'rig'             => $rig,
+            'rigSlug'         => $rigSlug,
+            'lokasi'          => $lokasi,
+            'namaLokasi'      => $namaLokasi,
+            'kontrakSah'      => $kontrakSah,
+            'logs'            => $logs,
+            'dtRows'          => $dtRows,
+            'kategoriList'    => $kategoriList,
+            'odr'             => $odr,
+            'rateOps'         => $rateOps,
+            'rateMiru'        => $rateMiru,
+            'rateSbwc75'      => $rateSbwc75,
+            'rateSbwc65'      => $rateSbwc65,
+            'opsJam'          => $opsJam,
+            'miruJam'         => $miruJam,
+            'sbwc75Jam'       => $sbwc75Jam,
+            'sbwc65Jam'       => $sbwc65Jam,
+            'sbwcJam'         => $sbwcJam,
+            'unpaidJam'       => $unpaidJam,
+            'shutdownJam'     => $shutdownJam,
+            'totalDt'         => $totalDt,
+            'totalJam'        => $totalJam,
+            'scheduleMtc'     => $scheduleMtc,
+            'reliability'     => round($reliability, 2),
+            'availability'    => round($availability, 2),
+            'utilization'     => round($utilization, 2),
+            'rauIndex'        => $rauIndex,
+            'avgMiru'         => $avgMiru,
+            'cycleTime'       => $cycleTime,
+            'revOps'          => (int)round($revOps),
+            'revMiru'         => (int)round($revMiru),
+            'revSbwc75'       => (int)round($revSbwc75),
+            'revSbwc65'       => (int)round($revSbwc65),
+            'revActual'       => $revActual,
+            'revTarget'       => $revTarget,
+            'revPct'          => $revPct,
+            'targetRatioPct'  => $targetRatioPct,
+            'isRevAchieved'   => $isRevAchieved,
+            'backUrl'         => $backUrl,
+            'logUrl'          => $logUrl,
+            'editMasterUrl'   => $editMasterUrl,
         ];
 
         return view('daily_report/detail', $data);

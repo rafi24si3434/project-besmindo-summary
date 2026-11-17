@@ -130,6 +130,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->get('log-harian/(:num)/(:num)/(:num)', 'DailyReport::logHarian/$1/$2/$3');
         $routes->post('simpan-log', 'DailyReport::simpanLog');
         $routes->post('hapus-log/(:num)', 'DailyReport::hapusLog/$1');
+        $routes->get('detail/(:segment)/(:segment)', 'DailyReport::detail/$1/$2');
         $routes->get('detail/(:num)', 'DailyReport::detail/$1');
         $routes->get('edit/(:num)', 'DailyReport::edit/$1');
         $routes->post('update/(:num)', 'DailyReport::update/$1');

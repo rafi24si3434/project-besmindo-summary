@@ -479,235 +479,10 @@ html[data-theme="light"] {
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- TAB 2: PENGATURAN BOBOT SBWC & NPT (RINCIAN & KALKULASI RUMUS) -->
+    <!-- TAB 2: PENGATURAN BOBOT SBWC & NPT (COMPACT 2-COLUMN MODERN LAYOUT) -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <div id="sectionTabBobot" class="space-y-6 <?= ($activeTab !== 'bobot') ? 'hidden' : '' ?>">
-
-        <!-- KOTAK RUMUS KALKULASI ODR (TRANSPARAN) -->
-        <div class="mk-surface-card p-5 sm:p-6 space-y-4 border-l-4 !border-l-blue-500">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl mk-badge-blue flex items-center justify-center text-lg shrink-0">
-                    <i class="fa-solid fa-calculator"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold mk-title">Transparansi Rumus &amp; Logika Kalkulasi ODR (Single Source of Truth)</h3>
-                    <p class="text-xs mk-muted">Seluruh jam kerja operasi dan jam downtime dikonversi menjadi realisasi nilai ODR melalui formulasi standar industri:</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
-                <!-- Rumus Ops -->
-                <div class="mk-sub-box p-3.5 space-y-1.5">
-                    <span class="text-[10px] text-blue-500 font-bold block uppercase tracking-wider">1. OPERASI NORMAL (OPS)</span>
-                    <p class="text-sm font-bold mk-title tabular-nums">Rate = ODR / 24 Jam</p>
-                    <p class="text-[11px] mk-muted">Bobot 100% penuh dari tarif kontrak per jam kerja produktif.</p>
-                </div>
-
-                <!-- Rumus MIRU -->
-                <div class="mk-sub-box p-3.5 space-y-1.5">
-                    <span class="text-[10px] text-teal-500 font-bold block uppercase tracking-wider">2. MOVING / MIRU</span>
-                    <p class="text-sm font-bold mk-title tabular-nums">Rate = (ODR / 24) &times; 75%</p>
-                    <p class="text-[11px] mk-muted">Bobot 75% saat mobilisasi rig in/out dan pasang menara.</p>
-                </div>
-
-                <!-- Rumus SBWC -->
-                <div class="mk-sub-box p-3.5 space-y-1.5">
-                    <span class="text-[10px] text-amber-500 font-bold block uppercase tracking-wider">3. SBWC (11 POS)</span>
-                    <p class="text-sm font-bold mk-title tabular-nums">Rate = (ODR / 24) &times; Bobot%</p>
-                    <p class="text-[11px] mk-muted">Cuaca/Akses Jalan = 75%, Kendala Klien/Vendor = 65%.</p>
-                </div>
-
-                <!-- Rumus Unpaid -->
-                <div class="mk-sub-box p-3.5 space-y-1.5">
-                    <span class="text-[10px] text-rose-500 font-bold block uppercase tracking-wider">4. UNPAID NPT (2 POS)</span>
-                    <p class="text-sm font-bold text-rose-500 tabular-nums">Rate = (ODR / 24) &times; 0% = Rp 0</p>
-                    <p class="text-[11px] mk-muted">Kerusakan internal rig & tools tidak dibayar (Zero Billable).</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- FORM PENGATURAN BOBOT (DILENGKAPI KONFIRMASI POPUP - REVISI 8) -->
-        <form id="formSettingBobot" action="<?= base_url('master-kontrak/bobot/update') ?>" method="POST" class="space-y-6">
-            <?= csrf_field() ?>
-
-            <!-- 1. Operasi & Moving -->
-            <div class="mk-surface-card p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between border-b mk-divider pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg mk-badge-blue flex items-center justify-center font-bold text-xs font-mono">01</span>
-                        <div>
-                            <h4 class="text-sm font-bold mk-title">Pos Operasional Produktif (2 Pos Utama)</h4>
-                            <p class="text-[11px] mk-muted">Acuan tarif jam kerja produktif rig.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <?php foreach ($detailedPos['operasi'] as $p): ?>
-                        <div class="mk-sub-box p-4 flex items-center justify-between gap-4">
-                            <div class="space-y-1 min-w-0">
-                                <span class="text-xs font-bold mk-title block truncate"><?= esc($p['nama']) ?></span>
-                                <span class="text-[11px] mk-muted block"><?= esc($p['sub_title']) ?></span>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <input type="number" step="0.01" min="0" max="100" 
-                                       name="bobot[<?= esc($p['kode']) ?>]" 
-                                       value="<?= number_format((float)$p['persentase'], 2, '.', '') ?>"
-                                       class="mk-input w-24 h-10 px-3 text-right font-mono font-bold tabular-nums">
-                                <span class="text-xs font-mono mk-muted font-bold">%</span>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- 2. SBWC 11 Pos -->
-            <div class="mk-surface-card p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between border-b mk-divider pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg mk-badge-amber flex items-center justify-center font-bold text-xs font-mono">02</span>
-                        <div>
-                            <h4 class="text-sm font-bold mk-title">Stand By With Crew / SBWC (11 Pos Downtime Berbayar)</h4>
-                            <p class="text-[11px] mk-muted">Pos Standby akibat faktor cuaca (75%) atau kendala lapangan/pihak ketiga (65%).</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <?php foreach ($detailedPos['sbwc'] as $p): ?>
-                        <div class="mk-sub-box p-3.5 flex flex-col justify-between space-y-3">
-                            <div class="space-y-1">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded mk-badge-amber">
-                                        <?= esc($p['tag']) ?>
-                                    </span>
-                                    <span class="text-[10px] font-mono mk-muted"><?= esc($p['pos_excel']) ?></span>
-                                </div>
-                                <span class="text-xs font-bold mk-title block leading-snug"><?= esc($p['nama']) ?></span>
-                                <p class="text-[11px] mk-muted line-clamp-2"><?= esc($p['deskripsi']) ?></p>
-                            </div>
-                            <div class="pt-2 border-t mk-divider flex items-center justify-between">
-                                <span class="text-[10px] font-mono mk-sec">Bobot Tarif:</span>
-                                <div class="flex items-center gap-1.5">
-                                    <input type="number" step="0.01" min="0" max="100" 
-                                           name="bobot[<?= esc($p['kode']) ?>]" 
-                                           value="<?= number_format((float)$p['persentase'], 2, '.', '') ?>"
-                                           class="mk-input w-20 h-9 px-2 text-right font-mono font-bold tabular-nums">
-                                    <span class="text-xs font-mono mk-muted font-bold">%</span>
-                                </div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- 3. UNPAID NPT (2 Pos) -->
-            <div class="mk-surface-card p-5 sm:p-6 space-y-4">
-                <div class="flex items-center justify-between border-b mk-divider pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg mk-badge-rose flex items-center justify-center font-bold text-xs font-mono">03</span>
-                        <div>
-                            <h4 class="text-sm font-bold mk-title">Non-Productive Time / Unpaid (2 Pos Kerusakan Internal)</h4>
-                            <p class="text-[11px] mk-muted">Downtime akibat kegagalan internal mesin rig atau peralatan BMS (Standar Kontrak 0%).</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <?php foreach ($detailedPos['unpaid'] as $p): ?>
-                        <div class="mk-sub-box p-4 flex items-center justify-between gap-4">
-                            <div class="space-y-1 min-w-0">
-                                <span class="text-xs font-bold mk-title block truncate"><?= esc($p['nama']) ?></span>
-                                <span class="text-[11px] text-rose-500 font-mono font-semibold block"><?= esc($p['badge']) ?> (Tidak Dibayar)</span>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <input type="number" step="0.01" min="0" max="100" 
-                                       name="bobot[<?= esc($p['kode']) ?>]" 
-                                       value="<?= number_format((float)$p['persentase'], 2, '.', '') ?>"
-                                       class="mk-input w-24 h-10 px-3 text-right font-mono font-bold tabular-nums">
-                                <span class="text-xs font-mono mk-muted font-bold">%</span>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- Action Buttons for Bobot (SweetAlert2 Senior-Proof Confirmation) -->
-            <div class="flex items-center justify-between gap-4 flex-wrap pt-2">
-                <button type="button" onclick="confirmSaveBobot(event)" class="h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm cursor-pointer transition">
-                    <i class="fa-solid fa-floppy-disk"></i>
-                    <span>Simpan Pengaturan Bobot</span>
-                </button>
-
-                <button type="button" onclick="confirmResetBobot(event)" class="mk-btn-sec h-11 px-5 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
-                    <i class="fa-solid fa-rotate-left mk-muted"></i>
-                    <span>Reset ke Standar Acuan Excel 2026</span>
-                </button>
-            </div>
-        </form>
-
-        <!-- LIVE INTERACTIVE REVENUE SIMULATOR -->
-        <div class="mk-surface-card p-5 sm:p-6 space-y-5 border-t-4 !border-t-teal-500">
-            <div class="flex items-center justify-between border-b mk-divider pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg mk-badge-blue flex items-center justify-center font-bold text-xs">
-                        <i class="fa-solid fa-chart-pie"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-sm font-bold mk-title">Simulasi Interaktif Kalkulasi Pendapatan Harian (Live Simulator)</h4>
-                        <p class="text-[11px] mk-muted">Uji perhitungan ODR dan bobot secara transparan berdasarkan alokasi jam 24 jam.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <!-- Rig Selector / ODR Input -->
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-mono font-semibold mk-sec block">PILIH ARMADA RIG:</label>
-                    <select id="simRigSelect" onchange="onSimRigChange()" class="mk-input w-full h-10 px-3 text-xs font-semibold">
-                        <?php foreach ($rigs as $r): ?>
-                            <option value="<?= (float)$r['odr'] ?>" data-kode="<?= esc($r['kode']) ?>">
-                                <?= esc($r['kode']) ?> - Rp <?= number_format((float)$r['odr'], 0, ',', '.') ?>/hr
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-mono font-semibold mk-sec block">INPUT JAM OPS (100%):</label>
-                    <input type="number" id="simJamOps" value="12" step="0.5" min="0" max="24" oninput="updateSimulatorLive()"
-                           class="mk-input w-full h-10 px-3 font-mono font-bold text-right tabular-nums">
-                </div>
-
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-mono font-semibold mk-sec block">INPUT JAM MIRU (75%):</label>
-                    <input type="number" id="simJamMiru" value="4" step="0.5" min="0" max="24" oninput="updateSimulatorLive()"
-                           class="mk-input w-full h-10 px-3 font-mono font-bold text-right tabular-nums">
-                </div>
-
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-mono font-semibold mk-sec block">INPUT JAM SBWC CUACA (75%):</label>
-                    <input type="number" id="simJamSbwc" value="8" step="0.5" min="0" max="24" oninput="updateSimulatorLive()"
-                           class="mk-input w-full h-10 px-3 font-mono font-bold text-right tabular-nums">
-                </div>
-            </div>
-
-            <!-- Hasil Perhitungan Live -->
-            <div class="mk-sub-box p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono">
-                <div>
-                    <span class="text-[10px] mk-muted uppercase block">TOTAL JAM TERHITUNG:</span>
-                    <span id="simTotalJamLabel" class="text-xl font-bold mk-title tabular-nums">24.00 Jam</span>
-                </div>
-                <div>
-                    <span class="text-[10px] mk-muted uppercase block">ESTIMASI REVENUE OPS + MIRU:</span>
-                    <span id="simOpsMiruRevenueLabel" class="text-xl font-bold text-blue-500 tabular-nums">Rp 0</span>
-                </div>
-                <div>
-                    <span class="text-[10px] mk-muted uppercase block">TOTAL REALISASI PENDAPATAN HARIAN:</span>
-                    <span id="simTotalRevenueLabel" class="text-xl font-extrabold text-emerald-500 tabular-nums">Rp 0</span>
-                </div>
-            </div>
-        </div>
+        <?= $this->include('master_kontrak/partials/_tab_setting_bobot') ?>
     </div>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
@@ -1693,9 +1468,19 @@ function updateSimulatorLive() {
     const jMiru = parseFloat(document.getElementById('simJamMiru')?.value) || 0;
     const jSbwc = parseFloat(document.getElementById('simJamSbwc')?.value) || 0;
 
-    const hourlyOps  = odr / 24.0;
-    const hourlyMiru = hourlyOps * 0.75;
-    const hourlySbwc = hourlyOps * 0.75;
+    // Persentase live langsung dari input formulir di kolom kiri
+    const bobotOpsInput  = document.querySelector('input[name="bobot[ops_rate]"]');
+    const bobotMiruInput = document.querySelector('input[name="bobot[miru_rate]"]');
+    const bobotSbwcInput = document.querySelector('input[name="bobot[sbwc_rain]"]');
+
+    const bobotOps  = (bobotOpsInput ? parseFloat(bobotOpsInput.value) || 100.0 : 100.0) / 100.0;
+    const bobotMiru = (bobotMiruInput ? parseFloat(bobotMiruInput.value) || 75.0 : 75.0) / 100.0;
+    const bobotSbwc = (bobotSbwcInput ? parseFloat(bobotSbwcInput.value) || 75.0 : 75.0) / 100.0;
+
+    const baseHourly = odr / 24.0;
+    const hourlyOps  = baseHourly * bobotOps;
+    const hourlyMiru = baseHourly * bobotMiru;
+    const hourlySbwc = baseHourly * bobotSbwc;
 
     const revOps  = jOps * hourlyOps;
     const revMiru = jMiru * hourlyMiru;
@@ -1706,9 +1491,24 @@ function updateSimulatorLive() {
 
     const fmt = n => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n));
 
-    document.getElementById('simTotalJamLabel').textContent = totalJam.toFixed(2) + ' Jam';
-    document.getElementById('simOpsMiruRevenueLabel').textContent = fmt(revOps + revMiru);
-    document.getElementById('simTotalRevenueLabel').textContent = fmt(totalRev);
+    const totalJamEl = document.getElementById('simTotalJamLabel');
+    if (totalJamEl) {
+        totalJamEl.textContent = totalJam.toFixed(1) + ' Jam';
+        if (Math.abs(totalJam - 24) > 0.05) {
+            totalJamEl.className = 'text-amber-500 font-bold tabular-nums';
+        } else {
+            totalJamEl.className = 'text-slate-800 dark:text-slate-200 font-bold tabular-nums';
+        }
+    }
+
+    const opsMiruEl = document.getElementById('simOpsMiruRevenueLabel');
+    if (opsMiruEl) opsMiruEl.textContent = 'OPS+MIRU: ' + fmt(revOps + revMiru);
+
+    const totalRevEl = document.getElementById('simTotalRevenueLabel');
+    if (totalRevEl) totalRevEl.textContent = fmt(totalRev);
+
+    const hourlyRateEl = document.getElementById('simHourlyRateLabel');
+    if (hourlyRateEl) hourlyRateEl.textContent = fmt(baseHourly) + ' / jam';
 }
 
 // 11. SweetAlert2 & Modal Konfirmasi Pengaturan Bobot (Task 10)
@@ -1834,6 +1634,11 @@ function formatThousandInput(el) {
 document.addEventListener('DOMContentLoaded', () => {
     updateSimulatorLive();
     validateTambahRigSchedule();
+
+    // Listener real-time ke seluruh input bobot agar live simulator otomatis bereaksi
+    document.querySelectorAll('input[name^="bobot["]').forEach(inp => {
+        inp.addEventListener('input', updateSimulatorLive);
+    });
 });
 </script>
 

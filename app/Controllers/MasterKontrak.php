@@ -13,6 +13,7 @@ use App\Models\InvoicePipelineModel;
 use App\Models\InvoiceRevenueModel;
 use App\Models\ProvSumModel;
 use App\Models\KontrakBaselineInvoicingModel;
+use App\Models\ContractWorkOrderModel;
 
 class MasterKontrak extends BaseController
 {
@@ -26,6 +27,7 @@ class MasterKontrak extends BaseController
     protected $revenueModel;
     protected $provSumModel;
     protected $baselineInvoicingModel;
+    protected $woModel;
 
     public function __construct()
     {
@@ -39,6 +41,7 @@ class MasterKontrak extends BaseController
         $this->revenueModel           = new InvoiceRevenueModel();
         $this->provSumModel           = new ProvSumModel();
         $this->baselineInvoicingModel = new KontrakBaselineInvoicingModel();
+        $this->woModel                = new ContractWorkOrderModel();
     }
 
     /**
@@ -85,7 +88,19 @@ class MasterKontrak extends BaseController
         $revenueList          = $this->revenueModel->getByBulanTahun(9, 2026);
         $revenueGrandTotal    = $this->revenueModel->getGrandTotal(9, 2026);
         $provSumList          = $this->provSumModel->getAllWithDetails();
-        $provSumKpi           = $this->provSumModel->getKpiSummary();
+        
+        // Single Source of Truth: Child Contract Work Orders & Pagu Prov. Sum Status
+        $workOrderList        = $this->woModel->getAllWithDetails();
+        $woKpi                = $this->woModel->getKpiSummary();
+        $provSumKpi           = [
+            'total_items'     => count($workOrderList) ?: (int)($this->provSumModel->getKpiSummary()['total_items'] ?? 0),
+            'total_pagu'      => $woKpi['total_pagu'],
+            'total_invoice'   => $woKpi['total_invoice'],
+            'total_remaining' => $woKpi['total_remaining'],
+            'active_count'    => $woKpi['active_count'],
+            'completed_count' => $woKpi['completed_count'],
+            'draft_count'     => $woKpi['draft_count'],
+        ];
 
         $data = [
             'title'                => 'Manajemen Kontrak Rig & Bobot ODR',
@@ -112,6 +127,8 @@ class MasterKontrak extends BaseController
             'revenueGrandTotal'    => $revenueGrandTotal,
             'provSumList'          => $provSumList,
             'provSumKpi'           => $provSumKpi,
+            'workOrderList'        => $workOrderList,
+            'woKpi'                => $woKpi,
         ];
 
         return view('master_kontrak/index', $data);
@@ -515,23 +532,31 @@ class MasterKontrak extends BaseController
      */
     public function getDetailAjax($id)
     {
-        $detail = $this->kontrakModel->getDetailKontrak((int)$id);
+        $id = (int)$id;
+        $detail = $this->kontrakModel->getDetailKontrak($id);
         if (!$detail) {
             return $this->response->setJSON(['status' => 'error', 'message' => 'Kontrak tidak ditemukan']);
         }
-        $detail['nilai_kontrak_formatted'] = 'Rp ' . number_format((float)($detail['nilai_kontrak'] ?? 0), 0, ',', '.');
+        $detail['nilai_kontrak_formatted']  = 'Rp ' . number_format((float)($detail['nilai_kontrak'] ?? 0), 0, ',', '.');
+        $detail['prov_sum_value_formatted'] = 'Rp ' . number_format((float)($detail['prov_sum_value'] ?? 0), 0, ',', '.');
         $allRigs = $this->rigModel->getRigAktif();
-        $assignments = $this->kontrakModel->getAllRigActiveAssignments((int)$id);
+        $assignments = $this->kontrakModel->getAllRigActiveAssignments($id);
         $assignedOther = [];
         foreach ($assignments as $a) {
             $assignedOther[(int)$a['rig_id']] = $a['nomor_kontrak'];
         }
+
+        // Child Contract Work Orders for this Contract
+        $workOrders   = $this->woModel->getWorkOrdersByContract($id);
+        $budgetImpact = $this->woModel->checkBudgetImpact($id, 0);
 
         return $this->response->setJSON([
             'status'         => 'success',
             'data'           => $detail,
             'all_rigs'       => $allRigs,
             'assigned_other' => $assignedOther,
+            'work_orders'    => $workOrders,
+            'budget_impact'  => $budgetImpact,
         ]);
     }
 
@@ -1189,5 +1214,359 @@ class MasterKontrak extends BaseController
 
         return redirect()->to(base_url('master-kontrak?tab=provsum'))
             ->with('success', 'Item Provisional Sum berhasil dihapus.');
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // WORK ORDER (SPK TAMBAHAN - CHILD CONTRACT) CONTROLLER METHODS
+    // ══════════════════════════════════════════════════════════════════════════
+
+    /**
+     * AJAX: Ambil daftar rig yang terdaftar pada suatu Kontrak Induk
+     */
+    public function ajaxGetContractRigs($contractId)
+    {
+        $contractId = (int)$contractId;
+        $rigs = $this->kontrakRigModel->getByKontrakId($contractId);
+        $kontrak = $this->kontrakModel->find($contractId);
+
+        return $this->response->setJSON([
+            'status'  => 'success',
+            'rigs'    => $rigs,
+            'kontrak' => $kontrak,
+        ]);
+    }
+
+    /**
+     * AJAX: Cek dampak budget sebelum menyimpan WO (Trigger SweetAlert2 jika Over-Budget)
+     */
+    public function ajaxCheckBudgetImpact()
+    {
+        $contractId = (int)$this->request->getPost('contract_id');
+        $rawRate    = preg_replace('/[^0-9]/', '', (string)$this->request->getPost('unit_rate'));
+        $unitRate   = (float)$rawRate;
+        $chargeType = (string)$this->request->getPost('charge_type');
+        $startDate  = (string)$this->request->getPost('start_date');
+        $endDate    = (string)$this->request->getPost('end_date');
+        $qtyDaysIn  = (float)str_replace(',', '.', (string)$this->request->getPost('qty_days'));
+        $woId       = (int)($this->request->getPost('wo_id') ?? 0);
+
+        $calc = $this->woModel->calculateQtyAndTotal($chargeType, $unitRate, $startDate, $endDate, $qtyDaysIn);
+        $impact = $this->woModel->checkBudgetImpact($contractId, $calc['total_value'], $woId ?: null);
+
+        return $this->response->setJSON([
+            'status'      => 'success',
+            'calc'        => $calc,
+            'impact'      => $impact,
+        ]);
+    }
+
+    /**
+     * Simpan Work Order (Create / Update) dengan Validasi Kontrak Induk & Audit Lock
+     */
+    public function simpanWorkOrder()
+    {
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $id          = (int)($this->request->getPost('id') ?? 0);
+        $contractId  = (int)$this->request->getPost('contract_id');
+        $rigId       = (int)$this->request->getPost('rig_id');
+        $woNumber    = trim((string)$this->request->getPost('wo_number'));
+        $itemName    = trim((string)$this->request->getPost('item_name'));
+        $chargeType  = trim((string)$this->request->getPost('charge_type')) ?: 'daily_lump_sum';
+
+        $rawRate     = preg_replace('/[^0-9]/', '', (string)$this->request->getPost('unit_rate'));
+        $unitRate    = (float)$rawRate;
+
+        $startDate   = trim((string)$this->request->getPost('start_date'));
+        $endDate     = trim((string)$this->request->getPost('end_date'));
+        $status      = trim((string)$this->request->getPost('status')) ?: 'active';
+        $notes       = trim((string)$this->request->getPost('notes'));
+        $qtyDaysIn   = (float)str_replace(',', '.', (string)$this->request->getPost('qty_days'));
+
+        // Cek Audit Lock jika edit data lama
+        if ($id > 0) {
+            $lockCheck = $this->woModel->canEditOrDelete($id);
+            if (!$lockCheck['allowed']) {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON(['status' => 'error', 'message' => $lockCheck['reason']]);
+                }
+                return redirect()->back()->with('error', $lockCheck['reason']);
+            }
+        }
+
+        // 1. Validasi Kontrak Induk & Rig
+        $val = $this->woModel->validateMasterContract($contractId, $rigId, $startDate, $endDate);
+        if (!$val['valid']) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => $val['message']]);
+            }
+            return redirect()->back()->withInput()->with('error', $val['message']);
+        }
+
+        if (empty($woNumber) || empty($itemName) || $unitRate <= 0) {
+            $msg = 'Nomor WO, Nama Item/Alat, dan Tarif Unit (Rp) wajib diisi dengan benar.';
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => $msg]);
+            }
+            return redirect()->back()->withInput()->with('error', $msg);
+        }
+
+        // 2. Kalkulasi Durasi Hari & Total Nilai WO
+        $calc       = $this->woModel->calculateQtyAndTotal($chargeType, $unitRate, $startDate, $endDate, $qtyDaysIn);
+        $qtyDays    = $calc['qty_days'];
+        $totalValue = $calc['total_value'];
+
+        // 3. Handle File Upload SPK (PDF / JPG / PNG)
+        $attachmentName = null;
+        $file = $this->request->getFile('attachment_spk');
+        if ($file && $file->isValid() && !$file->hasMoved()) {
+            $validMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+            if (!in_array($file->getMimeType(), $validMimes)) {
+                $msg = 'Format berkas SPK harus berupa file PDF atau Gambar (JPG/PNG).';
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON(['status' => 'error', 'message' => $msg]);
+                }
+                return redirect()->back()->withInput()->with('error', $msg);
+            }
+            $newName = 'SPK_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $woNumber) . '_' . time() . '.' . $file->getExtension();
+            $uploadPath = WRITEPATH . 'uploads/spk_attachments';
+            if (!is_dir($uploadPath)) {
+                mkdir($uploadPath, 0775, true);
+            }
+            $file->move($uploadPath, $newName);
+            $attachmentName = $newName;
+        }
+
+        $dataToSave = [
+            'contract_id' => $contractId,
+            'rig_id'      => $rigId,
+            'wo_number'   => $woNumber,
+            'item_name'   => $itemName,
+            'charge_type' => $chargeType,
+            'unit_rate'   => $unitRate,
+            'qty_days'    => $qtyDays,
+            'total_value' => $totalValue,
+            'start_date'  => $startDate,
+            'end_date'    => $endDate,
+            'status'      => $status,
+            'notes'       => $notes,
+        ];
+
+        if ($attachmentName) {
+            $dataToSave['attachment_spk'] = $attachmentName;
+        }
+
+        if ($id > 0) {
+            $this->woModel->update($id, $dataToSave);
+            $actionType = 'UPDATE';
+            $detailLog  = "Memperbarui Work Order {$woNumber} ({$itemName}) senilai Rp " . number_format($totalValue, 0, ',', '.');
+        } else {
+            $dataToSave['invoice_status'] = 'unbilled';
+            $id = $this->woModel->insert($dataToSave);
+            $actionType = 'CREATE';
+            $detailLog  = "Menerbitkan Work Order baru {$woNumber} ({$itemName}) senilai Rp " . number_format($totalValue, 0, ',', '.');
+        }
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => $actionType,
+            'modul'      => 'WORK_ORDER',
+            'detail'     => $detailLog,
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'message' => "Work Order #{$woNumber} berhasil disimpan ke sistem.",
+                'data'    => $this->woModel->getWithDetails($id),
+            ]);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=provsum'))
+            ->with('success', "Work Order #{$woNumber} berhasil disimpan ke sistem.");
+    }
+
+    /**
+     * AJAX: Ambil detail 1 Work Order
+     */
+    public function getWorkOrderDetailAjax($id)
+    {
+        $wo = $this->woModel->getWithDetails((int)$id);
+        if (!$wo) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Work Order tidak ditemukan.']);
+        }
+
+        $lockCheck = $this->woModel->canEditOrDelete((int)$id);
+        $wo['can_edit'] = $lockCheck['allowed'];
+        $wo['lock_reason'] = $lockCheck['reason'];
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'data'   => $wo,
+        ]);
+    }
+
+    /**
+     * Selesaikan Work Order (Status BAST & Kunci Audit Lock)
+     */
+    public function selesaikanWorkOrder($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $res = $this->woModel->completeWorkOrder($id);
+        if ($res['status'] === 'success') {
+            $wo = $this->woModel->find($id);
+            $this->activityLogModel->insert([
+                'user_id'    => $userId,
+                'action'     => 'UPDATE',
+                'modul'      => 'WORK_ORDER',
+                'detail'     => "Menyelesaikan Work Order #{$wo['wo_number']} (Status BAST & Audit Lock Aktif)",
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string)$this->request->getUserAgent(),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($res);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=provsum'))
+            ->with($res['status'], $res['message']);
+    }
+
+    /**
+     * Hapus Work Order Permanen (Audit Lock Protected)
+     */
+    public function hapusWorkOrder($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $wo = $this->woModel->find($id);
+        if (!$wo) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Work Order tidak ditemukan.']);
+            }
+            return redirect()->to(base_url('master-kontrak?tab=provsum'))->with('error', 'Work Order tidak ditemukan.');
+        }
+
+        // Enforce Audit Lock
+        $lockCheck = $this->woModel->canEditOrDelete($id);
+        if (!$lockCheck['allowed']) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => $lockCheck['reason']]);
+            }
+            return redirect()->to(base_url('master-kontrak?tab=provsum'))->with('error', $lockCheck['reason']);
+        }
+
+        // Hapus attachment jika ada
+        if (!empty($wo['attachment_spk'])) {
+            $filePath = WRITEPATH . 'uploads/spk_attachments/' . $wo['attachment_spk'];
+            if (file_exists($filePath)) {
+                @unlink($filePath);
+            }
+        }
+
+        $this->woModel->delete($id);
+
+        $this->activityLogModel->insert([
+            'user_id'    => $userId,
+            'action'     => 'DELETE',
+            'modul'      => 'WORK_ORDER',
+            'detail'     => "Menghapus Work Order #{$wo['wo_number']} ({$wo['item_name']})",
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string)$this->request->getUserAgent(),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'message' => "Work Order #{$wo['wo_number']} berhasil dihapus permanen.",
+            ]);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=provsum'))
+            ->with('success', "Work Order #{$wo['wo_number']} berhasil dihapus permanen.");
+    }
+
+    /**
+     * Kirim Work Order ke Pipeline Tagihan (Tahap 1: Prepare to CA)
+     */
+    public function kirimWorkOrderKePipeline($id)
+    {
+        $id = (int)$id;
+        $session = session();
+        $userId  = $session ? $session->get('user_id') : null;
+
+        $res = $this->woModel->sendToPipeline($id);
+        if ($res['status'] === 'success') {
+            $wo = $this->woModel->find($id);
+            $this->activityLogModel->insert([
+                'user_id'    => $userId,
+                'action'     => 'CREATE',
+                'modul'      => 'INVOICING',
+                'detail'     => "Meneruskan Work Order #{$wo['wo_number']} ke Pipeline Invoice (Tahap: Prepare to CA)",
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string)$this->request->getUserAgent(),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON($res);
+        }
+
+        return redirect()->to(base_url('master-kontrak?tab=provsum'))
+            ->with($res['status'], $res['message']);
+    }
+
+    /**
+     * Live Preview SPK Attachment (PDF / JPG / PNG)
+     */
+    public function previewSpk($id)
+    {
+        $wo = $this->woModel->find((int)$id);
+        if (!$wo || empty($wo['attachment_spk'])) {
+            return $this->response->setStatusCode(404)->setBody('Berkas lampiran SPK tidak ditemukan.');
+        }
+
+        $filePath = WRITEPATH . 'uploads/spk_attachments/' . $wo['attachment_spk'];
+        if (!file_exists($filePath)) {
+            return $this->response->setStatusCode(404)->setBody('Berkas fisik lampiran SPK tidak ditemukan di server.');
+        }
+
+        $mime = mime_content_type($filePath) ?: 'application/octet-stream';
+
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Disposition', 'inline; filename="' . basename($filePath) . '"')
+            ->setBody(file_get_contents($filePath));
+    }
+
+    /**
+     * Download SPK Attachment
+     */
+    public function downloadSpk($id)
+    {
+        $wo = $this->woModel->find((int)$id);
+        if (!$wo || empty($wo['attachment_spk'])) {
+            return redirect()->back()->with('error', 'Berkas lampiran SPK tidak ditemukan.');
+        }
+
+        $filePath = WRITEPATH . 'uploads/spk_attachments/' . $wo['attachment_spk'];
+        if (!file_exists($filePath)) {
+            return redirect()->back()->with('error', 'Berkas fisik lampiran SPK tidak ditemukan di server.');
+        }
+
+        return $this->response->download($filePath, null);
     }
 }

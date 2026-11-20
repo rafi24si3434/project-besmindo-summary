@@ -86,6 +86,17 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('bobot/simulasi', 'MasterKontrak::ajaxSimulasiBobot');
         $routes->get('export-invoicing', 'InvoicingExport::download');
         $routes->get('export-invoicing/(:num)/(:num)', 'InvoicingExport::download/$1/$2');
+
+        // Work Order (SPK Tambahan - Child Contract)
+        $routes->get('contract-rigs/(:num)', 'MasterKontrak::ajaxGetContractRigs/$1');
+        $routes->post('wo/simpan', 'MasterKontrak::simpanWorkOrder');
+        $routes->post('wo/check-budget', 'MasterKontrak::ajaxCheckBudgetImpact');
+        $routes->get('wo/detail/(:num)', 'MasterKontrak::getWorkOrderDetailAjax/$1');
+        $routes->post('wo/selesaikan/(:num)', 'MasterKontrak::selesaikanWorkOrder/$1');
+        $routes->post('wo/hapus/(:num)', 'MasterKontrak::hapusWorkOrder/$1');
+        $routes->post('wo/kirim-pipeline/(:num)', 'MasterKontrak::kirimWorkOrderKePipeline/$1');
+        $routes->get('wo/preview-spk/(:num)', 'MasterKontrak::previewSpk/$1');
+        $routes->get('wo/download-spk/(:num)', 'MasterKontrak::downloadSpk/$1');
     });
 
     // ---- MODUL KOMERSIAL & MONITORING INVOICING (ACUAN EXCEL 2026) ----

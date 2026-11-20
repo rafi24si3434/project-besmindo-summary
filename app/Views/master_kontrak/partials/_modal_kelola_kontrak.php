@@ -184,6 +184,70 @@ async function openModalKelolaKontrak(kontrakId) {
             }).join('');
         }
 
+        // Render Work Orders List
+        const wos = json.work_orders || [];
+        const impact = json.budget_impact || {};
+        const paguProvSum = parseFloat(k.prov_sum_value || 0);
+        const usedProvSum = parseFloat(impact.current_used || 0);
+        const remProvSum  = parseFloat(impact.remaining_before || (paguProvSum - usedProvSum));
+
+        let wosHtml = '';
+        if (wos.length === 0) {
+            wosHtml = `
+                <div class="p-5 text-center rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-dashed border-slate-200 dark:border-slate-800 space-y-2">
+                    <i class="fa-solid fa-boxes-stacked text-2xl text-purple-400"></i>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada Work Order (SPK Tambahan) pada kontrak ini.</p>
+                    <button type="button" onclick="closeModalKelolaKontrak(); openModalTambahWorkOrder(${k.id})" 
+                            class="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs inline-flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-plus"></i> + Tambah Work Order
+                    </button>
+                </div>
+            `;
+        } else {
+            wosHtml = `
+                <div class="space-y-2.5">
+                    ${wos.map(w => `
+                        <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                        ${w.rig_kode}
+                                    </span>
+                                    <span class="font-mono font-extrabold text-slate-900 dark:text-white">
+                                        ${w.wo_number}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold ${w.status_badge}">
+                                        ${w.status_label}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold ${w.invoice_badge}">
+                                        ${w.invoice_label}
+                                    </span>
+                                </div>
+                                <h5 class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${w.item_name}</h5>
+                                <div class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                                    ${w.periode_formatted} &bull; <strong class="text-slate-700 dark:text-slate-300">${w.qty_days_formatted} Hari × ${w.unit_rate_formatted} = ${w.total_value_formatted}</strong>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${w.attachment_spk ? `
+                                    <button type="button" onclick="closeModalKelolaKontrak(); openModalPreviewSpk(${w.id}, '${w.wo_number}', '${w.attachment_spk}')"
+                                            class="h-7 px-2.5 rounded-lg bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white dark:bg-purple-500/10 dark:hover:bg-purple-600 dark:text-purple-300 text-[11px] font-semibold border border-purple-200 dark:border-purple-500/20 transition cursor-pointer" title="Preview SPK">
+                                        <i class="fa-solid fa-file-pdf mr-1"></i>SPK
+                                    </button>
+                                ` : ''}
+                                ${!w.is_locked ? `
+                                    <button type="button" onclick="closeModalKelolaKontrak(); openModalEditWorkOrder(${w.id})"
+                                            class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 text-[11px] font-semibold border border-slate-200 dark:border-white/[0.08] transition cursor-pointer" title="Edit WO">
+                                        <i class="fa-solid fa-pen-to-square mr-1"></i>Edit
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
         body.innerHTML = `
             <!-- Info Finansial & Parameter Kontrak -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -262,6 +326,27 @@ async function openModalKelolaKontrak(kontrakId) {
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <!-- Work Order (SPK Tambahan - Child Contract) Section -->
+            <div class="space-y-3 pt-3 border-t mk-divider">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h4 class="text-xs font-mono font-bold uppercase text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-boxes-stacked text-purple-500"></i>
+                            <span>Work Order (SPK Tambahan / Child Contract) &bull; ${wos.length} Item</span>
+                        </h4>
+                        <p class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                            Pagu Prov. Sum: <strong>Rp ${new Intl.NumberFormat('id-ID').format(paguProvSum)}</strong> &bull; Sisa: <strong class="${remProvSum < 0 ? 'text-rose-500' : 'text-emerald-500'}">Rp ${new Intl.NumberFormat('id-ID').format(remProvSum)}</strong>
+                        </p>
+                    </div>
+                    <button type="button" onclick="closeModalKelolaKontrak(); openModalTambahWorkOrder(${k.id})"
+                            class="h-8 px-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-sm self-start sm:self-auto">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                        <span>+ Tambah Work Order</span>
+                    </button>
+                </div>
+                ${wosHtml}
             </div>
         `;
     } catch (e) {

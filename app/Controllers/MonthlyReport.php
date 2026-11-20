@@ -99,6 +99,24 @@ class MonthlyReport extends BaseController
         $avgMiruAll = $totWell > 0 ? ($totMiru / $totWell) : 0;
         $avgCycleTimeAll = $totWell > 0 ? ($totJam - ($totWell - $activeRigsCount)) / $totWell : 0;
 
+        // ══════════════════════════════════════════════════════════════════════
+        // SINKRONISASI SINGLE SOURCE OF TRUTH: REVENUE ODR + REVENUE WO
+        // ══════════════════════════════════════════════════════════════════════
+        $woModel  = new \App\Models\ContractWorkOrderModel();
+        $totRevWo = 0.0;
+        foreach ($summaries as &$s) {
+            $rId   = (int)$s['rig_id'];
+            $woRev = $woModel->getMonthlyRevenueByRig($rId, $bulan, $tahun);
+            $s['revenue_odr']       = (float)($s['revenue_actual'] ?? 0);
+            $s['revenue_wo']        = $woRev;
+            $s['revenue_total_est'] = $s['revenue_odr'] + $woRev;
+            $totRevWo += $woRev;
+        }
+        unset($s);
+
+        $totRevOdr        = $totRevActual;
+        $totRevGrandTotal = $totRevOdr + $totRevWo;
+
         $rauSetting = $this->rauSettingModel->getSetting();
 
         $data = [
@@ -118,6 +136,9 @@ class MonthlyReport extends BaseController
             'totUnpaid'        => $totUnpaid,
             'totRevTarget'     => $totRevTarget,
             'totRevActual'     => $totRevActual,
+            'totRevOdr'        => $totRevOdr,
+            'totRevWo'         => $totRevWo,
+            'totRevGrandTotal' => $totRevGrandTotal,
             'totJam'           => $totJam,
             'avgMiruAll'       => $avgMiruAll,
             'avgCycleTimeAll'  => $avgCycleTimeAll,

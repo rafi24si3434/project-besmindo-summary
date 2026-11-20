@@ -24,6 +24,16 @@
                         <span>Rig <?= esc($rig['kode']) ?></span>
                         <span class="text-slate-400 font-semibold text-sm">— <?= esc($rig['nama_rig']) ?></span>
                     </h1>
+                    <?php if (!empty($activeWos)): ?>
+                        <div class="flex items-center gap-2 flex-wrap mt-1.5">
+                            <?php foreach ($activeWos as $wo): ?>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-300 border border-purple-500/30 text-xs font-mono font-bold shadow-sm" title="<?= esc($wo['notes'] ?: $wo['item_name']) ?>">
+                                    <i class="fa-solid fa-truck-ramp-box text-purple-400 text-[11px]"></i>
+                                    <span>WO Aktif: <?= esc($wo['item_name']) ?> (s/d <?= date('d M', strtotime($wo['end_date'])) ?>)</span>
+                                </span>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 

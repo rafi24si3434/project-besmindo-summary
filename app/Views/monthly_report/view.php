@@ -323,24 +323,30 @@ $decodeRemarkDisplay = static function (?string $raw): string {
             </div>
         </div>
 
-        <!-- Card 2: Total Realisasi Revenue vs Target -->
+        <!-- Card 2: Total Realisasi Revenue vs Target (ODR Utama + WO Tambahan) -->
         <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
-                        Realisasi Pendapatan (Actual)
+                        Total Estimasi Revenue (ODR + WO)
                     </span>
-                    <div class="text-lg sm:text-xl font-black text-amber-500 mt-1.5 font-num truncate" title="Rp <?= number_format($totRevActual, 0, ',', '.') ?>">
-                        Rp <?= number_format($totRevActual, 0, ',', '.') ?>
+                    <div class="text-lg sm:text-xl font-black text-amber-500 mt-1.5 font-num truncate" title="Total Estimasi: Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?> (ODR: Rp <?= number_format($totRevOdr ?? $totRevActual, 0, ',', '.') ?> + WO: Rp <?= number_format($totRevWo ?? 0, 0, ',', '.') ?>)">
+                        Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?>
                     </div>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 shrink-0">
                     <i class="fa-solid fa-sack-dollar"></i>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span class="truncate">Target: <strong>Rp <?= number_format($totRevTarget, 0, ',', '.') ?></strong></span>
-                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold"><?= $revPct ?>%</span>
+            <div class="mt-3 pt-2.5 border-t flex flex-col gap-1 text-[11px] font-num" style="border-color: var(--border); color: var(--muted-foreground);">
+                <div class="flex items-center justify-between">
+                    <span>ODR: <strong class="text-slate-200">Rp <?= number_format(($totRevOdr ?? $totRevActual) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                    <span>WO: <strong class="text-purple-400">Rp <?= number_format(($totRevWo ?? 0) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                </div>
+                <div class="flex items-center justify-between text-[10.5px]">
+                    <span class="truncate">Target: <strong>Rp <?= number_format($totRevTarget / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-500 font-bold"><?= $revPct ?>%</span>
+                </div>
             </div>
         </div>
 
@@ -662,23 +668,31 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                         </div>
                     </div>
 
-                    <!-- Segmen 5: Revenue (Actual vs Target) (xl:col-span-2) -->
-                    <div class="xl:col-span-2 space-y-1.5 text-xs">
+                    <!-- Segmen 5: Revenue (Actual vs Target: ODR Utama + WO Tambahan) (xl:col-span-2) -->
+                    <?php
+                    $rigRevOdr   = (float)($s['revenue_odr'] ?? $revAct);
+                    $rigRevWo    = (float)($s['revenue_wo'] ?? 0);
+                    $rigRevTotal = (float)($s['revenue_total_est'] ?? ($rigRevOdr + $rigRevWo));
+                    ?>
+                    <div class="xl:col-span-2 space-y-1 text-xs">
                         <div class="flex items-baseline justify-between gap-1">
-                            <span class="text-[10px] uppercase font-bold text-[var(--muted-foreground)]">Actual:</span>
-                            <span class="text-xs font-black text-[var(--foreground)] tabular-nums truncate" title="Rp <?= number_format($revAct, 0, ',', '.') ?>">
-                                Rp <?= number_format($revAct / 1_000_000, 1, ',', '.') ?>M
+                            <span class="text-[10px] uppercase font-bold text-[var(--muted-foreground)]">Total Est:</span>
+                            <span class="text-xs font-black text-amber-500 tabular-nums truncate" title="Total Est: Rp <?= number_format($rigRevTotal, 0, ',', '.') ?> (ODR: Rp <?= number_format($rigRevOdr, 0, ',', '.') ?> + WO: Rp <?= number_format($rigRevWo, 0, ',', '.') ?>)">
+                                Rp <?= number_format($rigRevTotal / 1_000_000, 1, ',', '.') ?>M
                             </span>
                         </div>
-                        <div class="flex items-baseline justify-between gap-1 text-[10px] text-[var(--muted-foreground)]">
-                            <span>Target:</span>
-                            <span class="font-mono tabular-nums">Rp <?= number_format($revTgt / 1_000_000, 1, ',', '.') ?>M</span>
+                        <div class="flex items-center justify-between text-[9.5px] font-mono text-[var(--muted-foreground)]">
+                            <span>ODR: <?= number_format($rigRevOdr / 1_000_000, 1) ?>M</span>
+                            <span class="<?= $rigRevWo > 0 ? 'text-purple-400 font-bold' : '' ?>">+ WO: <?= number_format($rigRevWo / 1_000_000, 1) ?>M</span>
                         </div>
-                        <div class="space-y-0.5">
+                        <div class="space-y-0.5 pt-0.5">
                             <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                                 <div class="bg-blue-600 dark:bg-blue-500 h-full rounded-full transition-all duration-300" style="width: <?= $rigRevPct ?>%"></div>
                             </div>
-                            <div class="text-[9.5px] font-mono text-right text-[var(--muted-foreground)]"><?= $rigRevPct ?>% tercapai</div>
+                            <div class="flex items-center justify-between text-[9px] font-mono text-[var(--muted-foreground)]">
+                                <span>Tgt: <?= number_format($revTgt / 1_000_000, 1) ?>M</span>
+                                <span><?= $rigRevPct ?>% tercapai</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -809,13 +823,13 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <span class="text-[9.5px] text-slate-500 block">Total Target Armada</span>
                 </div>
 
-                <!-- Realisasi Revenue -->
+                <!-- Realisasi Revenue (ODR Utama + WO Tambahan) -->
                 <div class="p-3 rounded-xl bg-slate-850/80 border border-slate-800 space-y-1">
-                    <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Actual Revenue</span>
-                    <span class="text-sm font-black text-amber-400 tabular-nums block truncate" title="Rp <?= number_format($totRevActual, 0, ',', '.') ?>">
-                        Rp <?= number_format($totRevActual / 1_000_000_000, 2, ',', '.') ?>M
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Est. Revenue</span>
+                    <span class="text-sm font-black text-amber-400 tabular-nums block truncate" title="Total Est: Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?> (ODR: Rp <?= number_format($totRevOdr ?? $totRevActual, 0, ',', '.') ?> + WO: Rp <?= number_format($totRevWo ?? 0, 0, ',', '.') ?>)">
+                        Rp <?= number_format(($totRevGrandTotal ?? $totRevActual) / 1_000_000_000, 2, ',', '.') ?>M
                     </span>
-                    <span class="text-[9.5px] text-emerald-400 font-bold block"><?= $revPct ?>% Tercapai</span>
+                    <span class="text-[9px] text-slate-400 block font-mono">ODR: <?= number_format(($totRevOdr ?? $totRevActual) / 1_000_000_000, 2, ',', '.') ?>M &bull; <strong class="text-purple-400">WO: <?= number_format(($totRevWo ?? 0) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
                 </div>
             </div>
         </div>

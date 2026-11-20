@@ -58,11 +58,38 @@ class InvoicingExcelExportService
         $revenueModel  = new InvoiceRevenueModel();
         $pipelineModel = new InvoicePipelineModel();
         $provSumModel  = new ProvSumModel();
+        $woModel       = new \App\Models\ContractWorkOrderModel();
 
         $contractData = $baselineModel->getContractValueStatusList();
         $revenueData  = $revenueModel->getByBulanTahun($bulan, $tahun);
         $pipelineData = $pipelineModel->getAllWithDetails();
-        $provSumData  = $provSumModel->getAllWithDetails();
+
+        // Single Source of Truth: Integrasikan Work Orders (Child Contract) ke Sheet PROV.SUM
+        $woData        = $woModel->getAllWithDetails();
+        $provSumLegacy = $provSumModel->getAllWithDetails();
+        $provSumData   = [];
+
+        foreach ($woData as $w) {
+            $provSumData[] = [
+                'rig_kode'           => $w['rig_kode'] ?? '-',
+                'nomor_kontrak'      => $w['nomor_kontrak'] ?? '-',
+                'kontrak_mulai'      => $w['contract_start'] ?? $w['start_date'],
+                'kontrak_selesai'    => $w['contract_end'] ?? $w['end_date'],
+                'pagu_item'          => (float)($w['contract_prov_sum'] ?? 0),
+                'invoice_value'      => (float)($w['total_value'] ?? 0),
+                'target_date_finish' => $w['end_date'] ?? '-',
+                'item_wo'            => "{$w['wo_number']} - {$w['item_name']}",
+                'periode_pemakaian'  => "{$w['start_date_formatted']} - {$w['end_date_formatted']} ({$w['qty_days_formatted']} Hari)",
+                'charge_rate'        => (float)($w['unit_rate'] ?? 0),
+                'charge_type'        => ($w['charge_type'] === 'daily_lump_sum' ? 'Daily Lump sum' : 'Actual usage'),
+                'note'               => ($w['notes'] ? $w['notes'] . ' ' : '') . "[Status: {$w['status_label']} / Inv: {$w['invoice_label']}]",
+            ];
+        }
+
+        // Sertakan juga legacy items jika ada
+        foreach ($provSumLegacy as $pl) {
+            $provSumData[] = $pl;
+        }
 
         if ($sheetScope === 'contract_value') {
             $sheet1 = $spreadsheet->getActiveSheet();

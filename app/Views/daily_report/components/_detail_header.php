@@ -75,6 +75,13 @@ $tglSelesaiFmt = !empty($report['tanggal_selesai']) ? date('d/m/Y', strtotime($r
                         - Tanpa Kontrak Khusus -
                     </span>
                 <?php endif; ?>
+                <?php if (!empty($activeWos)): ?>
+                    <?php foreach ($activeWos as $wo): ?>
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/30 text-xs font-mono font-bold shadow-2xs" title="<?= esc($wo['notes'] ?: $wo['item_name']) ?>">
+                            <i class="fa-solid fa-truck-ramp-box mr-1 text-purple-500"></i>WO Aktif: <?= esc($wo['item_name']) ?> (s/d <?= date('d M', strtotime($wo['end_date'])) ?>)
+                        </span>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
 
             <!-- Nama Lokasi / Sumur -->

@@ -131,8 +131,13 @@ class DailyReport extends BaseController
 
         $reportMeta = $this->getReportMeta($rigId, $bulan, $tahun);
 
+        // Ambil info Work Order (SPK Tambahan) aktif di rig ini untuk badge informasi lapangan
+        $woModel   = new \App\Models\ContractWorkOrderModel();
+        $activeWos = $woModel->getActiveWorkOrdersByRig($rigId);
+
         $data = [
             'kontrakSah'       => $kontrakSah,
+            'activeWos'        => $activeWos,
             'title'            => "Rekap Sumur {$rig['kode']} - Bulan {$bulan}/{$tahun}",
             'page_title'       => "Rekap Sumur (Well): {$rig['kode']} ({$rig['nama_rig']})",
             'page_subtitle'    => "Pusat ringkasan pekerjaan sumur, durasi operasi, MIRU moving, dan pos downtime",
@@ -607,6 +612,10 @@ class DailyReport extends BaseController
         $logUrl       = base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$id}");
         $editMasterUrl= base_url("daily-report/edit/{$id}");
 
+        // Ambil info Work Order (SPK Tambahan) aktif di rig ini untuk badge informasi lapangan
+        $woModel   = new \App\Models\ContractWorkOrderModel();
+        $activeWos = $woModel->getActiveWorkOrdersByRig($rigId);
+
         $data = [
             'title'           => "Detail Sumur {$namaLokasi} — Rig {$rig['kode']}",
             'report'          => $report,
@@ -615,6 +624,7 @@ class DailyReport extends BaseController
             'lokasi'          => $lokasi,
             'namaLokasi'      => $namaLokasi,
             'kontrakSah'      => $kontrakSah,
+            'activeWos'       => $activeWos,
             'logs'            => $logs,
             'dtRows'          => $dtRows,
             'kategoriList'    => $kategoriList,

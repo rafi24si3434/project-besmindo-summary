@@ -89,11 +89,13 @@ class InvoicingExport extends BaseController
         $revenueModel  = new InvoiceRevenueModel();
         $pipelineModel = new InvoicePipelineModel();
         $provSumModel  = new ProvSumModel();
+        $woModel       = new \App\Models\ContractWorkOrderModel();
 
         $baselineList = $baselineModel->getContractValueStatusList();
         $revList      = $revenueModel->getByBulanTahun($bulan, $tahun);
         $pipeList     = $pipelineModel->getAllWithDetails();
         $provList     = $provSumModel->getAllWithDetails();
+        $woCount      = $woModel->countAllResults();
 
         return $this->response->setJSON([
             'status'  => 'success',
@@ -104,7 +106,7 @@ class InvoicingExport extends BaseController
                 'contract_value' => count($baselineList),
                 'revenue'        => count($revList),
                 'pipeline'       => count($pipeList),
-                'prov_sum'       => count($provList),
+                'prov_sum'       => $woCount + count($provList),
             ]
         ]);
     }

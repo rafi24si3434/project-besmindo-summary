@@ -325,9 +325,9 @@ html[data-theme="light"] {
                         class="mk-tab-btn px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0 <?= ($activeTab === 'provSum' || $activeTab === 'provsum') ? 'is-active' : '' ?>"
                         title="Tab 4: Provisional Sum & WO Non-ODR">
                     <i class="fa-solid fa-boxes-stacked text-purple-500"></i>
-                    <span>Prov. Sum</span>
+                    <span>Prov. Sum / WO</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30 font-bold">
-                        <?= count($provSumList ?? []) ?>
+                        <?= count($workOrderList ?? $provSumList ?? []) ?>
                     </span>
                 </button>
             </div>
@@ -757,6 +757,8 @@ html[data-theme="light"] {
 <?= $this->include('master_kontrak/invoicing/_modal_pipeline') ?>
 <?= $this->include('master_kontrak/invoicing/_modal_revenue') ?>
 <?= $this->include('master_kontrak/invoicing/_modal_prov_sum') ?>
+<?= $this->include('master_kontrak/invoicing/_modal_work_order') ?>
+<?= $this->include('master_kontrak/invoicing/_modal_preview_spk') ?>
 <?= $this->include('master_kontrak/partials/_modal_kelola_kontrak') ?>
 <?= $this->include('master_kontrak/partials/_modal_audit_detail') ?>
 

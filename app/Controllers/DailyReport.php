@@ -33,10 +33,46 @@ class DailyReport extends BaseController
         $this->thirdPartyModel = new \App\Models\ThirdPartyModel();
     }
 
+    /**
+     * Normalisasi tanggal & jam Start/Complete Well Job.
+     * Return ['mulai','selesai','jam_mulai','jam_selesai'].
+     * Complete hanya wajib jam; tanggal selesai = tanggal mulai bila ≤ jam mulai (lintas hari otomatis +1).
+     * Null di key 'error' bila jam selesai < jam mulai pada hari yang sama.
+     */
+    private function resolveWellSchedule(string $tglMulai, string $tglSelesai, ?string $jamMulai, ?string $jamSelesai): array
+    {
+        $normTime = static function (?string $t): ?string {
+            $t = trim((string)$t);
+            if ($t === '' || !preg_match('/^\d{1,2}:\d{2}/', $t)) {
+                return null;
+            }
+            [$h, $m] = array_map('intval', explode(':', substr($t, 0, 5)));
+            if ($h > 23 || $m > 59) {
+                return null;
+            }
+            return sprintf('%02d:%02d:00', $h, $m);
+        };
+
+        $jamMulai   = $normTime($jamMulai);
+        $jamSelesai = $normTime($jamSelesai);
+        $error      = null;
+
+        if ($jamMulai && $jamSelesai && $jamSelesai < $jamMulai && $tglSelesai <= $tglMulai) {
+            $error = 'Jam selesai tidak boleh lebih awal dari jam mulai pada tanggal yang sama.';
+        }
+
+        return [
+            'mulai'       => $tglMulai,
+            'selesai'     => $tglSelesai,
+            'jam_mulai'   => $jamMulai,
+            'jam_selesai' => $jamSelesai,
+            'error'       => $error,
+        ];
+    }
+
     public function index()
     {
-        $rigs = $this->rigModel->getRigAktif();
-        $firstRigId = $rigs[0]['id'] ?? 1;
+        $rigs = $this->rigModel->getRigAktif();        $firstRigId = $rigs[0]['id'] ?? 1;
 
         // Prioritaskan query param, lalu session terakhir kita stay, lalu fallback ke default
         $rigId = (int)$this->request->getGet('rig_id') 
@@ -272,6 +308,17 @@ class DailyReport extends BaseController
         $targetHariYearly = (int)$this->request->getPost('target_hari_yearly') ?: null;
         $tanggalSelesaiJadwal = null;
         $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
+        $costCenter = trim((string)$this->request->getPost('cost_center')) ?: null;
+
+        $sched = $this->resolveWellSchedule(
+            $tglMulai,
+            $tglSelesai,
+            (string)$this->request->getPost('jam_mulai'),
+            (string)$this->request->getPost('jam_selesai')
+        );
+        if ($sched['error']) {
+            return redirect()->back()->withInput()->with('error', $sched['error']);
+        }
 
         if ($statusJob === 'YEARLY MAINTENANCE') {
             // Sesuai aturan SIMOR: Pekerjaan Yearly Maintenance otomatis berlokasi di YARD BMS (ID 1333)
@@ -332,6 +379,9 @@ class DailyReport extends BaseController
             'total_jam'              => 0,
             'status_job'             => $statusJob,
             'job_well'               => ($statusJob === 'YEARLY MAINTENANCE') ? 'Yearly Maintenance' : 'Workover',
+            'cost_center'            => $costCenter,
+            'jam_mulai'              => $sched['jam_mulai'],
+            'jam_selesai'            => $sched['jam_selesai'],
             'remark'                 => null,
             'remark_unpaid'          => null,
             'file_report'        => $savedFileName,
@@ -378,11 +428,30 @@ class DailyReport extends BaseController
         $report = null;
 
         if ($param2 === null) {
-            // Mode legacy: detail($id)
-            $wellId = (int)$param1;
-            $report = $this->dailyReportModel->find($wellId);
-            if ($report) {
-                $rig = $this->rigModel->find((int)$report['rig_id']);
+            if (is_numeric($param1)) {
+                // Mode legacy: detail($id) → primary key daily_report
+                $wellId = (int)$param1;
+                $report = $this->dailyReportModel->find($wellId);
+                if ($report) {
+                    $rig = $this->rigModel->find((int)$report['rig_id']);
+                }
+            } else {
+                // Mode modern: detail($rigSlug) → sumur terbaru pada rig tersebut
+                $rigSegment = (string)$param1;
+                $cleanRig   = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $rigSegment));
+                foreach ($this->rigModel->findAll() as $r) {
+                    $rClean = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string)$r['kode']));
+                    if ($rClean === $cleanRig || strtolower((string)$r['kode']) === strtolower($rigSegment)) {
+                        $rig = $r;
+                        break;
+                    }
+                }
+                if ($rig) {
+                    $report = $this->dailyReportModel
+                        ->where('rig_id', (int)$rig['id'])
+                        ->orderBy('id', 'DESC')
+                        ->first();
+                }
             }
         } else {
             // Mode modern: detail($rigSegment, $wellSegment)
@@ -459,7 +528,9 @@ class DailyReport extends BaseController
 
         $id = (int)$report['id'];
         $rigId = (int)$rig['id'];
-        $this->recalcParentWell($id);
+        // JANGAN panggil recalcParentWell() di GET: itu operasi tulis (DELETE+INSERT
+        // daily_report_dt) dan menghancurkan baris yang tak bisa dihitung ulang dari log.
+        // Recalc hanya dipicu oleh aksi yang mengubah log (simpanLog / hapusLog).
         $report = $this->dailyReportModel->find($id);
 
         $bulan = (int)$report['bulan'];
@@ -474,8 +545,9 @@ class DailyReport extends BaseController
             ->get()->getResultArray();
 
         // Ambil rincian pos downtime terinci
+        // Catatan: tabel kategori_downtime tidak punya kolom `kode` (hanya id, nama, tipe, urutan, aktif).
         $dtRows = $db->table('daily_report_dt')
-            ->select('daily_report_dt.*, kategori_downtime.nama as nama_kategori, kategori_downtime.tipe, kategori_downtime.kode as kode_kategori')
+            ->select('daily_report_dt.*, kategori_downtime.nama as nama_kategori, kategori_downtime.tipe')
             ->join('kategori_downtime', 'kategori_downtime.id = daily_report_dt.kategori_id', 'left')
             ->where('daily_report_id', $id)
             ->get()->getResultArray();
@@ -720,6 +792,13 @@ class DailyReport extends BaseController
         $tanggalSelesaiJadwal = null;
         $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
 
+        $sched = $this->request->getPost('jam_mulai') !== null || $this->request->getPost('jam_selesai') !== null
+            ? $this->resolveWellSchedule($tglMulai, $tglSelesai, (string)$this->request->getPost('jam_mulai'), (string)$this->request->getPost('jam_selesai'))
+            : ['jam_mulai' => $report['jam_mulai'] ?? null, 'jam_selesai' => $report['jam_selesai'] ?? null, 'error' => null];
+        if ($sched['error']) {
+            return redirect()->back()->withInput()->with('error', $sched['error']);
+        }
+
         if ($statusJob === 'YEARLY MAINTENANCE') {
             $finalLokasiId = 1333; // YARD BMS
             $newJarak = 0.0;
@@ -750,6 +829,9 @@ class DailyReport extends BaseController
             'jarak'                  => $newJarak,
             'status_job'             => $statusJob,
             'job_well'               => ($statusJob === 'YEARLY MAINTENANCE') ? 'Yearly Maintenance' : 'Workover',
+            'cost_center'            => trim((string)$this->request->getPost('cost_center')) ?: null,
+            'jam_mulai'              => $sched['jam_mulai'],
+            'jam_selesai'            => $sched['jam_selesai'],
         ];
 
         // Handle upload berkas laporan baru jika ada
@@ -1571,6 +1653,12 @@ class DailyReport extends BaseController
             ->orderBy('tanggal', 'ASC')
             ->get()->getResultArray();
 
+        // Tidak ada log = tidak ada sumber kebenaran. Jangan sentuh apa pun;
+        // recalc berbasis log hanya akan menghasilkan nol dan menghapus data lama.
+        if (empty($allLogs)) {
+            return;
+        }
+
         $sumMiru = 0.0;
         $sumOps  = 0.0;
         $sumDt   = 0.0;
@@ -1632,18 +1720,49 @@ class DailyReport extends BaseController
 
         $db->table('daily_report')->where('id', $wellId)->update($updateParent);
 
-        // Sinkronkan rincian daily_report_dt agar SBWC & UNPAID muncul akurat di tabel /daily-report
-        $db->table('daily_report_dt')->where('daily_report_id', $wellId)->delete();
+        // Sinkronkan rincian daily_report_dt agar SBWC & UNPAID muncul akurat di tabel /daily-report.
+        // NON-DESTRUKTIF: baris lama hanya di-update nilainya. Baris dengan jam 0 dihapus
+        // (nol tidak informatif), baris yang tidak bisa dihitung ulang TIDAK disentuh.
+        $existing = $db->table('daily_report_dt')
+            ->where('daily_report_id', $wellId)
+            ->get()->getResultArray();
+        $byKat = [];
+        foreach ($existing as $ex) {
+            $byKat[(int)$ex['kategori_id']][] = $ex;
+        }
+
         $tglRef = $firstDate ?: date('Y-m-d');
         foreach ($katSums as $kId => $jamTotal) {
-            if ($jamTotal > 0) {
+            $kId = (int)$kId;
+            $rows = $byKat[$kId] ?? [];
+
+            if ($jamTotal <= 0) {
+                // Nol: hapus baris nol yang ada, biarkan baris lain apa adanya.
+                if ($rows) {
+                    $db->table('daily_report_dt')
+                        ->where('daily_report_id', $wellId)
+                        ->where('kategori_id', $kId)
+                        ->where('jam', 0)
+                        ->delete();
+                }
+                continue;
+            }
+
+            if (!$rows) {
+                // Belum ada baris untuk kategori ini → insert baru.
                 $db->table('daily_report_dt')->insert([
                     'daily_report_id' => $wellId,
                     'tanggal'         => $tglRef,
-                    'kategori_id'     => (int)$kId,
+                    'kategori_id'     => $kId,
                     'jam'             => $jamTotal,
                 ]);
+                continue;
             }
+
+            // Sudah ada → update baris pertama, sisanya biarkan (hindari duplikasi).
+            $db->table('daily_report_dt')
+                ->where('id', (int)$rows[0]['id'])
+                ->update(['jam' => $jamTotal]);
         }
     }
 
@@ -1734,6 +1853,20 @@ class DailyReport extends BaseController
 
         $lokasi = $lokasiModel->find($finalLokasiId);
 
+        $sched = $this->resolveWellSchedule(
+            $tglMulai,
+            $tglSelesai,
+            (string)$this->request->getPost('jam_mulai'),
+            (string)$this->request->getPost('jam_selesai')
+        );
+        if ($sched['error']) {
+            return ($this->response ?? service('response'))->setJSON([
+                'status'    => 'error',
+                'message'   => $sched['error'],
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
         $db = \Config\Database::connect('default');
         
         $data = [
@@ -1743,6 +1876,9 @@ class DailyReport extends BaseController
             'jarak'           => $jarak,
             'tanggal_mulai'   => $tglMulai,
             'tanggal_selesai' => $tglSelesai,
+            'cost_center'     => trim((string)$this->request->getPost('cost_center')) ?: null,
+            'jam_mulai'       => $sched['jam_mulai'],
+            'jam_selesai'     => $sched['jam_selesai'],
             'bulan'           => $bulan,
             'tahun'           => $tahun,
             'status_job'      => 'JOB PROGRESS',

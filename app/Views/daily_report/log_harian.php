@@ -588,7 +588,6 @@ $bulanNames = [
     5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',
     9=>'September',10=>'Oktober',11=>'November',12=>'Desember'
 ];
-$totalLogsCount  = count($recentLogs ?? []);
 $totalWellsCount = count($wells ?? []);
 $tambahSumurUrl  = base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}");
 $maxWellNo = 0;
@@ -1426,7 +1425,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                     </div>
 
                     <!-- Breakdown Rincian Jam (Senior-Proof Tabular) -->
-                    <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="grid grid-cols-2 gap-2 text-center">
                         <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
                             <span class="text-[10px] font-bold uppercase lh-text-muted block">MIRU</span>
                             <strong id="recapMiru" class="font-mono tabular-nums text-sm sm:text-base font-black text-sky-500">0.00</strong>
@@ -1440,6 +1439,11 @@ $nextNoWellAuto = $maxWellNo + 1;
                         <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
                             <span class="text-[10px] font-bold uppercase lh-text-muted block">Downtime</span>
                             <strong id="recapDt" class="font-mono tabular-nums text-sm sm:text-base font-black text-amber-500">0.00</strong>
+                            <span class="text-[10px] font-mono lh-text-muted">j</span>
+                        </div>
+                        <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
+                            <span class="text-[10px] font-bold uppercase lh-text-muted block" title="Downtime di luar Unpaid (dibayar sesuai bobot kontrak)">SBWC</span>
+                            <strong id="recapSbwc" class="font-mono tabular-nums text-sm sm:text-base font-black text-violet-500">0.00</strong>
                             <span class="text-[10px] font-mono lh-text-muted">j</span>
                         </div>
                     </div>
@@ -1546,131 +1550,6 @@ $nextNoWellAuto = $maxWellNo + 1;
             </div>
         </div>
     </form>
-
-    <!-- ═══ 3. TABEL RIWAYAT LOG HARIAN BULAN INI (FULL-WIDTH DI BAWAH AGAR LEGA & RAPI) ═══ -->
-    <div class="lh-surface-card overflow-hidden">
-        <div class="p-4 lh-divider-b flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h3 class="text-xs font-extrabold uppercase tracking-wider lh-text-title flex items-center gap-2">
-                    <i class="fa-solid fa-clock-rotate-left text-emerald-500"></i>
-                    <span>Riwayat Catatan Log Harian Bulan <?= $bulanNames[$bulan] ?> <?= $tahun ?> (<?= $totalLogsCount ?> Hari Tercatat)</span>
-                </h3>
-                <p class="text-[11px] lh-text-muted mt-0.5">
-                    Klik baris tanggal mana saja untuk memuat datanya ke formulir di atas jika ingin merevisi.
-                </p>
-            </div>
-            <input type="text" id="searchHistoryInput" oninput="filterHistoryTable()"
-                placeholder="Cari tanggal / nama sumur..."
-                class="lh-control-box px-3 py-1.5 text-xs w-56">
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-                <thead class="lh-table-head">
-                    <tr>
-                        <th class="px-4 py-3 text-left font-bold">Tanggal</th>
-                        <th class="px-4 py-3 text-left font-bold">Sumur (Well)</th>
-                        <th class="px-3 py-3 text-right font-bold">Distance</th>
-                        <th class="px-3 py-3 text-right font-bold">MIRU (Jam)</th>
-                        <th class="px-3 py-3 text-right font-bold">Operasi (Jam)</th>
-                        <th class="px-3 py-3 text-right font-bold">SBWC (Jam)</th>
-                        <th class="px-3 py-3 text-right font-bold">Unpaid (Jam)</th>
-                        <th class="px-3 py-3 text-center font-bold">Total Jam</th>
-                        <th class="px-4 py-3 text-left font-bold">Remark Harian</th>
-                        <th class="px-4 py-3 text-center font-bold">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody id="historyTableBody">
-                    <?php if (empty($recentLogs)): ?>
-                    <tr>
-                        <td colspan="10" class="px-4 py-10 text-center lh-text-muted">
-                            Belum ada catatan log harian di bulan <?= $bulanNames[$bulan] ?> <?= $tahun ?>.
-                        </td>
-                    </tr>
-                    <?php else: ?>
-                    <?php foreach ($recentLogs as $lg): ?>
-                    <?php
-                        $totHrs    = (float)($lg['total_hrs'] ?? 0);
-                        $isFull    = abs($totHrs - 24.0) < 0.01;
-                        $isOver    = $totHrs > 24.001;
-                        $unpaidHrs = (float)($lg['unpaid_hrs'] ?? ((float)($lg['dt_rig'] ?? 0) + (float)($lg['dt_tool'] ?? 0)));
-                        $sbwcHrs   = (float)($lg['sbwc_hrs'] ?? max(0, (float)($lg['total_dt'] ?? 0) - $unpaidHrs));
-                    ?>
-                    <tr class="lh-table-row cursor-pointer history-row-item"
-                        data-rowkey="<?= $lg['daily_report_id'] ?>_<?= $lg['tanggal'] ?>"
-                        data-search="<?= strtolower(esc($lg['tanggal'] . ' ' . ($lg['nama_lokasi'] ?? '') . ' well ' . ($lg['no_well'] ?? '') . ' ' . ($lg['remark_npt'] ?? ''))) ?>"
-                        onclick='loadLogToForm(<?= json_encode($lg, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, true)'>
-                        <td class="px-4 py-3 font-mono font-bold lh-text-title whitespace-nowrap">
-                            <?= date('d M Y', strtotime($lg['tanggal'])) ?>
-                        </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="px-1.5 py-0.5 rounded lh-badge-sky font-mono text-[10px] font-bold mr-1">
-                                #<?= esc($lg['no_well']) ?>
-                            </span>
-                            <span class="font-bold lh-text-title"><?= esc($lg['nama_lokasi'] ?? '-') ?></span>
-                        </td>
-                        <td class="px-3 py-3 text-right font-mono <?= (float)($lg['jarak'] ?? 0) > 0 ? 'font-bold text-emerald-500' : 'lh-text-muted' ?>">
-                            <?= (float)($lg['jarak'] ?? 0) > 0 ? number_format((float)$lg['jarak'], 2, ',', '.') : '-' ?>
-                        </td>
-                        <td class="px-3 py-3 text-right font-mono <?= $lg['miru_jam'] > 0 ? 'font-bold text-sky-500' : 'lh-text-muted' ?>">
-                            <?= $lg['miru_jam'] > 0 ? number_format($lg['miru_jam'], 2) : '-' ?>
-                        </td>
-                        <td class="px-3 py-3 text-right font-mono <?= $lg['ops_jam'] > 0 ? 'font-bold text-emerald-500' : 'lh-text-muted' ?>">
-                            <?= $lg['ops_jam'] > 0 ? number_format($lg['ops_jam'], 2) : '-' ?>
-                        </td>
-                        <td class="px-3 py-3 text-right font-mono <?= $sbwcHrs > 0 ? 'font-bold text-amber-500' : 'lh-text-muted' ?>">
-                            <?= $sbwcHrs > 0 ? number_format($sbwcHrs, 2) : '-' ?>
-                        </td>
-                        <td class="px-3 py-3 text-right font-mono <?= $unpaidHrs > 0 ? 'font-bold text-rose-500' : 'lh-text-muted' ?>">
-                            <?= $unpaidHrs > 0 ? number_format($unpaidHrs, 2) : '-' ?>
-                        </td>
-                        <td class="px-3 py-3 text-center">
-                            <span class="px-2.5 py-0.5 rounded-md font-mono text-[11px] font-bold <?= $isOver ? 'lh-badge-rose' : ($isFull ? 'lh-badge-emerald' : 'lh-badge-sky') ?>">
-                                <?= number_format($totHrs, 2) ?>j
-                            </span>
-                        </td>
-                        <td class="px-4 py-3 lh-text-sec max-w-xs truncate" title="<?= esc($lg['remark_npt']) ?>">
-                            <?= esc($lg['remark_npt'] ?: ($lg['remark_unpaid'] ?: '-')) ?>
-                        </td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap" onclick="event.stopPropagation()">
-                            <div class="inline-flex items-center gap-1.5">
-                                <?php if (!empty($lg['file_report'])): ?>
-                                    <button type="button"
-                                        onclick='previewLogFileDirect(<?= json_encode([
-                                            "file_report" => $lg["file_report"],
-                                            "file_report_name" => $lg["file_report_name"] ?? $lg["file_report"],
-                                            "id" => $lg["id"]
-                                        ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'
-                                        class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition cursor-pointer"
-                                        title="Lihat Berkas Laporan Harian (<?= esc($lg['file_report_name'] ?: $lg['file_report']) ?>)">
-                                        <i class="fa-solid fa-file-lines mr-1"></i> Berkas
-                                    </button>
-                                <?php endif; ?>
-                                <button type="button"
-                                    onclick='loadLogToForm(<?= json_encode($lg, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, true)'
-                                    class="px-2.5 py-1 rounded-lg lh-badge-sky text-[11px] font-bold transition cursor-pointer">
-                                    <i class="fa-solid fa-pen mr-1"></i> Edit
-                                </button>
-                                <form method="POST" action="<?= base_url('daily-report/hapus-log') ?>"
-                                    onsubmit="return confirmHapusLog('<?= date('d/m/Y', strtotime($lg['tanggal'])) ?>', 'Well #<?= esc($lg['no_well']) ?> - <?= esc($lg['nama_lokasi'] ?? '') ?>')">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="daily_report_id" value="<?= $lg['daily_report_id'] ?>">
-                                    <input type="hidden" name="tanggal" value="<?= $lg['tanggal'] ?>">
-                                    <button type="submit"
-                                        class="px-2.5 py-1 rounded-lg lh-badge-rose text-[11px] font-bold transition cursor-pointer">
-                                        <i class="fa-solid fa-trash-can mr-1"></i> Hapus
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
 
 <?= $this->endSection() ?>
 
@@ -2670,6 +2549,8 @@ ${msg}`);
         document.getElementById('recapMiru').textContent = miru.toFixed(2);
         document.getElementById('recapOps').textContent = ops.toFixed(2);
         document.getElementById('recapDt').textContent = totalDt.toFixed(2);
+        const sbwcEl = document.getElementById('recapSbwc');
+        if (sbwcEl) sbwcEl.textContent = sbwcSum.toFixed(2);
 
         const grandEl = document.getElementById('labelGrandTotal');
         const badgeEl = document.getElementById('badgeValidation');
@@ -2776,7 +2657,6 @@ ${msg}`);
         badge.className = 'px-2.5 py-1 rounded-md lh-badge-emerald text-[10px] font-extrabold uppercase tracking-wider';
         badge.textContent = `Input Baru (${document.getElementById('inputTanggal').value})`;
 
-        highlightActiveHistoryRow('');
         updateFileAttachmentUI(null);
         calcDailyTotal();
     }
@@ -3900,20 +3780,6 @@ ${msg}`);
         form.submit();
     }
 
-    function highlightActiveHistoryRow(rowKey) {
-        document.querySelectorAll('.history-row-item').forEach(tr => {
-            tr.classList.toggle('is-active-editing', tr.getAttribute('data-rowkey') === rowKey);
-        });
-    }
-
-    function filterHistoryTable() {
-        const q = (document.getElementById('searchHistoryInput')?.value || '').toLowerCase().trim();
-        document.querySelectorAll('.history-row-item').forEach(tr => {
-            const hay = tr.getAttribute('data-search') || '';
-            tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
-        });
-    }
-
     function loadLogToForm(data, shouldScroll = true) {
         const badge = document.getElementById('formModeBadge');
         badge.className = 'px-2.5 py-1 rounded-md lh-badge-amber text-[10px] font-extrabold uppercase tracking-wider';
@@ -3981,7 +3847,6 @@ ${msg}`);
             renderWellDatePills(sel.value, getDatesBetween(wStart, wEnd), data.tanggal);
         }
 
-        highlightActiveHistoryRow(`${data.daily_report_id}_${data.tanggal}`);
         updateFileAttachmentUI(data);
         calcDailyTotal();
 

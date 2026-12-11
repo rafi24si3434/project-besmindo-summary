@@ -255,7 +255,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                     </div>
                     <?php endif; ?>
 
-                    <!-- ─── BARIS 1: NO. WELL (2 COL) + NAMA SUMUR/LOKASI (5 COL) + DISTANCE (2 COL) + STATUS (3 COL) ─── -->
+                    <!-- ─── BARIS 1: NO. WELL + NAMA SUMUR/LOKASI + COST CENTER + DISTANCE + STATUS ─── -->
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
                         <!-- Nomor Well -->
                         <div class="sm:col-span-2">
@@ -271,7 +271,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                         </div>
 
                         <!-- Nama Sumur / Lokasi Combobox -->
-                        <div class="sm:col-span-5">
+                        <div class="sm:col-span-4">
                             <?php
                                 $selectedLokId = old('lokasi_id', $report['lokasi_id'] ?? '');
                                 $selectedLokNama = '';
@@ -358,6 +358,17 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                             </div>
                         </div>
 
+                        <!-- Cost Center -->
+                        <div class="sm:col-span-2">
+                            <label for="inputCostCenter" class="block text-xs font-bold wf-title mb-1">
+                                Cost Center
+                            </label>
+                            <input type="text" id="inputCostCenter" name="cost_center" maxlength="100"
+                                value="<?= esc(old('cost_center', $report['cost_center'] ?? '')) ?>"
+                                placeholder="Kode CC"
+                                class="wf-input w-full px-3 font-mono font-bold text-xs uppercase">
+                        </div>
+
                         <!-- Distance / Jarak -->
                         <div class="sm:col-span-2">
                             <label for="inputJarakWell" class="block text-xs font-bold wf-title mb-1">
@@ -371,7 +382,7 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
 
                         <!-- Status Sumur -->
                         <?php $curStatus = strtoupper(trim((string)($report['status_job'] ?? 'JOB PROGRESS'))); ?>
-                        <div class="sm:col-span-3">
+                        <div class="sm:col-span-2">
                             <label for="selectStatusWell" class="block text-xs font-bold wf-title mb-1">
                                 Status Pekerjaan
                             </label>
@@ -439,28 +450,70 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
                         </div>
                     </div>
 
-                    <!-- ─── BARIS 2: TANGGAL MULAI OPERASI WELL JOB ─── -->
-                    <div class="wf-sub-box p-3.5 flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
-                                <i class="fa-regular fa-calendar-days text-sm"></i>
+                    <!-- ─── BARIS 2: START / COMPLETE WELL JOB (TANGGAL + JAM) ─── -->
+                    <?php
+                        $valJamMulai   = old('jam_mulai', !empty($report['jam_mulai']) ? substr($report['jam_mulai'], 0, 5) : '');
+                        $valJamSelesai = old('jam_selesai', !empty($report['jam_selesai']) ? substr($report['jam_selesai'], 0, 5) : '');
+                    ?>
+                    <div class="wf-sub-box p-3.5 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 text-xs">
+                                <i class="fa-solid fa-stopwatch"></i>
                             </div>
                             <div>
-                                <label for="inputTglMulai" class="block text-xs font-bold wf-title">
-                                    Tanggal Mulai Operasi <span class="text-rose-500">*</span>
-                                </label>
+                                <span class="block text-xs font-bold wf-title">Jadwal Start &amp; Complete Well Job</span>
                                 <span class="text-[10px] wf-muted block">
-                                    Pekerjaan sumur dimulai pada tanggal ini. Hari kerja selanjutnya bertambah otomatis saat mengisi log atau via tombol <strong>+ Hari</strong> / <strong>- Hari</strong> di Cockpit Log Harian.
+                                    Start wajib tanggal + jam mulai. Complete cukup jam selesai; bila lewat tengah malam, tanggal selesai otomatis bergeser ke hari berikutnya.
                                 </span>
                             </div>
+                            <span id="wellDurationBadge" class="ml-auto shrink-0 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-500 text-[10px] font-mono font-bold">
+                                Durasi: -
+                            </span>
                         </div>
-                        <div class="w-full sm:w-60">
-                            <input type="date" name="tanggal_mulai" id="inputTglMulai" required
-                                value="<?= esc($valMulai) ?>"
-                                min="<?= esc($minDatePeriod) ?>"
-                                max="<?= esc($maxDatePeriod) ?>"
-                                oninput="syncWellStartDate()"
-                                class="wf-input w-full px-3 font-mono font-bold text-xs sm:text-sm">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- START -->
+                            <div class="space-y-1.5">
+                                <label for="inputTglMulai" class="block text-[11px] font-bold uppercase tracking-wide wf-muted">
+                                    Start <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="date" name="tanggal_mulai" id="inputTglMulai" required
+                                        value="<?= esc($valMulai) ?>"
+                                        min="<?= esc($minDatePeriod) ?>"
+                                        max="<?= esc($maxDatePeriod) ?>"
+                                        oninput="syncWellStartDate()"
+                                        class="wf-input w-full px-2.5 font-mono font-bold text-xs">
+                                    <input type="time" name="jam_mulai" id="inputJamMulai" required
+                                        value="<?= esc($valJamMulai) ?>"
+                                        oninput="syncWellDuration()"
+                                        class="wf-input w-full px-2.5 font-mono font-bold text-xs">
+                                </div>
+                            </div>
+
+                            <!-- COMPLETE -->
+                            <div class="space-y-1.5">
+                                <label for="inputJamSelesai" class="block text-[11px] font-bold uppercase tracking-wide wf-muted">
+                                    Complete <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="time" name="jam_selesai" id="inputJamSelesai" required
+                                        value="<?= esc($valJamSelesai) ?>"
+                                        oninput="syncWellDuration()"
+                                        class="wf-input w-full px-2.5 font-mono font-bold text-xs">
+                                    <input type="date" name="tanggal_selesai" id="inputTglSelesai"
+                                        value="<?= esc($valSelesai) ?>"
+                                        min="<?= esc($minDatePeriod) ?>"
+                                        max="<?= esc($maxDatePeriod) ?>"
+                                        oninput="syncWellDuration()"
+                                        class="wf-input w-full px-2.5 font-mono font-bold text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="wellScheduleHint" class="text-[10px] font-mono wf-muted flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-sky-500"></i>
+                            <span>Tanggal selesai terisi otomatis mengikuti jam selesai.</span>
                         </div>
                     </div>
 
@@ -703,6 +756,44 @@ $rekapGridUrl = base_url("daily-report/{$bRigId}/{$bBulan}/{$bTahun}");
             prevDate.textContent = `Mulai: ${fmt(d1)}`;
         }
         calcYearlyEndDate();
+        syncWellDuration();
+    }
+
+    // Hitung durasi Start→Complete dan geser tanggal selesai bila jam selesai <= jam mulai.
+    function syncWellDuration() {
+        const tglMulaiEl = document.getElementById('inputTglMulai');
+        const tglSelesaiEl = document.getElementById('inputTglSelesai');
+        const jmEl = document.getElementById('inputJamMulai');
+        const jsEl = document.getElementById('inputJamSelesai');
+        const badge = document.getElementById('wellDurationBadge');
+        const hint = document.getElementById('wellScheduleHint');
+        if (!tglMulaiEl || !jmEl || !jsEl) return;
+
+        const startDate = tglMulaiEl.value;
+        const startTime = jmEl.value;
+        const endTime = jsEl.value;
+
+        if (tglSelesaiEl && startDate) {
+            tglSelesaiEl.min = startDate;
+            const needsNextDay = startTime && endTime && endTime <= startTime;
+            const chosen = addDaysIso(startDate, needsNextDay ? 1 : 0);
+            if (tglSelesaiEl.value !== chosen) tglSelesaiEl.value = chosen;
+            if (hint) {
+                hint.innerHTML = needsNextDay
+                    ? '<i class="fa-solid fa-circle-info text-amber-500"></i><span>Jam selesai lebih awal dari jam mulai → tanggal selesai otomatis hari berikutnya.</span>'
+                    : '<i class="fa-solid fa-circle-info text-sky-500"></i><span>Tanggal selesai terisi otomatis mengikuti jam selesai.</span>';
+            }
+        }
+
+        if (!badge) return;
+        if (!startDate || !startTime || !endTime) { badge.textContent = 'Durasi: -'; return; }
+        const endDate = (tglSelesaiEl && tglSelesaiEl.value) || startDate;
+        const start = new Date(`${startDate}T${startTime}:00`);
+        const end = new Date(`${endDate}T${endTime}:00`);
+        const diffMin = Math.round((end - start) / 60000);
+        if (!isFinite(diffMin) || diffMin < 0) { badge.textContent = 'Durasi: tidak valid'; return; }
+        const d = Math.floor(diffMin / 1440), h = Math.floor((diffMin % 1440) / 60), m = diffMin % 60;
+        badge.textContent = `Durasi: ${d > 0 ? d + 'h ' : ''}${h}j ${m}m`;
     }
 
     function syncWellDateRange() {

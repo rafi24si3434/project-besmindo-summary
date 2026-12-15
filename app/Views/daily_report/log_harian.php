@@ -753,7 +753,9 @@ $nextNoWellAuto = $maxWellNo + 1;
     <?php endif; ?>
 
     <!-- ═══ 2. WORKSPACE UTAMA: FORM DI KIRI (8 COL) + MONITOR 24 JAM & DAFTAR SUMUR DI KANAN (4 COL) ═══ -->
-    <form method="POST" action="<?= base_url('daily-report/simpan-log') ?>" id="formDailyLog" enctype="multipart/form-data" data-no-skeleton="true">
+    <form method="POST" action="<?= base_url('daily-report/simpan-log') ?>" id="formDailyLog" enctype="multipart/form-data"
+        data-draft="log_harian_<?= $rigId ?>_<?= $bulan ?>_<?= $tahun ?>"
+        data-draft-key-from="selectWell,inputTanggal">
         <?= csrf_field() ?>
         <input type="hidden" name="rig_id" value="<?= $rigId ?>">
         <input type="hidden" name="bulan" value="<?= $bulan ?>">
@@ -1696,7 +1698,7 @@ $nextNoWellAuto = $maxWellNo + 1;
         const wellKey = `${sel.value}_${tgl.value}`;
         const logData = logsByWellDateMap[wellKey];
         if (!logData || !logData.file_report) {
-            alert('Belum ada berkas dokumen laporan untuk tanggal ini.');
+            simorAlert('Belum ada berkas dokumen laporan untuk tanggal ini.');
             return;
         }
 
@@ -1900,7 +1902,7 @@ $nextNoWellAuto = $maxWellNo + 1;
             const file = input.files[0];
             const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
             if (file.size > 20 * 1024 * 1024) {
-                alert('Ukuran file melebihi batas 20MB. Harap pilih file yang lebih kecil.');
+                simorAlert('Ukuran file melebihi batas 20MB. Harap pilih file yang lebih kecil.');
                 input.value = '';
                 if (preview) preview.classList.add('hidden');
                 return;
@@ -1941,8 +1943,6 @@ $nextNoWellAuto = $maxWellNo + 1;
         const hasNewFile = Boolean(inputFile && inputFile.files && inputFile.files.length > 0);
 
         if (!hasExistingFile && !hasNewFile) {
-            if (window.SimorSkeleton) window.SimorSkeleton.hide();
-            if (window.SimorProgressBar) window.SimorProgressBar.done();
 
             const dateFmt = formatShortIndoDate(curDate);
             const alertMsg = `Wajib mengunggah File Laporan Harian untuk tanggal ini (${dateFmt}) sebelum menyimpan atau melanjutkan ke hari berikutnya!`;
@@ -1970,7 +1970,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                     confirmButtonText: 'Unggah Sekarang'
                 });
             } else {
-                alert(`⚠️ PERINGATAN:
+                simorAlert(`⚠️ PERINGATAN:
 ${alertMsg}`);
             }
 
@@ -2004,7 +2004,7 @@ Sistem membatalkan pengiriman formulir.`;
                     confirmButtonColor: '#ef4444'
                 });
             } else {
-                alert(`⚠️ PERINGATAN:
+                simorAlert(`⚠️ PERINGATAN:
 ${msg}`);
             }
             return false;
@@ -2716,7 +2716,7 @@ ${msg}`);
                 return;
             }
         }
-        alert('Semua tanggal pada jadwal sumur ini sudah terisi log harian!');
+        simorAlert('Semua tanggal pada jadwal sumur ini sudah terisi log harian!');
     }
 
     function onWellSelectChange(autoPickUnfilledDate = true) {
@@ -2847,7 +2847,7 @@ ${msg}`);
         const wStatus = (opt.getAttribute('data-status') || 'JOB PROGRESS').toUpperCase();
 
         if (tglInput.value < wStart) {
-            alert(`Tanggal operasi tidak boleh mendahului tanggal mulai Sumur #${wNo} (${formatShortIndoDate(wStart)})!`);
+            simorAlert(`Tanggal operasi tidak boleh mendahului tanggal mulai Sumur #${wNo} (${formatShortIndoDate(wStart)})!`);
             tglInput.value = wStart;
         }
 
@@ -3169,7 +3169,7 @@ ${msg}`);
             if (window.Swal) {
                 Swal.fire({ icon: 'warning', title: 'Pilih Sumur', text: 'Silakan pilih pekerjaan sumur terlebih dahulu.', confirmButtonColor: '#059669' });
             } else {
-                alert('Silakan pilih pekerjaan sumur terlebih dahulu.');
+                simorAlert('Silakan pilih pekerjaan sumur terlebih dahulu.');
             }
             return;
         }
@@ -3198,6 +3198,7 @@ ${msg}`);
                         <input id="swalEndDate" type="date" value="${today}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;margin-bottom:10px;font-family:monospace;">
                         <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Jam Selesai (24 Jam)</label>
                         <input id="swalEndTime" type="time" value="${now}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-family:monospace;">
+                        <div id="swalDurationOut" style="margin-top:8px;font-size:11.5px;font-family:monospace;font-weight:600;color:#94a3b8;"></div>
                         <div style="margin-top:10px;font-size:11px;opacity:.85;padding:8px 12px;background:rgba(16,185,129,.1);border-radius:8px;border:1px solid rgba(16,185,129,.25);">
                             <i class="fa-solid fa-circle-info" style="color:#10b981;margin-right:4px;"></i>
                             Waktu selesai tidak boleh lebih awal dari waktu mulai.
@@ -3211,6 +3212,27 @@ ${msg}`);
                 cancelButtonColor: '#475569',
                 reverseButtons: true,
                 focusConfirm: false,
+                didOpen: () => {
+                    const dEl = document.getElementById('swalEndDate');
+                    const tEl = document.getElementById('swalEndTime');
+                    const out = document.getElementById('swalDurationOut');
+                    const calc = () => {
+                        if (!wStart || !wStartTime || !dEl.value || !tEl.value) { out.textContent = ''; return; }
+                        const s = new Date(`${wStart}T${wStartTime}:00`);
+                        const e = new Date(`${dEl.value}T${tEl.value}:00`);
+                        const mins = Math.round((e - s) / 60000);
+                        if (!isFinite(mins) || mins < 0) {
+                            out.textContent = 'Waktu selesai lebih awal dari waktu mulai.';
+                            out.style.color = '#f43f5e';
+                            return;
+                        }
+                        const h = Math.floor(mins / 60), m = mins % 60;
+                        out.textContent = `Durasi aktual: ${h}j ${m}m`;
+                        out.style.color = '#10b981';
+                    };
+                    [dEl, tEl].forEach(el => { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+                    calc();
+                },
                 preConfirm: () => {
                     const d = document.getElementById('swalEndDate').value;
                     const t = document.getElementById('swalEndTime').value;
@@ -3246,7 +3268,7 @@ ${msg}`);
     async function tambahHariAktif() {
         const sel = document.getElementById('selectWell');
         if (!sel || !sel.value) {
-            alert('Silakan pilih sumur terlebih dahulu.');
+            simorAlert('Silakan pilih sumur terlebih dahulu.');
             return;
         }
 
@@ -3255,8 +3277,6 @@ ${msg}`);
 
         // Validasi Wajib Upload Lampiran File Laporan Harian untuk hari aktif sebelum tambah hari
         if (!validateDailyAttachment(curDate)) {
-            if (window.SimorSkeleton) window.SimorSkeleton.hide();
-            if (window.SimorProgressBar) window.SimorProgressBar.done();
             return;
         }
 
@@ -3267,7 +3287,7 @@ ${msg}`);
         const wEnd = opt.getAttribute('data-end') || wStart;
 
         if (wEnd >= periodMaxDate) {
-            alert(`Jadwal Well #${wNo} sudah mencapai batas akhir bulan (${formatShortIndoDate(periodMaxDate)}). Tidak dapat ditambah hari lagi di bulan ini.`);
+            simorAlert(`Jadwal Well #${wNo} sudah mencapai batas akhir bulan (${formatShortIndoDate(periodMaxDate)}). Tidak dapat ditambah hari lagi di bulan ini.`);
             return;
         }
 
@@ -3319,11 +3339,11 @@ ${msg}`);
 
                 showQuickWellToast('Jadwal Ditambah (+1 Hari)', data.message);
             } else {
-                alert(data.message || 'Gagal menambah hari pada jadwal sumur.');
+                simorAlert(data.message || 'Gagal menambah hari pada jadwal sumur.');
             }
         } catch (err) {
             console.error('Error tambah hari:', err);
-            alert('Terjadi kesalahan jaringan saat menambah hari sumur.');
+            simorAlert('Terjadi kesalahan jaringan saat menambah hari sumur.');
         } finally {
             if (btn) {
                 btn.disabled = false;
@@ -3335,7 +3355,7 @@ ${msg}`);
     async function kurangHariAktif() {
         const sel = document.getElementById('selectWell');
         if (!sel || !sel.value) {
-            alert('Silakan pilih sumur terlebih dahulu.');
+            simorAlert('Silakan pilih sumur terlebih dahulu.');
             return;
         }
 
@@ -3346,7 +3366,7 @@ ${msg}`);
         const wEnd = opt.getAttribute('data-end') || wStart;
 
         if (wEnd <= wStart) {
-            alert(`Jadwal Well #${wNo} sudah mencapai batas minimum (1 hari: ${formatShortIndoDate(wStart)}). Tidak dapat dikurangi lagi.`);
+            simorAlert(`Jadwal Well #${wNo} sudah mencapai batas minimum (1 hari: ${formatShortIndoDate(wStart)}). Tidak dapat dikurangi lagi.`);
             return;
         }
 
@@ -3428,11 +3448,11 @@ ${msg}`);
 
                 showQuickWellToast('Jadwal Dikurangi (-1 Hari)', data.message);
             } else {
-                alert(data.message || 'Gagal mengurangi hari pada jadwal sumur.');
+                simorAlert(data.message || 'Gagal mengurangi hari pada jadwal sumur.');
             }
         } catch (err) {
             console.error('Error kurang hari:', err);
-            alert('Terjadi kesalahan jaringan saat mengurangi hari sumur.');
+            simorAlert('Terjadi kesalahan jaringan saat mengurangi hari sumur.');
         } finally {
             if (btn) {
                 btn.disabled = false;
@@ -3450,7 +3470,7 @@ ${msg}`);
         const currDate = tglInput.value || wEnd || periodMinDate;
         
         if (currDate >= periodMaxDate) {
-            alert('Tanggal sudah mencapai akhir bulan (' + formatShortIndoDate(periodMaxDate) + '). Silakan beralih ke bulan berikutnya jika operasi berlanjut ke bulan depan.');
+            simorAlert('Tanggal sudah mencapai akhir bulan (' + formatShortIndoDate(periodMaxDate) + '). Silakan beralih ke bulan berikutnya jika operasi berlanjut ke bulan depan.');
             return;
         }
 
@@ -3755,7 +3775,18 @@ ${msg}`);
         if (e.key === 'Escape') {
             closeQuickWellModal();
             closeAllTpDropdowns();
+            closeModalPreviewDokumen();
         }
+    });
+
+    // Enter di field input tidak boleh memicu submit tak sengaja pada form panjang.
+    // Tombol submit, textarea, dan checkbox tetap normal.
+    document.getElementById('formDailyLog')?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.shiftKey) return;
+        const el = e.target;
+        if (!(el instanceof HTMLInputElement)) return;
+        if (['submit', 'button', 'checkbox', 'radio', 'file'].includes(el.type)) return;
+        e.preventDefault();
     });
 
     document.addEventListener('click', (e) => {
@@ -3797,16 +3828,12 @@ ${msg}`);
                 if (!validateDailyLogForm()) {
                     e.preventDefault();
                     e.stopImmediatePropagation();
-                    if (window.SimorSkeleton) window.SimorSkeleton.hide();
-                    if (window.SimorProgressBar) window.SimorProgressBar.done();
                     const btnSub = document.getElementById('btnSubmitDaily');
                     if (btnSub && !btnSub.classList.contains('is-error')) {
                         btnSub.disabled = false;
                     }
                     return false;
                 }
-                if (window.SimorProgressBar) window.SimorProgressBar.start();
-                if (window.SimorSkeleton) window.SimorSkeleton.show(150, 'MENYIMPAN & MENYINKRONKAN TELEMETRI...');
             });
         }
     });

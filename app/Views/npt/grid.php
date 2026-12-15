@@ -605,7 +605,7 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
                         </button>
                     </div>
 
-                    <input type="text" id="filterRigSummaryInput" placeholder="Cari nama rig..." oninput="filterSummaryRows(this.value)"
+                    <input type="text" id="filterRigSummaryInput" placeholder="Cari nama rig..." data-filter-debounce="filterSummaryRowsFromInput"
                         class="npt-control-box px-2 py-0.5 text-[11px] w-28 sm:w-36 font-bold">
                     <button type="button" onclick="toggleZeroSummaryRows()" id="btnToggleZeroRows"
                         class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">
@@ -1324,6 +1324,11 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
                 r.style.display = 'none';
             }
         });
+    }
+
+    // Dipanggil simor-utils.js (data-filter-debounce) — ambil nilai dari input sendiri.
+    function filterSummaryRowsFromInput() {
+        filterSummaryRows(document.getElementById('filterRigSummaryInput')?.value || '');
     }
 
     let isOnlyPositiveDt = false;

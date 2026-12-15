@@ -15,14 +15,13 @@
         }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/shadcn-bms.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/css/simor-notifications.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/simor-skeleton.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/css/simor-interactive-fx.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/simor-utils.css') ?>">
     <script>
         window.SIMOR_BASE_URL = '<?= rtrim(base_url(), '/') ?>';
         (function() {
@@ -576,8 +575,8 @@
             <?php endif; ?>
         });
     </script>
-    <script src="<?= base_url('assets/js/simor-network-skeleton.js') ?>"></script>
-    <script src="<?= base_url('assets/js/simor-interactive-fx.js') ?>"></script>
+    <script src="<?= base_url('assets/js/simor-utils.js') ?>" defer></script>
+    <script src="<?= base_url('assets/js/simor-interactive-fx.js') ?>" defer></script>
 
     <?= $this->renderSection('modals') ?>
     <?= $this->renderSection('scripts') ?>

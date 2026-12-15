@@ -427,7 +427,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
         <!-- Pencarian Cepat Kode Rig -->
         <div class="relative w-full lg:w-72">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs pointer-events-none" style="color: var(--muted-foreground);"></i>
-            <input type="text" id="searchMonthlyRigInput" oninput="filterMonthlyRigRows()"
+            <input type="text" id="searchMonthlyRigInput" data-filter-debounce="filterMonthlyRigRows"
                 placeholder="Cari kode rig (misal: BMS#15)..."
                 class="dr-filter-select w-full !pl-9 !pr-8 !py-2 text-xs">
         </div>
@@ -1625,6 +1625,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     function openExportModal() {
         const modal = document.getElementById('exportModal');

@@ -444,7 +444,7 @@ $topRelRig = $sortedByRel[0] ?? null;
             <!-- Pencarian Cepat Kode / Nama Rig -->
             <div class="relative w-full sm:w-64 shrink-0">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none"></i>
-                <input type="text" id="searchAnnualRigInput" oninput="filterAnnualRigRows()"
+                <input type="text" id="searchAnnualRigInput" data-filter-debounce="filterAnnualRigRows"
                     placeholder="Cari Rig (misal: BMS#02)..."
                     class="w-full h-9 pl-9 pr-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
             </div>

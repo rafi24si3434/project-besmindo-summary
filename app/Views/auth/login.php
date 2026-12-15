@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= base_url('assets/css/shadcn-bms.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/simor-skeleton.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/simor-utils.css') ?>">
 
     <style>
         /*
@@ -1152,6 +1152,6 @@
             initLogoParallax('besmindoLogoPodMobile');
         });
     </script>
-    <script src="<?= base_url('assets/js/simor-network-skeleton.js') ?>"></script>
+    <script src="<?= base_url('assets/js/simor-utils.js') ?>" defer></script>
 </body>
 </html>

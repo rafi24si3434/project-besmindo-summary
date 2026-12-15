@@ -393,7 +393,7 @@
             <!-- Pencarian Cepat -->
             <div class="relative flex-1 max-w-md">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="searchWellInput" onkeyup="filterWellsTable()" 
+                <input type="text" id="searchWellInput" data-filter-debounce="filterWellsTable"
                        placeholder="Cari nomor sumur atau nama lokasi (contoh: PH 155, 5T-52B)..." 
                        class="dr-senior-input pl-8 pr-7 !font-medium !text-xs">
                 <button type="button" onclick="clearSearch()" id="btnClearSearch"

@@ -143,6 +143,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('hapus-log/(:num)', 'DailyReport::hapusLog/$1');
         $routes->get('detail/(:segment)/(:segment)', 'DailyReport::detail/$1/$2');
         $routes->get('detail/(:num)', 'DailyReport::detail/$1');
+        $routes->get('detail/(:segment)', 'DailyReport::detail/$1');   // mis. /detail/bms03 -> sumur terbaru rig tsb
         $routes->get('edit/(:num)', 'DailyReport::edit/$1');
         $routes->post('update/(:num)', 'DailyReport::update/$1');
         $routes->post('hapus/(:num)', 'DailyReport::hapus/$1');
@@ -173,6 +174,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->get('/', 'RekapTahunan::index');
         $routes->get('npt', 'RekapTahunan::npt');
         $routes->get('npt/(:num)', 'RekapTahunan::npt/$1');                   // tahun
+        $routes->post('npt/(:num)/sinkron', 'RekapTahunan::sinkronNpt/$1');   // rekalkulasi agregasi
         $routes->get('(:num)', 'RekapTahunan::view/$1');                       // tahun
         $routes->get('rig/(:num)/(:num)', 'RekapTahunan::viewRig/$1/$2');      // rig_id/tahun
     });
@@ -191,12 +193,6 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
 
     // ---- AUDIT TRAIL / RIWAYAT AKTIVITAS ----
     $routes->get('audit-log', 'AuditLog::index');
-
-    // ---- PUSAT DESAIN ERROR & NOTIFIKASI ----
-    $routes->group('errors', function ($routes) {
-        $routes->get('/', 'ErrorDemo::index');
-        $routes->get('notifikasi', 'ErrorDemo::index');
-    });
 });
 
 // ---- PUBLIC PREVIEW ERROR PAGES (untuk inspeksi visual langsung) ----

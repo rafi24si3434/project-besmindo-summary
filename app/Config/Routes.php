@@ -149,7 +149,7 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->post('simpan-catatan', 'DailyReport::simpanCatatan');
         $routes->post('hapus-catatan', 'DailyReport::hapusCatatan');
         $routes->post('update-odr', 'DailyReport::updateOdr');
-        $routes->post('selesaikan/(:num)', 'DailyReport::selesaikanSumur/$1');
+        $routes->post('complete/(:num)', 'DailyReport::completeJob/$1');
         $routes->get('download-lampiran/(:num)', 'DailyReport::downloadLampiran/$1');
         $routes->get('view-lampiran/(:num)', 'DailyReport::viewLampiran/$1');
         $routes->post('hapus-lampiran/(:num)', 'DailyReport::hapusLampiran/$1');

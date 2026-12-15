@@ -13,7 +13,8 @@ class DailyReportModel extends Model
     protected $allowedFields = [
         'rig_id', 'lokasi_id', 'no_well', 'tanggal_mulai', 'tanggal_selesai', 'target_hari_yearly', 'tanggal_selesai_jadwal',
         'jarak', 'miru_jam', 'ops_jam', 'total_dt', 'total_jam',
-        'status_job', 'job_well', 'remark', 'remark_unpaid',
+        'status_job', 'job_well', 'remark', 'remark_unpaid', 'cost_center', 'jam_mulai', 'jam_selesai',
+        'start_datetime', 'end_datetime',
         'file_report', 'file_report_name', 'file_report_size', 'is_report_required',
         'bulan', 'tahun', 'created_at'
     ];

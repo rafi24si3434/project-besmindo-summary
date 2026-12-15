@@ -33,46 +33,22 @@ class DailyReport extends BaseController
         $this->thirdPartyModel = new \App\Models\ThirdPartyModel();
     }
 
-    /**
-     * Normalisasi tanggal & jam Start/Complete Well Job.
-     * Return ['mulai','selesai','jam_mulai','jam_selesai'].
-     * Complete hanya wajib jam; tanggal selesai = tanggal mulai bila ≤ jam mulai (lintas hari otomatis +1).
-     * Null di key 'error' bila jam selesai < jam mulai pada hari yang sama.
-     */
-    private function resolveWellSchedule(string $tglMulai, string $tglSelesai, ?string $jamMulai, ?string $jamSelesai): array
+    /** Combine date and 24-hour time into a validated database datetime. */
+    private function resolveWellDateTime(?string $date, ?string $time): ?string
     {
-        $normTime = static function (?string $t): ?string {
-            $t = trim((string)$t);
-            if ($t === '' || !preg_match('/^\d{1,2}:\d{2}/', $t)) {
-                return null;
-            }
-            [$h, $m] = array_map('intval', explode(':', substr($t, 0, 5)));
-            if ($h > 23 || $m > 59) {
-                return null;
-            }
-            return sprintf('%02d:%02d:00', $h, $m);
-        };
-
-        $jamMulai   = $normTime($jamMulai);
-        $jamSelesai = $normTime($jamSelesai);
-        $error      = null;
-
-        if ($jamMulai && $jamSelesai && $jamSelesai < $jamMulai && $tglSelesai <= $tglMulai) {
-            $error = 'Jam selesai tidak boleh lebih awal dari jam mulai pada tanggal yang sama.';
+        $date = trim((string)$date);
+        $time = trim((string)$time);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !preg_match('/^\d{2}:\d{2}$/', $time)) {
+            return null;
         }
-
-        return [
-            'mulai'       => $tglMulai,
-            'selesai'     => $tglSelesai,
-            'jam_mulai'   => $jamMulai,
-            'jam_selesai' => $jamSelesai,
-            'error'       => $error,
-        ];
+        $dt = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', "{$date} {$time}");
+        return $dt && $dt->format('Y-m-d H:i') === "{$date} {$time}" ? $dt->format('Y-m-d H:i:s') : null;
     }
 
     public function index()
     {
-        $rigs = $this->rigModel->getRigAktif();        $firstRigId = $rigs[0]['id'] ?? 1;
+        $rigs = $this->rigModel->getRigAktif();
+        $firstRigId = $rigs[0]['id'] ?? 1;
 
         // Prioritaskan query param, lalu session terakhir kita stay, lalu fallback ke default
         $rigId = (int)$this->request->getGet('rig_id') 
@@ -304,21 +280,20 @@ class DailyReport extends BaseController
             $tglSelesai = $tmp;
         }
 
+        // Well Job baru selalu mulai sebagai JOB PROGRESS; JOB COMPLETED hanya lewat completeJob().
         $statusJob = strtoupper(trim((string)$this->request->getPost('status_job') ?: 'JOB PROGRESS'));
+        if (!in_array($statusJob, ['JOB PROGRESS', 'YEARLY MAINTENANCE'], true)) {
+            $statusJob = 'JOB PROGRESS';
+        }
         $targetHariYearly = (int)$this->request->getPost('target_hari_yearly') ?: null;
         $tanggalSelesaiJadwal = null;
         $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
-        $costCenter = trim((string)$this->request->getPost('cost_center')) ?: null;
-
-        $sched = $this->resolveWellSchedule(
-            $tglMulai,
-            $tglSelesai,
-            (string)$this->request->getPost('jam_mulai'),
-            (string)$this->request->getPost('jam_selesai')
-        );
-        if ($sched['error']) {
-            return redirect()->back()->withInput()->with('error', $sched['error']);
+        $jamMulaiInput = (string)$this->request->getPost('jam_mulai');
+        $startDateTime = $this->resolveWellDateTime($tglMulai, $jamMulaiInput);
+        if (!$startDateTime) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal dan jam mulai wajib valid.');
         }
+        $costCenter = trim((string)$this->request->getPost('cost_center')) ?: null;
 
         if ($statusJob === 'YEARLY MAINTENANCE') {
             // Sesuai aturan SIMOR: Pekerjaan Yearly Maintenance otomatis berlokasi di YARD BMS (ID 1333)
@@ -380,8 +355,10 @@ class DailyReport extends BaseController
             'status_job'             => $statusJob,
             'job_well'               => ($statusJob === 'YEARLY MAINTENANCE') ? 'Yearly Maintenance' : 'Workover',
             'cost_center'            => $costCenter,
-            'jam_mulai'              => $sched['jam_mulai'],
-            'jam_selesai'            => $sched['jam_selesai'],
+            'start_datetime'         => $startDateTime,
+            'end_datetime'           => null,
+            'jam_mulai'              => date('H:i:s', strtotime($startDateTime)),
+            'jam_selesai'            => null,
             'remark'                 => null,
             'remark_unpaid'          => null,
             'file_report'        => $savedFileName,
@@ -788,15 +765,18 @@ class DailyReport extends BaseController
         }
 
         $statusJob = strtoupper(trim((string)$this->request->getPost('status_job') ?: ($report['status_job'] ?? 'JOB PROGRESS')));
+        // JOB COMPLETED tidak bisa ditetapkan lewat form edit; hanya completeJob() yang mengurusnya.
+        if ($statusJob === 'JOB COMPLETED' && strtoupper((string)($report['status_job'] ?? '')) !== 'JOB COMPLETED') {
+            $statusJob = 'JOB PROGRESS';
+        }
         $targetHariYearly = (int)$this->request->getPost('target_hari_yearly') ?: ($report['target_hari_yearly'] ?? null);
         $tanggalSelesaiJadwal = null;
         $newJarak = (float)str_replace(',', '.', (string)$this->request->getPost('jarak'));
 
-        $sched = $this->request->getPost('jam_mulai') !== null || $this->request->getPost('jam_selesai') !== null
-            ? $this->resolveWellSchedule($tglMulai, $tglSelesai, (string)$this->request->getPost('jam_mulai'), (string)$this->request->getPost('jam_selesai'))
-            : ['jam_mulai' => $report['jam_mulai'] ?? null, 'jam_selesai' => $report['jam_selesai'] ?? null, 'error' => null];
-        if ($sched['error']) {
-            return redirect()->back()->withInput()->with('error', $sched['error']);
+        $jamMulaiInput = (string)$this->request->getPost('jam_mulai');
+        $startDateTime = $this->resolveWellDateTime($tglMulai, $jamMulaiInput);
+        if (!$startDateTime) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal dan jam mulai wajib valid.');
         }
 
         if ($statusJob === 'YEARLY MAINTENANCE') {
@@ -830,8 +810,8 @@ class DailyReport extends BaseController
             'status_job'             => $statusJob,
             'job_well'               => ($statusJob === 'YEARLY MAINTENANCE') ? 'Yearly Maintenance' : 'Workover',
             'cost_center'            => trim((string)$this->request->getPost('cost_center')) ?: null,
-            'jam_mulai'              => $sched['jam_mulai'],
-            'jam_selesai'            => $sched['jam_selesai'],
+            'start_datetime'         => $startDateTime,
+            'jam_mulai'              => date('H:i:s', strtotime($startDateTime)),
         ];
 
         // Handle upload berkas laporan baru jika ada
@@ -1484,24 +1464,10 @@ class DailyReport extends BaseController
         // 1. REKALKULASI TOTAL SUMUR DI daily_report
         $this->recalcParentWell($repId);
 
-        // Update status_job dan tanggal_selesai sumur
+        // Log harian hanya memperbarui status ringan; JOB COMPLETED hanya lewat completeJob().
         $postedStatus     = strtoupper(trim((string)$this->request->getPost('status_job')));
-        $selesaikanSumur  = (string)$this->request->getPost('selesaikan_sumur');
         $afterSaveAction  = (string)$this->request->getPost('after_save_action');
-        $isCompletingWell = ($selesaikanSumur === '1' || $afterSaveAction === 'goto_tambah_sumur');
-
-        if ($isCompletingWell) {
-            $statusToSet = (!empty($postedStatus) && in_array($postedStatus, ['JOB COMPLETED', 'JOB SUSPEND'], true)) ? $postedStatus : 'JOB COMPLETED';
-            $updateWell = [
-                'status_job' => $statusToSet,
-            ];
-            // Tetapkan tanggal selesai ke tanggal log ini jika belum ada atau log lebih baru
-            $wStart = $well['tanggal_mulai'] ?? $tanggal;
-            $updateWell['tanggal_selesai'] = ($tanggal >= $wStart) ? $tanggal : ($well['tanggal_selesai'] ?? $tanggal);
-
-            $this->dailyReportModel->update($repId, $updateWell);
-            $this->recalcParentWell($repId);
-        } elseif (in_array($postedStatus, ['JOB PROGRESS', 'JOB COMPLETED', 'JOB SUSPEND', 'YEARLY MAINTENANCE'], true)) {
+        if (in_array($postedStatus, ['JOB PROGRESS', 'JOB SUSPEND', 'YEARLY MAINTENANCE'], true)) {
             $upData = ['status_job' => $postedStatus];
             if ($postedStatus === 'YEARLY MAINTENANCE') {
                 $upData['lokasi_id'] = 1333; // YARD BMS
@@ -1528,22 +1494,17 @@ class DailyReport extends BaseController
         // Catat jejak audit aktivitas
         $rig = $this->rigModel->find($rigId);
         $rigKode = $rig['kode'] ?? "Rig #{$rigId}";
-        $activityText = $isCompletingWell
-            ? "Mencatat log harian tanggal {$tanggal} dan MENYELESAIKAN pekerjaan sumur No. {$well['no_well']} pada {$rigKode} (" . ($statusToSet ?? 'JOB COMPLETED') . ", MIRU: {$miruJam}j, OPS: {$opsJam}j, Total DT: {$totalDt}j, Total: {$totalHrs}j)."
-            : "Mencatat log operasi harian tanggal {$tanggal} pada {$rigKode} Sumur #{$well['no_well']} (MIRU: {$miruJam}j, OPS: {$opsJam}j, Total DT: {$totalDt}j, Total: {$totalHrs}j).";
+        $activityText = "Mencatat log operasi harian tanggal {$tanggal} pada {$rigKode} Sumur #{$well['no_well']} (MIRU: {$miruJam}j, OPS: {$opsJam}j, Total DT: {$totalDt}j, Total: {$totalHrs}j).";
         ActivityLogModel::record(
             'DAILY_REPORT',
-            $isCompletingWell ? 'SELESAIKAN_SUMUR' : 'SIMPAN_LOG_HARIAN',
+            'SIMPAN_LOG_HARIAN',
             $activityText,
             $rigId
         );
 
-        if ($isCompletingWell || $afterSaveAction === 'open_new_well') {
-            $lokasi = $this->lokasiModel->find($well['lokasi_id'] ?? 0);
-            $namaLokasi = $lokasi['nama_lokasi'] ?? ('Sumur #' . $well['no_well']);
-            $finalStatus = $statusToSet ?? 'JOB COMPLETED';
+        if ($afterSaveAction === 'open_new_well') {
             return redirect()->to(base_url("daily-report/tambah/{$rigId}/{$bulan}/{$tahun}"))
-                ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " ({$totalHrs} Jam) berhasil disimpan dan Sumur #{$well['no_well']} ({$namaLokasi}) resmi diselesaikan ({$finalStatus})! Silakan daftarkan Well Job Baru (Well berikutnya) di bawah ini.");
+                ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " ({$totalHrs} Jam) berhasil disimpan. Silakan daftarkan Well Job baru bila pekerjaan sudah berganti sumur.");
         }
 
         if ($afterSaveAction === 'next_day') {
@@ -1853,16 +1814,11 @@ class DailyReport extends BaseController
 
         $lokasi = $lokasiModel->find($finalLokasiId);
 
-        $sched = $this->resolveWellSchedule(
-            $tglMulai,
-            $tglSelesai,
-            (string)$this->request->getPost('jam_mulai'),
-            (string)$this->request->getPost('jam_selesai')
-        );
-        if ($sched['error']) {
+        $startDateTime = $this->resolveWellDateTime($tglMulai, (string)$this->request->getPost('jam_mulai'));
+        if (!$startDateTime) {
             return ($this->response ?? service('response'))->setJSON([
                 'status'    => 'error',
-                'message'   => $sched['error'],
+                'message'   => 'Tanggal dan jam mulai wajib valid.',
                 'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
             ]);
         }
@@ -1877,8 +1833,10 @@ class DailyReport extends BaseController
             'tanggal_mulai'   => $tglMulai,
             'tanggal_selesai' => $tglSelesai,
             'cost_center'     => trim((string)$this->request->getPost('cost_center')) ?: null,
-            'jam_mulai'       => $sched['jam_mulai'],
-            'jam_selesai'     => $sched['jam_selesai'],
+            'start_datetime'  => $startDateTime,
+            'end_datetime'    => null,
+            'jam_mulai'       => date('H:i:s', strtotime($startDateTime)),
+            'jam_selesai'     => null,
             'bulan'           => $bulan,
             'tahun'           => $tahun,
             'status_job'      => 'JOB PROGRESS',
@@ -1927,70 +1885,84 @@ class DailyReport extends BaseController
     /**
      * SELESAIKAN SUMUR (Pengguna Menentukan Sendiri Tanggal Berakhir Ketika Inputan Selesai)
      */
-    public function selesaikanSumur(int $wellId)
+    /** Complete Well Job dari halaman log harian: wajib tanggal + jam selesai, tidak boleh sebelum start. */
+    public function completeJob(int $wellId)
     {
         $well = $this->dailyReportModel->find($wellId);
         if (!$well) {
             return redirect()->back()->with('error', 'Pekerjaan sumur tidak ditemukan.');
         }
+        if (strtoupper((string)$well['status_job']) === 'JOB COMPLETED') {
+            return redirect()->back()->with('error', 'Pekerjaan sumur ini sudah berstatus JOB COMPLETED.');
+        }
 
-        $tglSelesai = $this->request->getPost('tanggal_selesai') ?: date('Y-m-d');
-        $statusJob  = $this->request->getPost('status_job') ?: 'JOB COMPLETED';
+        $endDateTime = $this->resolveWellDateTime(
+            (string)$this->request->getPost('tanggal_selesai'),
+            (string)$this->request->getPost('jam_selesai')
+        );
+        if (!$endDateTime) {
+            return redirect()->back()->withInput()->with('error', 'Tanggal dan jam selesai wajib valid.');
+        }
 
-        // Handle upload berkas laporan jika disertakan saat tutup sumur
+        $startDateTime = $well['start_datetime']
+            ?? $this->resolveWellDateTime((string)($well['tanggal_mulai'] ?? ''), (string)($well['jam_mulai'] ?? ''));
+        if ($startDateTime && $endDateTime < $startDateTime) {
+            return redirect()->back()->withInput()->with('error', 'Waktu selesai tidak boleh lebih awal dari waktu mulai (' . date('d/m/Y H:i', strtotime($startDateTime)) . ').');
+        }
+
+        // Lampiran laporan opsional saat complete (ganti file lama bila ada).
+        $fileFields = [];
         $fileReport = $this->request->getFile('file_report');
-        $savedFileName = $well['file_report'] ?? null;
-        $savedOrigName = $well['file_report_name'] ?? null;
-        $savedFileSize = $well['file_report_size'] ?? null;
-
         if ($fileReport && $fileReport->isValid() && !$fileReport->hasMoved()) {
-            $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
             $ext = strtolower($fileReport->getClientExtension());
-            if (in_array($ext, $allowedExts, true)) {
+            if (in_array($ext, ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'], true)) {
                 $uploadDir = WRITEPATH . 'uploads/report_well';
                 if (!is_dir($uploadDir)) {
                     mkdir($uploadDir, 0755, true);
                 }
-                if (!empty($savedFileName) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $savedFileName)) {
-                    @unlink($uploadDir . DIRECTORY_SEPARATOR . $savedFileName);
+                if (!empty($well['file_report']) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $well['file_report'])) {
+                    @unlink($uploadDir . DIRECTORY_SEPARATOR . $well['file_report']);
                 }
-                $savedFileName = $fileReport->getRandomName();
-                $fileReport->move($uploadDir, $savedFileName);
-                $savedOrigName = $fileReport->getClientName();
-                $savedFileSize = $fileReport->getSize();
+                $newName = $fileReport->getRandomName();
+                $fileReport->move($uploadDir, $newName);
+                $fileFields = [
+                    'file_report'      => $newName,
+                    'file_report_name' => $fileReport->getClientName(),
+                    'file_report_size' => $fileReport->getSize(),
+                ];
             }
         }
 
-        // Cek syarat wajib upload laporan
-        if (!empty($well['is_report_required']) && empty($savedFileName)) {
-            return redirect()->back()->with('error', 'Pekerjaan sumur tidak dapat diselesaikan: Dokumen Laporan Well diwajibkan sebagai syarat kelengkapan sebelum status diselesaikan! Silakan lampirkan file dokumen laporan.');
+        if (!empty($well['is_report_required']) && empty($well['file_report']) && empty($fileFields)) {
+            return redirect()->back()->with('error', 'Pekerjaan sumur tidak dapat diselesaikan: Dokumen Laporan Well diwajibkan sebelum status diselesaikan!');
         }
 
         $this->dailyReportModel->update($wellId, [
-            'tanggal_selesai'  => $tglSelesai,
-            'status_job'       => $statusJob,
-            'file_report'      => $savedFileName,
-            'file_report_name' => $savedOrigName,
-            'file_report_size' => $savedFileSize,
-        ]);
+            'status_job'      => 'JOB COMPLETED',
+            'end_datetime'    => $endDateTime,
+            'tanggal_selesai' => date('Y-m-d', strtotime($endDateTime)),
+            'jam_selesai'     => date('H:i:s', strtotime($endDateTime)),
+        ] + $fileFields);
 
-        // Rekalkulasi Monthly Summary
         $summaryModel = new MonthlySummaryModel();
         $summaryModel->hitungDanSimpan((int)$well['rig_id'], (int)$well['bulan'], (int)$well['tahun']);
 
         $rig = $this->rigModel->find($well['rig_id']);
         $rigKode = $rig['kode'] ?? "Rig #{$well['rig_id']}";
+        $durasi = $startDateTime ? round((strtotime($endDateTime) - strtotime($startDateTime)) / 3600, 2) : null;
         ActivityLogModel::record(
             'DAILY_REPORT',
             'SELESAIKAN_SUMUR',
-            "Menyelesaikan pekerjaan sumur No. {$well['no_well']} pada {$rigKode} (Jadwal selesai: " . date('d/m/Y', strtotime($tglSelesai)) . ", Status: {$statusJob}).",
+            "Menyelesaikan pekerjaan sumur No. {$well['no_well']} pada {$rigKode} (Selesai: " . date('d/m/Y H:i', strtotime($endDateTime))
+                . ($durasi !== null ? ", Durasi aktual: {$durasi} jam" : '') . ').',
             (int)$well['rig_id']
         );
 
         $lokasi = $this->lokasiModel->find($well['lokasi_id'] ?? 0);
         $namaLokasi = $lokasi['nama_lokasi'] ?? ('Sumur #' . $well['no_well']);
-        return redirect()->to(base_url("daily-report/tambah/{$well['rig_id']}/{$well['bulan']}/{$well['tahun']}"))
-            ->with('success', "Pekerjaan Sumur #{$well['no_well']} ({$namaLokasi}) berhasil diselesaikan ({$statusJob}) pada tanggal " . date('d/m/Y', strtotime($tglSelesai)) . "! Silakan daftarkan Well Job Baru (Well berikutnya) di bawah ini.");
+        return redirect()->to(base_url("daily-report/log-harian/{$well['rig_id']}/{$well['bulan']}/{$well['tahun']}?well_id={$wellId}"))
+            ->with('success', "Sumur #{$well['no_well']} ({$namaLokasi}) selesai pada " . date('d/m/Y H:i', strtotime($endDateTime))
+                . ($durasi !== null ? " (durasi aktual {$durasi} jam)" : '') . '.');
     }
 
     private function getReportMeta(int $rigId, int $bulan, int $tahun): array

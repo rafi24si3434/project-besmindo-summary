@@ -692,6 +692,25 @@ $nextNoWellAuto = $maxWellNo + 1;
                     <span>Total MIRU: <strong class="lh-text-title font-mono"><?= number_format((float)($selectedWell['miru_jam'] ?? 0), 2) ?>h</strong></span>
                     <span class="text-slate-600">•</span>
                     <span>Total DT: <strong class="<?= ((float)($selectedWell['total_dt'] ?? 0) > 0) ? 'text-rose-400 font-extrabold' : 'lh-text-title' ?> font-mono"><?= number_format((float)($selectedWell['total_dt'] ?? 0), 2) ?>h</strong></span>
+                    <?php
+                        $swStart = $selectedWell['start_datetime'] ?? null;
+                        $swEnd   = $selectedWell['end_datetime'] ?? null;
+                        if ($swStart):
+                            $swDur = $swEnd ? round((strtotime($swEnd) - strtotime($swStart)) / 3600, 2) : null;
+                    ?>
+                    <span class="text-slate-600">•</span>
+                    <span title="Waktu mulai pekerjaan"><i class="fa-solid fa-flag text-sky-400 mr-1"></i>Start: <strong class="lh-text-title font-mono"><?= date('d/m/Y H:i', strtotime($swStart)) ?></strong></span>
+                    <span class="text-slate-600">•</span>
+                    <span title="Waktu selesai &amp; durasi aktual">
+                        <i class="fa-solid fa-flag-checkered <?= $swEnd ? 'text-emerald-400' : 'text-slate-500' ?> mr-1"></i>
+                        <?php if ($swEnd): ?>
+                            End: <strong class="lh-text-title font-mono"><?= date('d/m/Y H:i', strtotime($swEnd)) ?></strong>
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold ml-1"><?= number_format($swDur, 2) ?>j</span>
+                        <?php else: ?>
+                            <span class="font-mono">Belum selesai</span>
+                        <?php endif; ?>
+                    </span>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -740,7 +759,6 @@ $nextNoWellAuto = $maxWellNo + 1;
         <input type="hidden" name="bulan" value="<?= $bulan ?>">
         <input type="hidden" name="tahun" value="<?= $tahun ?>">
         <input type="hidden" name="after_save_action" id="inputAfterSaveAction" value="">
-        <input type="hidden" name="selesaikan_sumur" id="inputSelesaikanSumur" value="0">
         <input type="hidden" name="status_job" id="inputStatusJob" value="JOB PROGRESS">
 
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start" id="formSection">
@@ -910,6 +928,8 @@ $nextNoWellAuto = $maxWellNo + 1;
                                 <option value="<?= $w['id'] ?>"
                                     <?= $isSelectedWell ? 'selected' : '' ?>
                                     data-start="<?= esc($wStart) ?>"
+                                    data-starttime="<?= esc(!empty($w['start_datetime']) ? substr($w['start_datetime'], 11, 5) : substr((string)($w['jam_mulai'] ?? ''), 0, 5)) ?>"
+                                    data-endtime="<?= esc(!empty($w['end_datetime']) ? substr($w['end_datetime'], 11, 5) : '') ?>"
                                     data-end="<?= esc($wEnd) ?>"
                                     data-jarak="<?= (float)($w['jarak'] ?? 0) ?>"
                                     data-nowell="<?= esc($w['no_well']) ?>"
@@ -955,7 +975,6 @@ $nextNoWellAuto = $maxWellNo + 1;
                             <select name="status_job" id="selectStatusJob"
                                 class="lh-control-box w-full px-2 py-2 text-xs font-bold cursor-pointer">
                                 <option value="JOB PROGRESS">JOB PROGRESS</option>
-                                <option value="JOB COMPLETED">JOB COMPLETED</option>
                                 <option value="JOB SUSPEND">JOB SUSPEND</option>
                             </select>
                         </div>
@@ -991,10 +1010,10 @@ $nextNoWellAuto = $maxWellNo + 1;
                                     class="lh-sisa-mini-btn" title="Lompat ke tanggal kosong berikutnya pada sumur ini">
                                     <i class="fa-solid fa-forward-step mr-0.5"></i> Tgl Kosong
                                 </button>
-                                <button type="button" onclick="openModalSelesaikanSumur()"
+                                <button type="button" onclick="openModalCompleteJob()"
                                     class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1"
-                                    title="Pekerjaan sumur telah rampung, tetapkan tanggal berakhir dan selesaikan">
-                                    <i class="fa-solid fa-flag-checkered text-[10px]"></i> Selesaikan Sumur
+                                    title="Tandai pekerjaan sumur selesai: wajib isi tanggal + jam selesai">
+                                    <i class="fa-solid fa-flag-checkered text-[10px]"></i> Complete Job
                                 </button>
                                 <a id="btnDownloadReportWell" href="#" target="_blank"
                                     class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 transition cursor-pointer flex items-center gap-1.5"
@@ -1448,32 +1467,23 @@ $nextNoWellAuto = $maxWellNo + 1;
                         </div>
                     </div>
 
-                    <!-- Tombol Simpan, Simpan & Selesaikan Sumur, serta Reset -->
+                    <!-- Tombol Simpan & Reset (Complete Job ada di bilah atas Well) -->
                     <div class="space-y-2 pt-1">
-                        <!-- Contextual Completion Banner for Sticky Sidebar -->
                         <div id="sidebarWellCompleteNotice" class="hidden lh-sidebar-notice space-y-1 transition-all">
                             <div class="flex items-center gap-2 text-xs font-black tracking-tight text-emerald-400">
                                 <i class="fa-solid fa-flag-checkered"></i>
-                                <span id="sidebarNoticeTitle">Hari Terakhir Well #1</span>
+                                <span id="sidebarNoticeTitle">Jadwal Well Lengkap</span>
                             </div>
                             <p class="text-[11px] leading-snug" id="sidebarNoticeDesc">
-                                Selesai input hari ini? Klik tombol hijau di bawah untuk simpan log, selesaikan status sumur (JOB COMPLETED), dan lanjut buat Well berikutnya.
+                                Semua tanggal sudah tercatat. Simpan log hari ini, lalu klik <strong>Complete Job</strong> di bilah atas untuk mengisi tanggal &amp; jam selesai.
                             </p>
                         </div>
 
                         <button type="submit" id="btnSubmitDaily" <?= empty($wells) ? 'disabled' : '' ?>
-                            onclick="document.getElementById('inputAfterSaveAction').value = ''; document.getElementById('inputSelesaikanSumur').value = '0';"
+                            onclick="document.getElementById('inputAfterSaveAction').value = '';"
                             class="lh-btn-submit-main">
                             <i class="fa-solid fa-floppy-disk text-xs"></i>
                             <span>SIMPAN DAILY REPORT</span>
-                        </button>
-
-                        <button type="button" id="btnSaveAndNewWell" <?= empty($wells) ? 'disabled' : '' ?>
-                            onclick="submitLogAndOpenNewWell()"
-                            class="lh-btn-save-next min-h-[44px] h-11"
-                            title="Simpan catatan hari ini, selesaikan status sumur (JOB COMPLETED), lalu otomatis buka formulir pendaftaran Well Job Baru (Well berikutnya)">
-                            <i class="fa-solid fa-flag-checkered text-xs"></i>
-                            <span id="labelBtnSaveNext">Simpan &amp; Lanjut Buat Well Job #<span class="js-next-well-num"><?= $nextNoWellAuto ?></span></span>
                         </button>
 
                         <button type="button" onclick="resetFormToDefault()"
@@ -2742,6 +2752,11 @@ ${msg}`);
         const wLok   = opt.getAttribute('data-lokasi') || '';
 
         const wStatus = (opt.getAttribute('data-status') || 'JOB PROGRESS').toUpperCase();
+        const completeBtn = document.querySelector('[onclick="openModalCompleteJob()"]');
+        if (completeBtn) {
+            completeBtn.classList.toggle('hidden', wStatus === 'JOB COMPLETED');
+            completeBtn.disabled = wStatus === 'JOB COMPLETED';
+        }
         tglInput.min = wStart;
         // Jika sumur masih dalam proses (JOB PROGRESS), tanggal bebas berlanjut sampai akhir periode bulan
         tglInput.max = (wStatus === 'JOB COMPLETED') ? wEnd : periodMaxDate;
@@ -3031,8 +3046,6 @@ ${msg}`);
         const sidebarNotice = document.getElementById('sidebarWellCompleteNotice');
         const sidebarTitle  = document.getElementById('sidebarNoticeTitle');
         const sidebarDesc   = document.getElementById('sidebarNoticeDesc');
-        const btnSaveNew    = document.getElementById('btnSaveAndNewWell');
-        const labelBtnSaveNext = document.getElementById('labelBtnSaveNext');
 
         if (!sel || !sel.value) return;
 
@@ -3055,11 +3068,11 @@ ${msg}`);
                 banner.classList.remove('hidden');
                 if (titleEl && descEl) {
                     if (isAllDatesFilled) {
-                        titleEl.innerHTML = `Jadwal Well #${wNo} (${wLok}) Lengkap (${filledCount}/${scheduleDates.length} Hari) — Selesaikan &amp; Lanjut ke Well #${params.nextNo}?`;
-                        descEl.innerHTML  = `Seluruh log harian pada jadwal sumur ini telah tercatat. Simpan catatan hari ini, selesaikan sumur (JOB COMPLETED), dan langsung buat <strong>Well #${params.nextNo}</strong> (Mulai otomatis: <strong>${formatShortIndoDate(params.suggestedStart)}</strong>).`;
+                        titleEl.innerHTML = `Jadwal Well #${wNo} (${wLok}) Lengkap (${filledCount}/${scheduleDates.length} Hari) — Siap Di-Complete?`;
+                        descEl.innerHTML  = `Seluruh log harian pada jadwal sumur ini telah tercatat. Simpan catatan hari ini, lalu klik <strong>Complete Job</strong> untuk mengisi tanggal &amp; jam selesai.`;
                     } else {
                         titleEl.innerHTML = `Hari Terakhir Jadwal Well #${wNo} (${wLok}: ${formatShortIndoDate(wEnd)})`;
-                        descEl.innerHTML  = `Setelah menyimpan log hari ini, selesaikan status sumur (JOB COMPLETED) dan langsung daftarkan <strong>Well #${params.nextNo}</strong> (Mulai otomatis: <strong>${formatShortIndoDate(params.suggestedStart)}</strong>).`;
+                        descEl.innerHTML  = `Setelah menyimpan log hari ini, klik <strong>Complete Job</strong> untuk menetapkan waktu selesai aktual.`;
                     }
                 }
             }
@@ -3071,17 +3084,9 @@ ${msg}`);
                 }
                 if (sidebarDesc) {
                     sidebarDesc.textContent = isAllDatesFilled
-                        ? `Seluruh hari kerja tercatat. Klik tombol hijau di bawah untuk simpan log, selesaikan sumur (JOB COMPLETED), dan lanjut buat Well #${params.nextNo}.`
-                        : `Selesai input hari ini? Klik tombol hijau di bawah untuk simpan log, selesaikan sumur (JOB COMPLETED), dan lanjut buat Well #${params.nextNo}.`;
+                        ? `Seluruh hari kerja tercatat. Simpan log hari ini, lalu klik Complete Job di bilah atas.`
+                        : `Selesai input hari ini? Simpan log, lalu klik Complete Job untuk mengisi waktu selesai.`;
                 }
-            }
-
-            if (labelBtnSaveNext) {
-                labelBtnSaveNext.innerHTML = `Simpan &amp; Selesaikan Well #${wNo} → Buat Well Job #<span class="js-next-well-num">${params.nextNo}</span>`;
-            }
-
-            if (btnSaveNew) {
-                btnSaveNew.classList.add('is-highlighted');
             }
         } else {
             if (banner) {
@@ -3089,12 +3094,6 @@ ${msg}`);
             }
             if (sidebarNotice) {
                 sidebarNotice.classList.add('hidden');
-            }
-            if (labelBtnSaveNext) {
-                labelBtnSaveNext.innerHTML = `Simpan &amp; Selesaikan Sumur (Lanjut Buat Well Job #<span class="js-next-well-num">${params.nextNo}</span>)`;
-            }
-            if (btnSaveNew) {
-                btnSaveNew.classList.remove('is-highlighted');
             }
         }
     }
@@ -3164,16 +3163,11 @@ ${msg}`);
         }
     }
 
-    async function openModalSelesaikanSumur() {
+    async function openModalCompleteJob() {
         const sel = document.getElementById('selectWell');
         if (!sel || !sel.value) {
             if (window.Swal) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Pilih Sumur',
-                    text: 'Silakan pilih pekerjaan sumur terlebih dahulu.',
-                    confirmButtonColor: '#059669'
-                });
+                Swal.fire({ icon: 'warning', title: 'Pilih Sumur', text: 'Silakan pilih pekerjaan sumur terlebih dahulu.', confirmButtonColor: '#059669' });
             } else {
                 alert('Silakan pilih pekerjaan sumur terlebih dahulu.');
             }
@@ -3184,78 +3178,67 @@ ${msg}`);
         const wellNo = opt.getAttribute('data-nowell') || '';
         const wellLok = opt.getAttribute('data-lokasi') || '';
         const wStart = opt.getAttribute('data-start') || '';
-        const wEnd = opt.getAttribute('data-end') || '';
-        const activeDate = document.getElementById('inputTanggal')?.value;
-        const finishDate = activeDate || wEnd || periodMinDate;
+        const wStartTime = opt.getAttribute('data-starttime') || '';
+        const startRef = wStart ? `${formatShortIndoDate(wStart)}${wStartTime ? ' ' + wStartTime : ''}` : 'belum diisi';
+        const today = new Date().toISOString().slice(0, 10);
+        const now = new Date().toTimeString().slice(0, 5);
 
+        let payload = { tanggal_selesai: today, jam_selesai: now };
         if (window.Swal) {
-            const swalRes = await Swal.fire({
-                icon: 'success',
-                title: `Selesaikan Pekerjaan Well #${wellNo}?`,
+            const res = await Swal.fire({
+                icon: 'question',
+                title: `Complete Well #${wellNo}?`,
                 html: `
-                    <div style="text-align: left; font-size: 13px; line-height: 1.6; padding: 4px 6px;">
-                        <div style="display: grid; grid-template-columns: 120px 1fr; gap: 6px; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; margin-bottom: 12px; font-size: 12px;">
-                            <span style="opacity: 0.7;">Lokasi Sumur:</span>
-                            <span style="font-weight: 700;">${wellLok || 'Tanpa Lokasi'}</span>
-                            <span style="opacity: 0.7;">Tanggal Mulai:</span>
-                            <span style="font-weight: 700;">${formatShortIndoDate(wStart)}</span>
-                            <span style="opacity: 0.7;">Tanggal Selesai:</span>
-                            <span style="font-weight: 700;">${formatShortIndoDate(finishDate)} (${finishDate})</span>
-                            <span style="opacity: 0.7;">Status Akhir:</span>
-                            <span style="font-weight: 800; color: #10b981;">JOB COMPLETED</span>
+                    <div style="text-align:left;font-size:13px;line-height:1.6;padding:4px 6px;">
+                        <div style="display:grid;grid-template-columns:110px 1fr;gap:6px;padding:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;margin-bottom:12px;font-size:12px;">
+                            <span style="opacity:.7;">Lokasi:</span><span style="font-weight:700;">${wellLok || 'Tanpa Lokasi'}</span>
+                            <span style="opacity:.7;">Waktu Mulai:</span><span style="font-weight:700;">${startRef}</span>
                         </div>
-                        <div style="font-size: 11.5px; opacity: 0.9; padding: 8px 12px; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.25);">
-                            <i class="fa-solid fa-flag-checkered" style="color: #10b981; margin-right: 4px;"></i>
-                            Pekerjaan sumur akan diselesaikan resmi dan sistem langsung mengarahkan Anda ke form pendaftaran sumur baru.
+                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Tanggal Selesai</label>
+                        <input id="swalEndDate" type="date" value="${today}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;margin-bottom:10px;font-family:monospace;">
+                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">Jam Selesai (24 Jam)</label>
+                        <input id="swalEndTime" type="time" value="${now}" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-family:monospace;">
+                        <div style="margin-top:10px;font-size:11px;opacity:.85;padding:8px 12px;background:rgba(16,185,129,.1);border-radius:8px;border:1px solid rgba(16,185,129,.25);">
+                            <i class="fa-solid fa-circle-info" style="color:#10b981;margin-right:4px;"></i>
+                            Waktu selesai tidak boleh lebih awal dari waktu mulai.
                         </div>
                     </div>
                 `,
                 showCancelButton: true,
-                confirmButtonText: '<i class="fa-solid fa-check"></i> Ya, Selesaikan Sumur',
+                confirmButtonText: '<i class="fa-solid fa-flag-checkered"></i> Complete Job',
                 cancelButtonText: 'Batal',
                 confirmButtonColor: '#059669',
                 cancelButtonColor: '#475569',
                 reverseButtons: true,
-                focusConfirm: true
+                focusConfirm: false,
+                preConfirm: () => {
+                    const d = document.getElementById('swalEndDate').value;
+                    const t = document.getElementById('swalEndTime').value;
+                    if (!d || !t) { Swal.showValidationMessage('Tanggal dan jam selesai wajib diisi.'); return false; }
+                    if (wStart && wStartTime) {
+                        const s = new Date(`${wStart}T${wStartTime}:00`);
+                        const e = new Date(`${d}T${t}:00`);
+                        if (e < s) { Swal.showValidationMessage(`Waktu selesai tidak boleh sebelum mulai (${startRef}).`); return false; }
+                    }
+                    return { tanggal_selesai: d, jam_selesai: t };
+                }
             });
-            if (!swalRes.isConfirmed) return;
-        } else {
-            const confirmMsg =
-                `KONFIRMASI SELESAIKAN PEKERJAAN SUMUR\n` +
-                `=========================================\n\n` +
-                `Apakah Anda yakin ingin menyelesaikan pekerjaan Well #${wellNo}${wellLok ? ' (' + wellLok + ')' : ''}?\n\n` +
-                `• Tanggal Mulai   : ${formatShortIndoDate(wStart)}\n` +
-                `• Tanggal Selesai : ${formatShortIndoDate(finishDate)} (${finishDate})\n` +
-                `• Status Akhir    : JOB COMPLETED\n\n` +
-                `Setelah diselesaikan, status sumur akan ditandai JOB COMPLETED dan sistem langsung mengarahkan Anda ke form pendaftaran sumur baru.\n\n` +
-                `Klik OK untuk Menyelesaikan, atau Batal untuk periksa kembali.`;
-
-            if (!confirm(confirmMsg)) return;
+            if (!res.isConfirmed) return;
+            payload = res.value;
+        } else if (!confirm(`Complete Well #${wellNo} (${wellLok})? Waktu selesai: hari ini ${now}.`)) {
+            return;
         }
 
-        // Submit penyelesaian sumur langsung via POST tanpa modal
         const form = document.createElement('form');
         form.method = 'POST';
-        form.action = '<?= base_url('daily-report/selesaikan') ?>/' + wellId;
-
-        const csrf = document.createElement('input');
-        csrf.type = 'hidden';
-        csrf.name = '<?= csrf_token() ?>';
-        csrf.value = '<?= csrf_hash() ?>';
-        form.appendChild(csrf);
-
-        const tglInput = document.createElement('input');
-        tglInput.type = 'hidden';
-        tglInput.name = 'tanggal_selesai';
-        tglInput.value = finishDate;
-        form.appendChild(tglInput);
-
-        const statusInput = document.createElement('input');
-        statusInput.type = 'hidden';
-        statusInput.name = 'status_job';
-        statusInput.value = 'JOB COMPLETED';
-        form.appendChild(statusInput);
-
+        form.action = '<?= base_url('daily-report/complete') ?>/' + wellId;
+        const add = (name, value) => {
+            const i = document.createElement('input');
+            i.type = 'hidden'; i.name = name; i.value = value; form.appendChild(i);
+        };
+        add('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
+        add('tanggal_selesai', payload.tanggal_selesai);
+        add('jam_selesai', payload.jam_selesai);
         document.body.appendChild(form);
         form.submit();
     }
@@ -3646,9 +3629,7 @@ ${msg}`);
             if (emptyBanner) emptyBanner.classList.add('hidden');
 
             const btnSubmitDaily = document.getElementById('btnSubmitDaily');
-            const btnSaveNew     = document.getElementById('btnSaveAndNewWell');
             if (btnSubmitDaily) btnSubmitDaily.disabled = false;
-            if (btnSaveNew) btnSaveNew.disabled = false;
 
             // 4. Pilih sumur baru, kunci jadwal tanggalnya, tutup modal & fokus ke MIRU
             onWellSelectChange(true);
@@ -3681,103 +3662,6 @@ ${msg}`);
         }
 
         return false;
-    }
-
-    async function submitLogAndOpenNewWell() {
-        const sel = document.getElementById('selectWell');
-        if (!sel || !sel.value) {
-            if (window.Swal) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Pilih Sumur',
-                    text: 'Silakan pilih pekerjaan sumur terlebih dahulu sebelum menyelesaikan sumur.',
-                    confirmButtonColor: '#059669'
-                });
-            } else {
-                alert('Silakan pilih pekerjaan sumur terlebih dahulu sebelum menyelesaikan sumur.');
-            }
-            return;
-        }
-
-        const tglInput = document.getElementById('inputTanggal');
-        if (!tglInput || !tglInput.value) {
-            if (window.Swal) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Tentukan Tanggal',
-                    text: 'Silakan tentukan tanggal operasi hari ini terlebih dahulu.',
-                    confirmButtonColor: '#059669'
-                });
-            } else {
-                alert('Silakan tentukan tanggal operasi hari ini terlebih dahulu.');
-            }
-            return;
-        }
-
-        // Hitung total jam operasi & downtime hari ini
-        const miru = parseFloat(document.getElementById('inputMiru')?.value) || 0;
-        const ops  = parseFloat(document.getElementById('inputOps')?.value) || 0;
-        let dtSum = 0;
-        document.querySelectorAll('.dt-sbwc, .dt-unpaid').forEach(inp => {
-            dtSum += parseFloat(inp.value) || 0;
-        });
-        const grandTotal = miru + ops + dtSum;
-
-        const curWellId = sel.value;
-        const curDateStr = tglInput.value;
-
-        // Validasi Wajib Upload Lampiran File Laporan Harian sebelum selesaikan well
-        if (!validateDailyAttachment(curDateStr)) {
-            if (window.SimorSkeleton) window.SimorSkeleton.hide();
-            if (window.SimorProgressBar) window.SimorProgressBar.done();
-            return;
-        }
-        const otherInfo = getOtherWellsInfoOnDate(curWellId, curDateStr);
-        const combinedDayTotal = grandTotal + otherInfo.hours;
-
-        if (combinedDayTotal > 24.001) {
-            const lebih = (combinedDayTotal - 24.0).toFixed(2);
-            const msg = `Total jam pada tanggal ${formatShortIndoDate(curDateStr)} (${combinedDayTotal.toFixed(2)} Jam) melebihi batas 24.00 Jam per hari (+${lebih} Jam).\n\nHarap periksa dan sesuaikan jam MIRU, Operasi, atau Downtime terlebih dahulu sebelum menyelesaikan sumur.`;
-            if (window.Swal) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Melebihi Batas 24 Jam',
-                    text: msg,
-                    confirmButtonColor: '#ef4444'
-                });
-            } else {
-                alert(`⚠️ Peringatan: ${msg}`);
-            }
-            return;
-        }
-
-        const opt = sel.options[sel.selectedIndex];
-        const wellNo  = opt.getAttribute('data-nowell') || '';
-        const params  = computeSmartNextWellParams();
-
-        const form = document.getElementById('formDailyLog');
-        const actionInput = document.getElementById('inputAfterSaveAction');
-        const selesaikanInput = document.getElementById('inputSelesaikanSumur');
-        const statusJobInput = document.getElementById('inputStatusJob');
-        const selectStatusJob = document.getElementById('selectStatusJob');
-        const btnSaveNew = document.getElementById('btnSaveAndNewWell');
-
-        if (!form) return;
-
-        // LANGSUNG SAJA: Set data penyelesaian sumur & rute ke penambahan well baru tanpa konfirmasi
-        if (actionInput) actionInput.value = 'goto_tambah_sumur';
-        if (selesaikanInput) selesaikanInput.value = '1';
-        if (statusJobInput) statusJobInput.value = 'JOB COMPLETED';
-        if (selectStatusJob) selectStatusJob.value = 'JOB COMPLETED';
-
-        // Tampilkan status loading langsung pada tombol utama
-        if (btnSaveNew) {
-            btnSaveNew.disabled = true;
-            btnSaveNew.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i> <span>Menyimpan &amp; Menyelesaikan Well #${wellNo} → Lanjut Buat Well Job #${params.nextNo}...</span>`;
-        }
-
-        // Submit form langsung secara native tanpa modal perantara
-        form.submit();
     }
 
     function loadLogToForm(data, shouldScroll = true) {

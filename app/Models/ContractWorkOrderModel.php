@@ -334,22 +334,35 @@ class ContractWorkOrderModel extends Model
      */
     public function getMonthlyRevenueByRig(int $rigId, int $bulan, int $tahun): float
     {
+        return $this->getMonthlyRevenueByRigBatch($bulan, $tahun, $rigId)[$rigId] ?? 0.0;
+    }
+
+    /**
+     * Versi batch: satu query untuk semua rig (atau satu rig bila $onlyRigId diisi).
+     * Hasil: [rig_id => total revenue WO pada bulan tsb].
+     */
+    public function getMonthlyRevenueByRigBatch(int $bulan, int $tahun, ?int $onlyRigId = null): array
+    {
         $firstDay = sprintf('%04d-%02d-01', $tahun, $bulan);
         $lastDay  = date('Y-m-t', strtotime($firstDay));
 
         // Ambil semua WO yang aktif atau selesai dan rentang waktunya beririsan dengan bulan tersebut
-        $wos = $this->db->table('contract_work_orders')
-            ->where('rig_id', $rigId)
+        $builder = $this->db->table('contract_work_orders')
             ->whereIn('status', [self::STATUS_ACTIVE, self::STATUS_COMPLETED])
             ->where('start_date <=', $lastDay)
-            ->where('end_date >=', $firstDay)
-            ->get()->getResultArray();
+            ->where('end_date >=', $firstDay);
 
-        $totalWoRevenue = 0.0;
+        if ($onlyRigId !== null) {
+            $builder->where('rig_id', $onlyRigId);
+        }
 
-        foreach ($wos as $wo) {
-            $rate = (float)$wo['unit_rate'];
-            $type = $wo['charge_type'];
+        $totals = [];
+
+        foreach ($builder->get()->getResultArray() as $wo) {
+            $rigId = (int)$wo['rig_id'];
+            $rate  = (float)$wo['unit_rate'];
+            $type  = $wo['charge_type'];
+            $totals[$rigId] ??= 0.0;
 
             if ($type === self::CHARGE_DAILY_LUMP_SUM) {
                 // Hitung hari irisan yang jatuh pada bulan ini
@@ -358,13 +371,12 @@ class ContractWorkOrderModel extends Model
 
                 if ($overlapEnd >= $overlapStart) {
                     $overlapDays = (float)(round(($overlapEnd - $overlapStart) / 86400) + 1);
-                    $totalWoRevenue += round($overlapDays * $rate, 2);
+                    $totals[$rigId] += round($overlapDays * $rate, 2);
                 }
             } else {
                 // actual_usage: jika start_date atau end_date di bulan ini, atau proporsional durasi
                 $overlapStart = max(strtotime($firstDay), strtotime($wo['start_date']));
                 $overlapEnd   = min(strtotime($lastDay), strtotime($wo['end_date']));
-                $woDaysTotal  = (float)($wo['qty_days'] ?: 1);
 
                 $t1 = strtotime($wo['start_date']);
                 $t2 = strtotime($wo['end_date']);
@@ -373,12 +385,12 @@ class ContractWorkOrderModel extends Model
                 if ($overlapEnd >= $overlapStart) {
                     $overlapDays = (float)(round(($overlapEnd - $overlapStart) / 86400) + 1);
                     $ratio = min(1.0, $overlapDays / $spanDays);
-                    $totalWoRevenue += round((float)$wo['total_value'] * $ratio, 2);
+                    $totals[$rigId] += round((float)$wo['total_value'] * $ratio, 2);
                 }
             }
         }
 
-        return $totalWoRevenue;
+        return $totals;
     }
 
     /**

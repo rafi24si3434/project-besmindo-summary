@@ -22,7 +22,11 @@ if ($nextBulan > 12) {
     $nextTahun++;
 }
 
-$revPct = $totRevTarget > 0 ? min(100, round(($totRevActual / $totRevTarget) * 100, 1)) : 0;
+// Capaian terhadap target = (Revenue ODR + Revenue WO) / Target. Bukan ODR saja.
+// $revPct tidak di-cap 100% agar over-achievement terlihat apa adanya (mis. 521%).
+$revPct = $totRevTarget > 0
+    ? round(((($totRevGrandTotal ?? $totRevActual) / $totRevTarget) * 100), 1)
+    : 0;
 $productiveHoursAll = $totMiru + $totOps;
 $productivePctAll   = $totJam > 0 ? round(($productiveHoursAll / $totJam) * 100, 1) : 0;
 $dtHoursAll         = $totSbwc + $totUnpaid;
@@ -181,72 +185,74 @@ $decodeRemarkDisplay = static function (?string $raw): string {
 <div class="ui-screen ui-screen--report space-y-5">
 
     <!-- ═══ 1. PANEL KONTROL & FILTER PERIODE BULANAN (SERAGAM DENGAN DAILY REPORT) ═══ -->
-    <div class="dr-filter-panel p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b" style="border-color: var(--border);">
-            <div class="flex items-start sm:items-center gap-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 text-xl shrink-0 shadow-inner">
+    <div class="dr-filter-panel p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b" style="border-color: var(--border);">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 text-base shrink-0 shadow-inner">
                     <i class="fa-solid fa-chart-pie"></i>
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[11px] font-mono font-extrabold uppercase tracking-wider">
+                        <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[10px] font-mono font-extrabold uppercase tracking-wider">
                             MONTHLY SUMMARY RAU
                         </span>
-                        <span class="text-xs font-semibold" style="color: var(--muted-foreground);">
-                            Rekapitulasi Kinerja <?= count($summaries) ?> Armada Rig BMS
+                        <span class="text-[11px] font-semibold" style="color: var(--muted-foreground);">
+                            <?= count($summaries) ?> armada rig
                         </span>
                     </div>
-                    <h2 class="text-lg sm:text-xl font-black tracking-tight mt-1" style="color: var(--foreground);">
+                    <h2 class="text-base sm:text-lg font-black tracking-tight mt-0.5" style="color: var(--foreground);">
                         Summary Report Operation RIG BMS — <span class="text-amber-500"><?= $bulanList[$bulan] ?> <?= $tahun ?></span>
                     </h2>
                 </div>
             </div>
 
             <!-- Tombol Aksi Utama (Hitung Ulang & Export Excel) -->
-            <div class="flex flex-wrap items-center gap-2.5">
-                <form action="<?= base_url('monthly-report/hitung') ?>" method="POST" class="inline">
+            <div class="flex flex-wrap items-center gap-2">
+                <form action="<?= base_url('monthly-report/hitung') ?>" method="POST" class="inline m-0">
                     <?= csrf_field() ?>
                     <input type="hidden" name="bulan" value="<?= $bulan ?>">
                     <input type="hidden" name="tahun" value="<?= $tahun ?>">
                     <button type="submit"
-                        class="dr-action-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer">
-                        <i class="fa-solid fa-arrows-rotate text-sky-500"></i>
-                        <span>Sinkron &amp; Hitung Ulang KPI</span>
+                        class="dr-action-secondary !h-9 !px-3 rounded-lg text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-arrows-rotate text-sky-500 text-[10px]"></i>
+                        <span>Sinkron &amp; Hitung Ulang</span>
                     </button>
                 </form>
 
                 <button type="button" onclick="openModalKebijakanMutu()"
-                    class="dr-action-secondary px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:border-blue-500 shadow-xs" title="Lihat Standar Kebijakan Mutu Resmi PT. BMS (Drilling & Workover)">
-                    <i class="fa-solid fa-award text-amber-500"></i>
-                    <span>Kebijakan Mutu BMS</span>
+                    class="dr-action-secondary !h-9 !px-3 rounded-lg text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:border-blue-500 whitespace-nowrap"
+                    title="Lihat Standar Kebijakan Mutu Resmi PT. BMS (Drilling & Workover)">
+                    <i class="fa-solid fa-award text-amber-500 text-[10px]"></i>
+                    <span>Kebijakan Mutu</span>
                 </button>
 
                 <button type="button" onclick="openModalTargetRau()"
-                    class="dr-action-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:border-amber-500 shadow-xs" title="Konfigurasi Ambang Batas Target KPI Kebijakan Mutu (RAU 99/98/90% & Unpaid 16h)">
-                    <i class="fa-solid fa-bullseye text-amber-500"></i>
-                    <span>Target KPI: <strong class="tabular-nums font-mono"><?= number_format($targetReliability, 0) ?>/<?= number_format($targetAvailability, 0) ?>/<?= number_format($targetUtilization, 0) ?>%</strong></span>
+                    class="dr-action-secondary !h-9 !px-3 rounded-lg text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:border-amber-500 whitespace-nowrap"
+                    title="Konfigurasi Ambang Batas Target KPI Kebijakan Mutu (RAU 99/98/90% & Unpaid 16h)">
+                    <i class="fa-solid fa-bullseye text-amber-500 text-[10px]"></i>
+                    <span>Target: <strong class="tabular-nums font-mono"><?= number_format($targetReliability, 0) ?>/<?= number_format($targetAvailability, 0) ?>/<?= number_format($targetUtilization, 0) ?>%</strong></span>
                 </button>
 
                 <button type="button" onclick="openExportModal()"
-                    class="h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-md transition cursor-pointer">
-                    <i class="fa-solid fa-file-excel"></i>
-                    <span>Download Excel (.xlsx)</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
+                    class="!h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-file-excel text-[10px]"></i>
+                    <span>Download Excel</span>
+                    <i class="fa-solid fa-chevron-down text-[8px] opacity-80"></i>
                 </button>
             </div>
         </div>
 
         <!-- Baris Pilih Bulan, Tahun, & Navigasi Cepat Bulan -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <!-- Pilih Bulan (4 Col) -->
             <div class="md:col-span-4">
                 <label for="selectBulan" class="dr-filter-label">
                     <i class="fa-regular fa-calendar text-sky-500 mr-1"></i> Pilih Bulan Laporan
                 </label>
-                <select id="selectBulan" onchange="navigateReport()" class="dr-filter-select">
+                <select id="selectBulan" onchange="navigateReport()" class="dr-filter-select !h-10 !text-[13px] !px-2.5">
                     <?php foreach ($bulanList as $num => $nama): ?>
                         <option value="<?= $num ?>" <?= $bulan == $num ? 'selected' : '' ?>>
-                            Bulan <?= sprintf('%02d', $num) ?> — <?= $nama ?>
+                            <?= sprintf('%02d', $num) ?> — <?= $nama ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -257,7 +263,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                 <label for="selectTahun" class="dr-filter-label">
                     <i class="fa-solid fa-calendar-days text-amber-500 mr-1"></i> Pilih Tahun
                 </label>
-                <select id="selectTahun" onchange="navigateReport()" class="dr-filter-select">
+                <select id="selectTahun" onchange="navigateReport()" class="dr-filter-select !h-10 !text-[13px]">
                     <?php for ($y = 2024; $y <= 2028; $y++): ?>
                         <option value="<?= $y ?>" <?= $tahun == $y ? 'selected' : '' ?>>Tahun <?= $y ?></option>
                     <?php endfor; ?>
@@ -269,132 +275,124 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                 <span class="dr-filter-label">
                     <i class="fa-solid fa-compass text-emerald-500 mr-1"></i> Navigasi Cepat Periode
                 </span>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
                     <a href="<?= base_url("monthly-report/{$prevBulan}/{$prevTahun}") ?>"
-                       class="dr-step-btn flex-1 justify-center">
-                        <i class="fa-solid fa-chevron-left text-xs"></i>
-                        <span><?= substr($bulanList[$prevBulan], 0, 3) ?> <?= $prevTahun ?></span>
+                       class="dr-step-btn flex-1 min-w-0 justify-center !h-10 !px-2">
+                        <i class="fa-solid fa-chevron-left text-[10px] shrink-0"></i>
+                        <span class="truncate"><?= substr($bulanList[$prevBulan], 0, 3) ?> <?= $prevTahun ?></span>
                     </a>
                     <button type="button" onclick="navigateReport()"
-                        class="h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 shadow transition cursor-pointer shrink-0">
-                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
-                        <span>Tampilkan</span>
+                        class="!h-10 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11.5px] font-bold flex items-center justify-center gap-1 shadow-sm transition cursor-pointer shrink-0">
+                        <i class="fa-solid fa-magnifying-glass text-[10px]"></i>
+                        <span class="hidden sm:inline">Tampilkan</span>
                     </button>
                     <a href="<?= base_url("monthly-report/{$nextBulan}/{$nextTahun}") ?>"
-                       class="dr-step-btn flex-1 justify-center">
-                        <span><?= substr($bulanList[$nextBulan], 0, 3) ?> <?= $nextTahun ?></span>
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                       class="dr-step-btn flex-1 min-w-0 justify-center !h-10 !px-2">
+                        <span class="truncate"><?= substr($bulanList[$nextBulan], 0, 3) ?> <?= $nextTahun ?></span>
+                        <i class="fa-solid fa-chevron-right text-[10px] shrink-0"></i>
                     </a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ═══ 2. EMPAT KARTU RINGKASAN EKSEKUTIF (BENTO KPI CARDS) ═══ -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <!-- ═══ 2. EMPAT KARTU RINGKASAN EKSEKUTIF (COMPACT 3-BARIS) ═══ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+
+        <?php
+        // Evaluasi status vs target sekali, dipakai semua card (tanpa query tambahan).
+        $okRel = ($avgReliability * 100) >= $targetReliability;
+        $okAvl = ($avgAvailability * 100) >= $targetAvailability;
+        $okUtl = ($avgUtilization * 100) >= $targetUtilization;
+        $okCol = 'text-emerald-600 dark:text-emerald-400';
+        $badCol = 'text-red-600 dark:text-rose-400';
+        ?>
+
         <!-- Card 1: Indeks RAU Rata-Rata Armada -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
-                        Rata-Rata Indeks RAU Armada
-                    </span>
-                    <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black tabular-nums <?= ($avgReliability * 100) >= $targetReliability ? 'text-emerald-500 dark:text-emerald-400' : 'text-red-500 dark:text-rose-400' ?>">
-                            <?= number_format($avgReliability * 100, 1) ?>%
-                        </span>
-                        <span class="text-xs font-bold" style="color: var(--muted-foreground);" title="Target Mutu: &ge; <?= (int)$targetReliability ?>%">Reliability (&ge;<?= (int)$targetReliability ?>%)</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0 shadow-xs">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
+        <div class="dr-stat-card px-4 py-3.5 flex flex-col h-full min-h-[138px]">
+            <div class="flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-shield-halved text-[10px] text-emerald-500"></i>
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                    Indeks RAU Armada
+                </span>
             </div>
-            <!-- Sub-Grid Rapi untuk Availability & Utilization Tanpa Berhimpitan -->
-            <div class="mt-3 pt-2.5 border-t border-[var(--border)] grid grid-cols-2 gap-2 text-xs font-num">
-                <div class="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex flex-col justify-between">
-                    <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate">Availability (&ge;<?= (int)$targetAvailability ?>%)</span>
-                    <span class="text-xs font-black tabular-nums mt-0.5 <?= ($avgAvailability * 100) >= $targetAvailability ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-rose-400' ?>"><?= number_format($avgAvailability * 100, 1) ?>%</span>
-                </div>
-                <div class="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex flex-col justify-between">
-                    <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate">Utilization (&ge;<?= (int)$targetUtilization ?>%)</span>
-                    <span class="text-xs font-black tabular-nums mt-0.5 <?= ($avgUtilization * 100) >= $targetUtilization ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-rose-400' ?>"><?= number_format($avgUtilization * 100, 1) ?>%</span>
-                </div>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold tabular-nums <?= $okRel ? $okCol : $badCol ?>">
+                    <?= number_format($avgReliability * 100, 1) ?>%
+                </span>
+                <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Reliability</span>
+            </div>
+            <div class="flex flex-wrap items-center content-start gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-[var(--muted-foreground)] flex-wrap mt-auto pt-2 border-t border-[var(--border)]">
+                <span>AVL: <strong class="<?= $okAvl ? $okCol : $badCol ?>"><?= number_format($avgAvailability * 100, 1) ?>%</strong> <span class="opacity-70">(&ge;<?= (int)$targetAvailability ?>%)</span></span>
+                <span class="opacity-40">&bull;</span>
+                <span>UTL: <strong class="<?= $okUtl ? $okCol : $badCol ?>"><?= number_format($avgUtilization * 100, 1) ?>%</strong> <span class="opacity-70">(&ge;<?= (int)$targetUtilization ?>%)</span></span>
             </div>
         </div>
 
-        <!-- Card 2: Total Realisasi Revenue vs Target (ODR Utama + WO Tambahan) -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
-            <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
-                        Total Estimasi Revenue (ODR + WO)
-                    </span>
-                    <div class="text-lg sm:text-xl font-black text-amber-500 mt-1.5 font-num truncate" title="Total Estimasi: Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?> (ODR: Rp <?= number_format($totRevOdr ?? $totRevActual, 0, ',', '.') ?> + WO: Rp <?= number_format($totRevWo ?? 0, 0, ',', '.') ?>)">
-                        Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 shrink-0">
-                    <i class="fa-solid fa-sack-dollar"></i>
-                </div>
+        <!-- Card 2: Total Realisasi Revenue vs Target (ODR + WO) -->
+        <div class="dr-stat-card px-4 py-3.5 flex flex-col h-full min-h-[138px]">
+            <div class="flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-sack-dollar text-[10px] text-amber-500"></i>
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                    Estimasi Revenue (ODR + WO)
+                </span>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex flex-col gap-1 text-[11px] font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <div class="flex items-center justify-between">
-                    <span>ODR: <strong class="text-slate-200">Rp <?= number_format(($totRevOdr ?? $totRevActual) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
-                    <span>WO: <strong class="text-purple-400">Rp <?= number_format(($totRevWo ?? 0) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
-                </div>
-                <div class="flex items-center justify-between text-[10.5px]">
-                    <span class="truncate">Target: <strong>Rp <?= number_format($totRevTarget / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
-                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-500 font-bold"><?= $revPct ?>%</span>
-                </div>
+            <div class="flex items-baseline gap-1.5 min-w-0">
+                <span class="text-2xl font-bold tabular-nums text-amber-500 truncate"
+                      title="Total Estimasi: Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?>">
+                    Rp <?= number_format($totRevGrandTotal ?? $totRevActual, 0, ',', '.') ?>
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center content-start gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-[var(--muted-foreground)] mt-auto pt-2 border-t border-[var(--border)]">
+                <span>ODR: <strong class="text-[var(--foreground)]">Rp <?= number_format(($totRevOdr ?? $totRevActual) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                <span class="opacity-40">&bull;</span>
+                <span>WO: <strong class="text-purple-600 dark:text-purple-400">Rp <?= number_format(($totRevWo ?? 0) / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                <span class="opacity-40">&bull;</span>
+                <span>Target: <strong>Rp <?= number_format($totRevTarget / 1_000_000_000, 2, ',', '.') ?>M</strong></span>
+                <span class="opacity-40">&bull;</span>
+                <span>Capaian: <strong class="<?= $revPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' ?>"><?= number_format($revPct, 1) ?>%</strong></span>
             </div>
         </div>
 
         <!-- Card 3: Total Sumur & Jam Produktif -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
-                        Total Sumur &amp; Jam Produktif
-                    </span>
-                    <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black text-sky-500">
-                            <?= number_format($totWell, 0, ',', '.') ?>
-                        </span>
-                        <span class="text-xs font-bold" style="color: var(--muted-foreground);">Sumur (Well Job)</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-500 shrink-0">
-                    <i class="fa-solid fa-oil-well"></i>
-                </div>
+        <div class="dr-stat-card px-4 py-3.5 flex flex-col h-full min-h-[138px]">
+            <div class="flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-oil-well text-[10px] text-sky-500"></i>
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                    Total Sumur &amp; Jam Produktif
+                </span>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>OPS: <strong class="text-emerald-500"><?= number_format($totOps, 1) ?>j</strong></span>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold tabular-nums text-sky-500">
+                    <?= number_format($totWell, 0, ',', '.') ?>
+                </span>
+                <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Sumur (Well Job)</span>
+            </div>
+            <div class="flex flex-wrap items-center content-start gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-[var(--muted-foreground)] flex-wrap mt-auto pt-2 border-t border-[var(--border)]">
+                <span>OPS: <strong class="text-emerald-600 dark:text-emerald-400"><?= number_format($totOps, 1) ?>j</strong></span>
+                <span class="opacity-40">&bull;</span>
                 <span>MIRU: <strong class="text-sky-500"><?= number_format($totMiru, 1) ?>j</strong> (<?= $productivePctAll ?>%)</span>
             </div>
         </div>
 
         <!-- Card 4: Total Downtime (SBWC & Unpaid) -->
-        <div class="dr-stat-card p-4 sm:p-5 relative overflow-hidden">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider block" style="color: var(--muted-foreground);">
-                        Total Downtime / NPT Armada
-                    </span>
-                    <div class="flex items-baseline gap-2 mt-1.5 font-num">
-                        <span class="text-2xl sm:text-3xl font-black tabular-nums <?= $dtHoursAll > 0.001 ? 'text-red-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>">
-                            <?= number_format($dtHoursAll, 2) ?>
-                        </span>
-                        <span class="text-xs font-bold" style="color: var(--muted-foreground);">Jam (<?= $dtPctAll ?>%)</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-500 shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                </div>
+        <div class="dr-stat-card px-4 py-3.5 flex flex-col h-full min-h-[138px]">
+            <div class="flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-triangle-exclamation text-[10px] text-rose-500"></i>
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                    Total Downtime / NPT
+                </span>
             </div>
-            <div class="mt-3 pt-2.5 border-t flex items-center justify-between text-xs font-num" style="border-color: var(--border); color: var(--muted-foreground);">
-                <span>SBWC: <strong class="tabular-nums <?= $totSbwc > 0.001 ? 'text-red-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totSbwc, 2) ?>j</strong></span>
-                <span>UNPAID: <strong class="tabular-nums <?= $totUnpaid > 0.001 ? 'text-red-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totUnpaid, 2) ?>j</strong></span>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold tabular-nums <?= $dtHoursAll > 0.001 ? 'text-red-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>">
+                    <?= number_format($dtHoursAll, 2) ?>
+                </span>
+                <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Jam (<?= $dtPctAll ?>%)</span>
+            </div>
+            <div class="flex flex-wrap items-center content-start gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-[var(--muted-foreground)] mt-auto pt-2 border-t border-[var(--border)]">
+                <span>SBWC: <strong class="<?= $totSbwc > 0.001 ? 'text-red-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totSbwc, 2) ?>j</strong></span>
+                <span class="opacity-40">&bull;</span>
+                <span>UNPAID: <strong class="<?= $totUnpaid > 0.001 ? 'text-red-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totUnpaid, 2) ?>j</strong></span>
             </div>
         </div>
     </div>
@@ -567,7 +565,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                                     <span><?= esc($s['kode']) ?></span>
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-muted-foreground opacity-70"></i>
                                 </a>
-                                <span class="text-xs font-semibold text-[var(--muted-foreground)]">â€” <?= esc($s['nama_rig'] ?? $s['kode']) ?></span>
+                                <span class="text-xs font-semibold text-[var(--muted-foreground)]">&mdash; <?= esc($s['nama_rig'] ?? $s['kode']) ?></span>
                                 <?php if (!empty($s['has_yearly_mtc'])): ?>
                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase font-mono bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 inline-flex items-center gap-1" title="Yearly Maintenance di Yard BMS">
                                         <i class="fa-solid fa-screwdriver-wrench text-[8px]"></i> MTC

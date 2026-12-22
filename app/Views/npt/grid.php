@@ -277,9 +277,9 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
     z-index: 10;
     background-color: var(--card);
     font-weight: 800;
-    width: 70px;
-    min-width: 70px;
-    max-width: 80px;
+    width: 92px;
+    min-width: 92px;
+    max-width: 100px;
     padding: 2px 5px !important;
     font-size: 9px;
 }
@@ -324,41 +324,6 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
     height: 26px !important;
 }
 
-/* Rig Pills Scroll Container */
-.rig-pills-scroll {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding-bottom: 3px;
-    scrollbar-width: thin;
-}
-.rig-pill-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 8px;
-    font-size: 10px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background-color: var(--card);
-    color: var(--muted-foreground);
-    transition: all 0.14s ease;
-    text-decoration: none;
-}
-.rig-pill-item:hover {
-    color: var(--foreground);
-    border-color: #0284c7;
-}
-.rig-pill-item.is-selected {
-    background-color: #0284c7 !important;
-    color: #ffffff !important;
-    border-color: #0284c7 !important;
-    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
-}
-
 /* ═══ Modal Styling (Non-Scrollable & Focused Dead-Center) ═══ */
 .npt-modal-backdrop {
     position: fixed !important;
@@ -401,6 +366,287 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
     overflow: hidden !important;
     margin: auto;
 }
+
+/* ═══ Mini Bar Chart Harian (Tgl 01–31) ═══ */
+/* Track punya tinggi PASTI (px) supaya segmen ber-% tidak kolaps. */
+.npt-chart-shell {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+}
+.npt-chart-axiscol {
+    position: relative;
+    height: 168px;
+    margin-top: 16px;
+    font-size: 8.5px;
+    line-height: 1;
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    text-align: right;
+    flex: 0 0 26px;
+}
+/* Label sumbu Y menempel pada posisi gridline-nya (top dihitung dari skala). */
+.npt-chart-axiscol span {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    white-space: nowrap;
+}
+.npt-chart-body { flex: 1 1 auto; min-width: 0; }
+.npt-chart-plot {
+    position: relative;
+    height: 184px;            /* 168px trek + 16px ruang label angka */
+    padding-top: 16px;
+}
+.npt-chart-glyphs {
+    position: relative;
+    height: 168px;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+}
+.npt-gridline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed var(--border);
+    pointer-events: none;
+    z-index: 0;
+}
+.npt-gridline.is-base { border-top-style: solid; }
+.npt-chart-grid {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 168px;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+}
+.npt-chart-col {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+    position: relative;
+    border-radius: 3px;
+    transition: background-color 0.12s ease;
+}
+.npt-chart-col:hover { background-color: rgba(2, 132, 199, 0.08); }
+.npt-chart-col:focus-visible { outline: 2px solid #0284c7; outline-offset: 1px; }
+.npt-chart-val {
+    font-size: 9px;
+    line-height: 1;
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+    color: var(--foreground);
+    opacity: 0.75;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.npt-chart-bar {
+    width: 100%;
+    max-width: 22px;
+    border-radius: 2px;
+    background: #e11d48;
+    min-height: 1px;
+    transition: opacity 0.12s ease, filter 0.12s ease;
+}
+.npt-chart-bar.is-zero { background: var(--border); }
+/* Stacked: segmen bawah = UNPAID (rose), atas = SBWC (sky). */
+.npt-chart-stack {
+    width: 100%;
+    max-width: 22px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-shrink: 0;
+}
+.npt-chart-stack .npt-chart-bar { max-width: none; }
+.npt-chart-bar.seg-unpaid { background: #e11d48; border-radius: 0; }
+.npt-chart-bar.seg-sbwc   { background: #0284c7; border-radius: 0; }
+.npt-chart-bar.seg-top    { border-radius: 2px 2px 0 0; }
+.npt-chart-bar.seg-bottom { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; }
+.npt-chart-col.is-selected .npt-chart-bar { filter: brightness(1.25); }
+.npt-chart-col.is-selected { background-color: rgba(225, 29, 72, 0.14); }
+.npt-chart-col.is-dimmed .npt-chart-bar { opacity: 0.28; }
+.npt-chart-days {
+    display: flex;
+    gap: 2px;
+    margin-top: 4px;
+}
+.npt-chart-dayslot {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+}
+.npt-chart-day {
+    font-size: 9px;
+    line-height: 1;
+    font-family: ui-monospace, monospace;
+    color: var(--muted-foreground);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.npt-chart-dayslot.has-npt .npt-chart-day { color: var(--foreground); }
+.npt-chart-dayslot.is-selected .npt-chart-day { color: #e11d48; }
+@media (max-width: 640px) {
+    .npt-chart-day { font-size: 7.5px; }
+    .npt-chart-days, .npt-chart-grid, .npt-chart-glyphs { gap: 1px; }
+}
+.npt-chart-axis {
+    display: flex;
+    align-items: flex-end;
+    border-top: 1px solid var(--border);
+    margin-top: -1px;
+}
+.npt-chart-tip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.35);
+    padding: 5px 8px;
+    font-size: 10px;
+    line-height: 1.45;
+    white-space: nowrap;
+    z-index: 40;
+    pointer-events: none;
+    color: var(--foreground);
+}
+.npt-chart-tip strong { font-family: ui-monospace, monospace; }
+
+/* ═══ Tabel Kejadian NPT (scannable) ═══ */
+.npt-ev-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; }
+.npt-ev-table thead th {
+    background-color: var(--secondary);
+    color: var(--muted-foreground);
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.npt-ev-table tbody td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    color: var(--foreground);
+}
+.npt-ev-table tbody tr:hover { background-color: rgba(2, 132, 199, 0.05); }
+.npt-ev-table tbody tr.is-selected { background-color: rgba(225, 29, 72, 0.09); }
+.npt-ev-table tbody tr.is-zero { opacity: 0.45; }
+.npt-dur-track {
+    height: 3px;
+    border-radius: 2px;
+    background-color: var(--border);
+    overflow: hidden;
+    margin-top: 3px;
+    width: 100%;
+    max-width: 64px;
+}
+.npt-dur-fill { height: 100%; background: #e11d48; border-radius: 2px; }
+.npt-pill {
+    display: inline-block;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    background-color: rgba(225, 29, 72, 0.1);
+    color: #be123c;
+    border: 1px solid rgba(225, 29, 72, 0.22);
+}
+:root[data-theme="dark"] .npt-pill { color: #fb7185; }
+.npt-pill.is-sbwc {
+    background-color: rgba(2, 132, 199, 0.1);
+    color: #0369a1;
+    border-color: rgba(2, 132, 199, 0.22);
+}
+:root[data-theme="dark"] .npt-pill.is-sbwc { color: #38bdf8; }
+.npt-toggle-wrap {
+    display: inline-flex;
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+}
+.npt-toggle-btn {
+    padding: 6px 12px;
+    min-height: 30px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+    background: none;
+}
+.npt-toggle-btn:hover { color: var(--foreground); }
+.npt-toggle-btn.is-active {
+    background-color: var(--card) !important;
+    color: var(--foreground) !important;
+    border-color: var(--border) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.npt-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 30px 16px;
+    text-align: center;
+}
+.npt-empty-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #10b981;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+.npt-excel-collapse > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.npt-excel-collapse > summary:hover { color: var(--foreground); border-color: #0284c7; }
+.npt-excel-collapse > summary::-webkit-details-marker { display: none; }
+.npt-excel-collapse[open] > summary { margin-bottom: 8px; }
 </style>
 
 <div class="space-y-3 pb-8">
@@ -790,28 +1036,24 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
     <!-- VIEW 2: RINCIAN PER RIG (LEMBAR RIG PERSIS EXCEL) -->
     <!-- ══════════════════════════════════════════════════════════════ -->
     <div id="viewRigDetailSheet" class="space-y-3 <?= $activeView === 'rig' ? '' : 'hidden' ?>">
-        <!-- Rig Selector Carousel (18 Rig Pills - Compact) -->
-        <div class="npt-clean-card p-2 sm:p-2.5">
-            <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[9px] font-extrabold uppercase tracking-wider text-[var(--muted-foreground)]">
-                    Pilih Lembar Rig:
-                </span>
-                <span class="text-[10px] text-[var(--muted-foreground)] font-mono">
-                    Total: <strong class="text-sky-500">18 Rig</strong>
-                </span>
-            </div>
-            <div class="rig-pills-scroll">
+        <!-- Rig Selector (dropdown sederhana, tanpa card) -->
+        <div class="flex flex-wrap items-center gap-2">
+            <label for="nptRigPicker" class="text-[9px] font-extrabold uppercase tracking-wider text-[var(--muted-foreground)]">
+                Pilih Lembar Rig
+            </label>
+            <select id="nptRigPicker"
+                class="npt-control-box px-2.5 py-1.5 text-xs font-bold cursor-pointer min-w-[180px] max-w-full"
+                onchange="if (this.value) location.href = this.value;">
                 <?php foreach ($rigBadges as $rb): ?>
-                <?php $isSelected = ($rb['id'] == $rigId); ?>
-                <a href="<?= base_url("npt/{$rb['id']}/{$bulan}/{$tahun}?view=rig") ?>"
-                    class="rig-pill-item <?= $isSelected ? 'is-selected' : '' ?>">
-                    <span><?= esc($rb['clean_code']) ?></span>
-                    <span class="text-[9px] px-1 py-0 rounded-full font-mono <?= $isSelected ? 'bg-white/20 text-white' : ($rb['total_hrs'] > 0 ? 'bg-sky-500/15 text-sky-500 font-bold' : 'opacity-40') ?>">
-                        <?= number_format($rb['total_hrs'], 1) ?>j
-                    </span>
-                </a>
+                <option value="<?= base_url("npt/{$rb['id']}/{$bulan}/{$tahun}?view=rig") ?>"
+                    <?= $rb['id'] == $rigId ? 'selected' : '' ?>>
+                    <?= esc($rb['clean_code']) ?> &mdash; <?= number_format($rb['total_hrs'], 1) ?> jam
+                </option>
                 <?php endforeach; ?>
-            </div>
+            </select>
+            <span class="ml-auto text-[10px] text-[var(--muted-foreground)] font-mono">
+                Total: <strong class="text-sky-500"><?= count($rigBadges) ?> Rig</strong>
+            </span>
         </div>
 
         <!-- Rig Sheet Header Banner & Mini Stats (Compact) -->
@@ -832,41 +1074,340 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
 
             <!-- Mini Summary Rig Ini -->
             <div class="flex flex-wrap items-center gap-1.5">
-                <div class="npt-sub-panel px-2.5 py-1 text-center">
-                    <span class="text-[8.5px] uppercase font-bold text-[var(--muted-foreground)] block">Total NPT</span>
-                    <span class="text-xs font-black font-mono text-amber-500" id="statRigTotalHrs">
+                <div class="npt-sub-panel px-3 py-1.5 text-center min-w-[62px]">
+                    <span class="text-[9px] uppercase font-bold text-[var(--muted-foreground)] block leading-tight">Total NPT</span>
+                    <span class="text-[13px] font-black font-mono text-amber-500 leading-tight" id="statRigTotalHrs">
                         <?= number_format($selectedRigTotalHrs, 2) ?>j
                     </span>
                 </div>
-                <div class="npt-sub-panel px-2.5 py-1 text-center">
-                    <span class="text-[8.5px] uppercase font-bold text-rose-500 block">Unpaid</span>
-                    <span class="text-xs font-black font-mono text-rose-500" id="statRigUnpaidHrs">
+                <div class="npt-sub-panel px-3 py-1.5 text-center min-w-[62px]">
+                    <span class="text-[9px] uppercase font-bold text-rose-500 block leading-tight">Unpaid</span>
+                    <span class="text-[13px] font-black font-mono text-rose-500 leading-tight" id="statRigUnpaidHrs">
                         <?= number_format($selectedRigUnpaid, 2) ?>j
                     </span>
                 </div>
-                <div class="npt-sub-panel px-2.5 py-1 text-center">
-                    <span class="text-[8.5px] uppercase font-bold text-sky-500 block">SBWC</span>
-                    <span class="text-xs font-black font-mono text-sky-500" id="statRigSbwcHrs">
+                <div class="npt-sub-panel px-3 py-1.5 text-center min-w-[62px]">
+                    <span class="text-[9px] uppercase font-bold text-sky-500 block leading-tight">SBWC</span>
+                    <span class="text-[13px] font-black font-mono text-sky-500 leading-tight" id="statRigSbwcHrs">
                         <?= number_format($selectedRigSbwc, 2) ?>j
                     </span>
                 </div>
-                <div class="npt-sub-panel px-2.5 py-1 text-center">
-                    <span class="text-[8.5px] uppercase font-bold text-[var(--muted-foreground)] block">Kejadian</span>
-                    <span class="text-xs font-black font-mono text-[var(--foreground)]" id="statRigEventsCount">
-                        <?= $selectedRigEventsCount ?> Hari
+                <div class="npt-sub-panel px-3 py-1.5 text-center min-w-[62px]">
+                    <span class="text-[9px] uppercase font-bold text-[var(--muted-foreground)] block leading-tight">Kejadian</span>
+                    <span class="text-[13px] font-black font-mono text-[var(--foreground)] leading-tight" id="statRigEventsCount">
+                        <?= (int)$selectedRigEventsCount ?> Hari
                     </span>
                 </div>
 
                 <button type="button" onclick="openNptEventModal(<?= $rigId ?>)"
-                    class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition flex items-center gap-1 cursor-pointer ml-1">
+                    class="px-3 py-2 rounded-lg text-[11.5px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer ml-1 min-h-[34px]">
                     <i class="fa-solid fa-plus text-[9px]"></i>
-                    <span>+ Catat NPT</span>
+                    <span>Catat NPT</span>
                 </button>
             </div>
         </div>
 
+        <!-- ═══ MINI BAR CHART HARIAN + TABEL KEJADIAN (scannable) ═══ -->
+        <?php
+        // Peta per tanggal: total jam + jumlah kejadian + label kategori.
+        // Sumber sama dengan tabel Excel di bawah (tidak ada perhitungan baru).
+        $evByDay = [];
+        foreach ($rigSheetEvents as $ev) {
+            $evByDay[(int)date('j', strtotime($ev['tanggal']))] = $ev;
+        }
+        $maxDayHrs = 0.0;
+        foreach ($evByDay as $ev) {
+            $maxDayHrs = max($maxDayHrs, (float)$ev['total_hrs']);
+        }
+        $logHarianBase = base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}");
+        $labelKategori = static function (array $ev): array {
+            // Ambil label kategori unik dari entries_raw; fallback ke pembagian UNPAID/SBWC.
+            $labels = [];
+            foreach (($ev['entries_raw'] ?? []) as $raw) {
+                $nama = trim((string)($raw['nama_kategori'] ?? ''));
+                if ($nama === '' && !empty($raw['third_party_id'])) {
+                    $nama = trim((string)($raw['nama_tp'] ?? '')) ?: '3rd Party';
+                }
+                $isUnpaid = in_array((int)($raw['kategori_id'] ?? 0), [1, 2], true);
+                if ($nama !== '') {
+                    $labels[$nama . '|' . ($isUnpaid ? 'u' : 's')] = [$nama, $isUnpaid];
+                }
+            }
+            if (empty($labels)) {
+                if ((float)$ev['total_unpaid'] > 0) { $labels['UNPAID|u'] = ['UNPAID', true]; }
+                if ((float)$ev['total_sbwc'] > 0)   { $labels['SBWC|s']  = ['SBWC', false]; }
+            }
+            return array_values($labels);
+        };
+        ?>
+
+        <div class="npt-clean-card p-3 sm:p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-extrabold uppercase tracking-wide text-[var(--foreground)]">
+                        Peta Downtime Harian
+                    </span>
+                    <span class="text-[10px] text-[var(--muted-foreground)] font-mono">
+                        <?= count($evByDay) ?> hari kejadian · maks <?= number_format($maxDayHrs, 1) ?> jam
+                    </span>
+                </div>
+                <button type="button" id="btnNptFilterReset" onclick="nptResetDayFilter()"
+                    class="hidden px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/30 hover:bg-rose-500/20 transition cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1"></i>Reset Filter
+                </button>
+            </div>
+
+            <!-- Bar chart 1..31: tinggi px eksplisit, skala Y tetap, anti-collapse -->
+            <?php
+            $trackPx = 168;                              // tinggi trek batang
+            $yScale  = max(24.0, $maxDayHrs);            // skala Y minimal 24 jam
+            $yTicks  = [24, 18, 12, 6, 0];               // label sumbu Y
+            ?>
+            <div class="relative" id="nptChartWrap">
+                <div class="npt-chart-shell">
+                    <!-- Sumbu Y -->
+                    <div class="npt-chart-axiscol" aria-hidden="true">
+                        <?php foreach ($yTicks as $tk): ?>
+                            <?php if ($tk > $yScale) continue; ?>
+                            <span style="top: <?= number_format(($trackPx - ($tk / $yScale) * $trackPx), 2, '.', '') ?>px;"><?= $tk ?>j</span>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="npt-chart-body">
+                        <div class="npt-chart-plot">
+                            <!-- Gridline horizontal + label skala -->
+                            <?php foreach ($yTicks as $tk): ?>
+                                <?php if ($tk > $yScale) continue; ?>
+                                <div class="npt-gridline <?= $tk === 0 ? 'is-base' : '' ?>"
+                                     style="top: calc(16px + <?= number_format(($trackPx - ($tk / $yScale) * $trackPx), 2, '.', '') ?>px);"></div>
+                            <?php endforeach; ?>
+
+                            <div class="npt-chart-grid" role="group" aria-label="Grafik downtime harian">
+                                <?php for ($d = 1; $d <= $daysInMonth; $d++):
+                                    $ev  = $evByDay[$d] ?? null;
+                                    $hrs = $ev ? (float)$ev['total_hrs'] : 0.0;
+                                    $unp = $ev ? (float)$ev['total_unpaid'] : 0.0;
+                                    $sbw = $ev ? (float)$ev['total_sbwc'] : 0.0;
+                                    $cnt = $ev ? count($ev['entries_raw'] ?? []) : 0;
+                                    if ($cnt === 0 && $ev && $hrs > 0) { $cnt = 1; }
+
+                                    // Tinggi px langsung dari rasio jam → trek. Tidak bergantung % parent.
+                                    $unpPx = $unp > 0.0001 ? max(2.0, ($unp / $yScale) * $trackPx) : 0.0;
+                                    $sbwPx = $sbw > 0.0001 ? max(2.0, ($sbw / $yScale) * $trackPx) : 0.0;
+                                    $hasUnp = $unpPx > 0;
+                                    $hasSbw = $sbwPx > 0;
+
+                                    $tipTxt = $ev
+                                        ? sprintf('Tanggal %02d · total %s jam · UNPAID %s jam · SBWC %s jam', $d, number_format($hrs, 2), number_format($unp, 2), number_format($sbw, 2))
+                                        : sprintf('Tanggal %02d · tidak ada NPT', $d);
+                                ?>
+                                <button type="button"
+                                    class="npt-chart-col <?= $hrs > 0 ? 'has-npt' : 'is-empty' ?>"
+                                    data-day="<?= $d ?>"
+                                    data-hrs="<?= number_format($hrs, 2, '.', '') ?>"
+                                    data-unpaid="<?= number_format($unp, 2, '.', '') ?>"
+                                    data-sbwc="<?= number_format($sbw, 2, '.', '') ?>"
+                                    data-cnt="<?= $cnt ?>"
+                                    onclick="nptFilterDay(<?= $d ?>)"
+                                    aria-label="<?= esc($tipTxt) ?>"
+                                    aria-pressed="false">
+                                    <?php if ($hrs > 0): ?>
+                                    <span class="npt-chart-tip hidden" data-tip>
+                                        <strong>Tanggal <?= sprintf('%02d', $d) ?></strong><br>
+                                        Total: <strong><?= number_format($hrs, 2) ?></strong> jam<br>
+                                        <span style="color:#e11d48">&#9632;</span> UNPAID: <strong><?= number_format($unp, 2) ?></strong> jam<br>
+                                        <span style="color:#0284c7">&#9632;</span> SBWC: <strong><?= number_format($sbw, 2) ?></strong> jam
+                                    </span>
+                                    <span class="npt-chart-val"><?= $hrs >= 10 ? number_format($hrs, 0) : number_format($hrs, 1) ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!$hasUnp && !$hasSbw): ?>
+                                    <span class="npt-chart-bar is-zero" style="height: 2px;"></span>
+                                    <?php else: ?>
+                                        <!-- column-reverse: anak PERTAMA = paling bawah → UNPAID dulu, SBWC di atasnya -->
+                                        <span class="npt-chart-stack">
+                                            <?php if ($hasUnp): ?>
+                                            <span class="npt-chart-bar seg-unpaid <?= $hasSbw ? 'seg-bottom' : 'seg-top seg-bottom' ?>"
+                                                  style="height: <?= number_format($unpPx, 2, '.', '') ?>px;"></span>
+                                            <?php endif; ?>
+                                            <?php if ($hasSbw): ?>
+                                            <span class="npt-chart-bar seg-sbwc <?= $hasUnp ? 'seg-top' : 'seg-top seg-bottom' ?>"
+                                                  style="height: <?= number_format($sbwPx, 2, '.', '') ?>px;"></span>
+                                            <?php endif; ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </button>
+                                <?php endfor; ?>
+                            </div>
+                        </div>
+
+                        <!-- Label tanggal, sejajar kolom -->
+                        <div class="npt-chart-days" aria-hidden="true">
+                            <?php for ($d = 1; $d <= $daysInMonth; $d++):
+                                $hasNpt = isset($evByDay[$d]) && (float)$evByDay[$d]['total_hrs'] > 0;
+                            ?>
+                            <span class="npt-chart-dayslot <?= $hasNpt ? 'has-npt' : '' ?>" data-day-label="<?= $d ?>">
+                                <span class="npt-chart-day"><?= sprintf('%02d', $d) ?></span>
+                            </span>
+                            <?php endfor; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9.5px] text-[var(--muted-foreground)] pt-1.5 border-t border-[var(--border)]">
+                <span class="flex items-center gap-1.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-sm" style="background:#e11d48"></span>
+                    UNPAID
+                </span>
+                <span class="flex items-center gap-1.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-sm" style="background:#0284c7"></span>
+                    SBWC
+                </span>
+                <span class="flex items-center gap-1.5">
+                    <span class="inline-block w-2.5 h-2.5 rounded-sm" style="background:var(--border)"></span>
+                    Operasi normal (0 jam)
+                </span>
+                <span class="ml-auto">Klik batang tanggal untuk menyorot baris tabel</span>
+            </div>
+        </div>
+
+        <!-- ═══ TABEL KEJADIAN NPT ═══ -->
+        <div class="npt-clean-card p-3 sm:p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-extrabold uppercase tracking-wide text-[var(--foreground)]">
+                        Kejadian NPT
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-mono bg-rose-500/10 text-rose-500 font-bold" id="badgeKejadianCount">
+                        <?= count($rigSheetEvents) ?> hari
+                    </span>
+                </div>
+
+                <div class="npt-toggle-wrap" role="group" aria-label="Filter hari">
+                    <button type="button" id="btnNptOnlyActive" onclick="nptSetDayMode('active')"
+                        class="npt-toggle-btn is-active" aria-pressed="true">Hanya Ada NPT</button>
+                    <button type="button" id="btnNptAllDays" onclick="nptSetDayMode('all')"
+                        class="npt-toggle-btn" aria-pressed="false">Semua Hari (1–<?= $daysInMonth ?>)</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="npt-ev-table" id="tableNptEvents">
+                    <thead>
+                        <tr>
+                            <th style="width:56px">Tanggal</th>
+                            <th class="hidden sm:table-cell">Lokasi / Well</th>
+                            <th style="width:112px">Durasi</th>
+                            <th>Kategori</th>
+                            <th class="hidden md:table-cell text-right" style="width:74px">Unpaid</th>
+                            <th class="hidden md:table-cell text-right" style="width:74px">SBWC</th>
+                            <th style="width:88px" class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="nptEventsBody">
+                        <?php
+                        // Hari tanpa kejadian, dipakai tombol "Semua Hari" (dirender di server, JS hanya toggle).
+                        $emptyDayRow = static function (int $d) use ($bulan, $tahun, $logHarianBase): string {
+                            $label = date('d-M-Y', strtotime(sprintf('%04d-%02d-%02d', $tahun, $bulan, $d)));
+                            return '<tr class="npt-row-empty is-zero" data-day="' . $d . '" data-empty="1" hidden>'
+                                . '<td class="font-mono font-bold">' . $label . '</td>'
+                                . '<td class="hidden sm:table-cell text-[var(--muted-foreground)]">—</td>'
+                                . '<td class="font-mono text-[var(--muted-foreground)]">0,00</td>'
+                                . '<td><span class="text-[var(--muted-foreground)] text-[10.5px]">Operasi normal</span></td>'
+                                . '<td class="hidden md:table-cell text-right font-mono text-[var(--muted-foreground)]">—</td>'
+                                . '<td class="hidden md:table-cell text-right font-mono text-[var(--muted-foreground)]">—</td>'
+                                . '<td class="text-right"><a href="' . esc($logHarianBase) . '?tanggal=' . sprintf('%04d-%02d-%02d', $tahun, $bulan, $d) . '" class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-[var(--border)] transition">Buka Log <i class="fa-solid fa-arrow-right text-[8px]"></i></a></td>'
+                                . '</tr>';
+                        };
+                        ?>
+
+                        <?php if (!empty($rigSheetEvents)): ?>
+                            <?php foreach ($rigSheetEvents as $ev):
+                                $dNum    = (int)date('j', strtotime($ev['tanggal']));
+                                $hrs     = (float)$ev['total_hrs'];
+                                $cnt     = count($ev['entries_raw'] ?? []);
+                                $pct     = max(0, min(100, ($hrs / 24) * 100));
+                                $tags    = $labelKategori($ev);
+                                $isUnpaid= (float)$ev['total_unpaid'] > 0;
+                            ?>
+                            <tr data-day="<?= $dNum ?>" data-empty="0">
+                                <td class="font-mono font-bold whitespace-nowrap"><?= esc($ev['tanggal_formatted']) ?></td>
+                                <td class="hidden sm:table-cell max-w-[190px] truncate" title="<?= esc($ev['nama_lokasi']) ?>">
+                                    <?= esc($ev['nama_lokasi']) ?>
+                                </td>
+                                <td>
+                                    <span class="font-mono font-black <?= $isUnpaid ? 'text-rose-500' : 'text-sky-500' ?>"><?= number_format($hrs, 2) ?></span>
+                                    <span class="text-[9.5px] text-[var(--muted-foreground)] font-mono ml-0.5">j</span>
+                                    <div class="npt-dur-track">
+                                        <div class="npt-dur-fill" style="width: <?= number_format($pct, 1, '.', '') ?>%"></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        <?php if (!empty($tags)): ?>
+                                            <?php foreach (array_slice($tags, 0, 3) as $tp): ?>
+                                            <span class="npt-pill <?= $tp[1] ? '' : 'is-sbwc' ?>"><?= esc($tp[0]) ?></span>
+                                            <?php endforeach; ?>
+                                            <?php if (count($tags) > 3): ?>
+                                            <span class="text-[9.5px] text-[var(--muted-foreground)] font-mono">+<?= count($tags) - 3 ?></span>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <span class="npt-pill <?= $isUnpaid ? '' : 'is-sbwc' ?>"><?= $isUnpaid ? 'UNPAID' : 'SBWC' ?></span>
+                                        <?php endif; ?>
+                                        <?php if ($cnt > 1): ?>
+                                        <span class="text-[9.5px] text-[var(--muted-foreground)] font-mono">×<?= $cnt ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                                <td class="hidden md:table-cell text-right font-mono <?= (float)$ev['total_unpaid'] > 0 ? 'text-rose-500 font-bold' : 'text-[var(--muted-foreground)]' ?>">
+                                    <?= (float)$ev['total_unpaid'] > 0 ? number_format((float)$ev['total_unpaid'], 2) : '—' ?>
+                                </td>
+                                <td class="hidden md:table-cell text-right font-mono <?= (float)$ev['total_sbwc'] > 0 ? 'text-sky-500 font-bold' : 'text-[var(--muted-foreground)]' ?>">
+                                    <?= (float)$ev['total_sbwc'] > 0 ? number_format((float)$ev['total_sbwc'], 2) : '—' ?>
+                                </td>
+                                <td class="text-right">
+                                    <a href="<?= esc($logHarianBase) ?>?tanggal=<?= esc($ev['tanggal']) ?>"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-sky-600 hover:bg-sky-500 text-white transition">
+                                        Buka Log <i class="fa-solid fa-arrow-right text-[8px]"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr id="nptEventsEmpty">
+                                <td colspan="7" class="!p-0">
+                                    <div class="npt-empty-state">
+                                        <span class="npt-empty-icon"><i class="fa-solid fa-check"></i></span>
+                                        <p class="text-[12.5px] font-bold text-[var(--foreground)]">Operasi Lancar — Tidak ada kejadian NPT tercatat pada bulan ini</p>
+                                        <p class="text-[10.5px] text-[var(--muted-foreground)] max-w-sm">Seluruh armada rig beroperasi penuh. Downtime tercatat 0 jam untuk periode ini.</p>
+                                        <button type="button" onclick="openNptEventModal(<?= $rigId ?>)"
+                                            class="mt-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                                            <i class="fa-solid fa-plus text-[9px] mr-1"></i>Catat NPT untuk Rig Ini
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+
+                        <?php if (!empty($rigSheetEvents)): ?>
+                            <?php for ($d = 1; $d <= $daysInMonth; $d++): ?>
+                                <?= isset($evByDay[$d]) ? '' : $emptyDayRow($d) ?>
+                            <?php endfor; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- Tabel Lembar Individual Rig Persis Sheet BMS 02..BMS 21 di Excel -->
-        <div class="npt-clean-card p-2.5 sm:p-3 space-y-2">
+        <details class="npt-excel-collapse npt-clean-card p-2.5 sm:p-3">
+            <summary>
+                <i class="fa-solid fa-table-list"></i>
+                <span>Lembar Kerja Excel Lengkap (18 Kolom)</span>
+                <span class="ml-auto text-[9.5px] font-mono font-normal"><?= count($rigSheetEvents) ?> baris</span>
+                <i class="fa-solid fa-chevron-down text-[9px]"></i>
+            </summary>
+        <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-extrabold uppercase text-[var(--foreground)]">
@@ -1086,6 +1627,7 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
                 </table>
             </div>
         </div>
+        </details>
     </div>
 </div>
 <?= $this->endSection() ?>
@@ -1280,6 +1822,110 @@ $exportExcelUrl = base_url("export/npt-all/{$bulan}/{$tahun}");
     const currentTahun = <?= $tahun ?>;
     let activeRigId    = <?= $rigId ?>;
     let currentView    = '<?= $activeView ?>';
+
+    // ═══ Filter hari tabel kejadian NPT (murni tampilan, data dari server) ═══
+    let nptDayMode = 'active';
+    let nptDayFilter = null;
+
+    function nptRows() {
+        const body = document.getElementById('nptEventsBody');
+        return body ? Array.from(body.querySelectorAll('tr[data-day]')) : [];
+    }
+
+    function nptApplyDayVisibility() {
+        let visible = 0;
+        nptRows().forEach(tr => {
+            const day = parseInt(tr.dataset.day, 10);
+            const isEmpty = tr.dataset.empty === '1';
+            let show;
+            if (nptDayFilter !== null) {
+                show = day === nptDayFilter;
+            } else if (nptDayMode === 'all') {
+                show = true;
+            } else {
+                show = !isEmpty;
+            }
+            tr.hidden = !show;
+            tr.classList.toggle('is-selected', show && nptDayFilter !== null);
+            if (show) visible++;
+        });
+
+        const badge = document.getElementById('badgeKejadianCount');
+        if (badge) badge.textContent = visible + ' hari';
+
+        const reset = document.getElementById('btnNptFilterReset');
+        if (reset) reset.classList.toggle('hidden', nptDayFilter === null);
+
+        // Sorot / redupkan batang chart mengikuti pilihan
+        document.querySelectorAll('.npt-chart-col').forEach(col => {
+            const day = parseInt(col.dataset.day, 10);
+            col.classList.toggle('is-selected', nptDayFilter === day);
+            col.classList.toggle('is-dimmed', nptDayFilter !== null && nptDayFilter !== day);
+            col.setAttribute('aria-pressed', nptDayFilter === day ? 'true' : 'false');
+        });
+
+        // Label tanggal ada di baris terpisah; samakan sorotannya.
+        document.querySelectorAll('.npt-chart-dayslot').forEach(slot => {
+            const day = parseInt(slot.dataset.dayLabel, 10);
+            slot.classList.toggle('is-selected', nptDayFilter === day);
+        });
+    }
+
+    function nptFilterDay(day) {
+        nptDayFilter = (nptDayFilter === day) ? null : day;
+        nptApplyDayVisibility();
+    }
+
+    function nptResetDayFilter() {
+        nptDayFilter = null;
+        nptApplyDayVisibility();
+    }
+
+    function nptSetDayMode(mode) {
+        nptDayMode = mode;
+        nptDayFilter = null;
+        const btnActive = document.getElementById('btnNptOnlyActive');
+        const btnAll    = document.getElementById('btnNptAllDays');
+        if (btnActive) {
+            btnActive.classList.toggle('is-active', mode === 'active');
+            btnActive.setAttribute('aria-pressed', mode === 'active' ? 'true' : 'false');
+        }
+        if (btnAll) {
+            btnAll.classList.toggle('is-active', mode === 'all');
+            btnAll.setAttribute('aria-pressed', mode === 'all' ? 'true' : 'false');
+        }
+        nptApplyDayVisibility();
+    }
+
+    // Tooltip chart: tampil saat hover/focus pada batang yang punya NPT.
+    (function initNptChartTooltip() {
+        const wrap = document.getElementById('nptChartWrap');
+        if (!wrap) return;
+
+        const show = (col) => {
+            wrap.querySelectorAll('[data-tip]').forEach(t => t.classList.add('hidden'));
+            const tip = col.querySelector('[data-tip]');
+            if (tip) tip.classList.remove('hidden');
+        };
+        const hide = () => wrap.querySelectorAll('[data-tip]').forEach(t => t.classList.add('hidden'));
+
+        wrap.addEventListener('mouseover', (e) => {
+            const col = e.target.closest('.npt-chart-col');
+            if (col) show(col);
+        });
+        wrap.addEventListener('mouseout', (e) => {
+            if (e.target.closest('.npt-chart-col')) hide();
+        });
+        wrap.addEventListener('focusin', (e) => {
+            const col = e.target.closest('.npt-chart-col');
+            if (col) show(col);
+        });
+        wrap.addEventListener('focusout', hide);
+    })();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('nptEventsBody')) nptApplyDayVisibility();
+    });
 
     function submitPeriodChange(b, y) {
         window.location.href = `<?= base_url('npt') ?>/${activeRigId}/${b}/${y}?view=${currentView}`;

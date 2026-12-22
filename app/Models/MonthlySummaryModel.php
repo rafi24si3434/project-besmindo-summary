@@ -72,6 +72,18 @@ class MonthlySummaryModel extends Model
             ->findAll();
     }
 
+    /**
+     * Versi batch: semua rig dalam satu tahun, satu query. Hasil: [rig_id => rows[]].
+     */
+    public function getAllByRigTahun(int $tahun): array
+    {
+        $map = [];
+        foreach ($this->where('tahun', $tahun)->orderBy('bulan', 'ASC')->findAll() as $row) {
+            $map[(int)$row['rig_id']][] = $row;
+        }
+        return $map;
+    }
+
     public function hitungDanSimpan(int $rig_id, int $bulan, int $tahun): array
     {
         $rigModel = new RigModel($this->db);

@@ -2476,8 +2476,10 @@ class Export extends BaseController
         $row = $rowStart;
         $no = 1;
 
+        $summariesByRigTahun = $this->monthlySummaryModel->getAllByRigTahun($tahun);
+
         foreach ($rigs as $r) {
-            $months     = $this->monthlySummaryModel->getByRigTahun($r['id'], $tahun);
+            $months     = $summariesByRigTahun[(int)$r['id']] ?? [];
             $sumWellJob = 0;
             $sumRevTgt  = 0;
             $sumRevenue = 0;
@@ -2576,80 +2578,19 @@ class Export extends BaseController
      */
     public function rekapNptTahunan(int $tahun)
     {
-        $templateFile = WRITEPATH . 'template' . DIRECTORY_SEPARATOR . 'REKAP_NPT_TAHUN_2026_SYS.xlsx';
-        if (file_exists($templateFile)) {
-            $filename = "REKAP_NPT_TAHUN_{$tahun}_SYS.xlsx";
-            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            header('Content-Disposition: attachment;filename="' . $filename . '"');
-            header('Content-Length: ' . filesize($templateFile));
-            header('Cache-Control: max-age=0');
-            readfile($templateFile);
-            exit;
+        $rigs = (new \App\Models\RigModel())->getRigAktif();
+        $service = new \App\Libraries\NptRekapExportService();
+        $book = $service->build($tahun, $rigs);
+
+        if (ob_get_length()) {
+            ob_end_clean();
         }
-
-        // Fallback generator
-        $jsonFile = WRITEPATH . 'rekap_npt_2026.json';
-        $nptData  = file_exists($jsonFile) ? json_decode(file_get_contents($jsonFile), true) : [];
-
-        $spreadsheet = new Spreadsheet();
-        $sheet       = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('SUMMARY ALL RIG');
-        $sheet->setShowGridLines(true);
-
-        $currRow = 1;
-        foreach ($nptData['months'] ?? [] as $mNum => $mData) {
-            $sheet->setCellValue("A{$currRow}", $mData['title']);
-            $sheet->getStyle("A{$currRow}")->getFont()->setName('Calibri')->setSize(13)->setBold(true)->getColor()->setRGB(self::COLOR_NAVY);
-            $currRow++;
-
-            $sheet->setCellValue("A{$currRow}", 'NO');
-            $sheet->setCellValue("B{$currRow}", 'NAME RIG');
-            $sheet->setCellValue("C{$currRow}", 'UNPAID');
-            $sheet->setCellValue("E{$currRow}", 'STAND BY WITH CREW ( SBWC )');
-            $sheet->setCellValue("AG{$currRow}", 'TOTAL (HRS)');
-            $sheet->setCellValue("AH{$currRow}", 'REMARK UNPAID');
-
-            $this->applyHeaderStyle($sheet, "A{$currRow}:AH" . ($currRow + 2));
-            $currRow += 3;
-
-            foreach ($mData['rows'] as $r) {
-                $sheet->setCellValue("A{$currRow}", $r['no']);
-                $sheet->setCellValue("B{$currRow}", $r['rig']);
-                $sheet->getStyle("A{$currRow}:B{$currRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
-
-                for ($c = 1; $c <= 34; $c++) {
-                    $colL = Coordinate::stringFromColumnIndex($c);
-                    $val  = $r['vals'][$c - 1] ?? null;
-                    if ($val !== null) {
-                        $sheet->setCellValue("{$colL}{$currRow}", $val);
-                    }
-                }
-
-                $sheet->getStyle("C{$currRow}:D{$currRow}")->getFont()->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFF0000'));
-                $sheet->getStyle("AG{$currRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
-                $currRow++;
-            }
-
-            // Total Row
-            $sheet->setCellValue("A{$currRow}", '');
-            $sheet->setCellValue("B{$currRow}", 'TOTAL');
-            for ($c = 1; $c <= 34; $c++) {
-                $colL   = Coordinate::stringFromColumnIndex($c);
-                $totVal = $mData['totals'][$c - 1] ?? null;
-                if ($totVal !== null) {
-                    $sheet->setCellValue("{$colL}{$currRow}", $totVal);
-                }
-            }
-            $sheet->getStyle("A{$currRow}:AH{$currRow}")->applyFromArray([
-                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => self::COLOR_YELLOW]],
-                'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 10],
-            ]);
-            $sheet->getStyle("C{$currRow}")->getFont()->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FFFF0000'));
-            $currRow += 2;
-        }
-
         $filename = "REKAP_NPT_TAHUN_{$tahun}_SYS.xlsx";
-        $this->outputSpreadsheet($spreadsheet, $filename);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output');
+        exit;
     }
 
     /**

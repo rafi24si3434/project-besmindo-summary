@@ -132,3 +132,6 @@ _modules/*
 
 /results/
 /phpunit.xml
+
+# Scratch / probe files (temp audit)
+/scratch/

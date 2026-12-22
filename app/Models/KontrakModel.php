@@ -390,13 +390,15 @@ class KontrakModel extends Model
      * Ambil Tepat 1 Kontrak Sah milik Rig pada tanggal tertentu (Single Source of Truth)
      * tanggal_operasi BETWEEN start_date AND end_date
      */
-    public function getKontrakSahByRigAndDate(int $rigId, string $tanggal): ?array
+    /**
+     * Basis query Kontrak Sah. $rigId null = semua rig (dipakai versi batch).
+     */
+    private function kontrakSahQuery(string $tanggal, ?int $rigId)
     {
-        return $this->db->table('kontrak_rig kr')
+        $builder = $this->db->table('kontrak_rig kr')
             ->select('kr.id as kontrak_rig_id, kr.rig_id, kr.odr, k.id as kontrak_id, k.nomor_kontrak, k.nama_kontrak, k.nilai_kontrak, k.klien, k.tanggal_mulai, k.tanggal_selesai, k.status, r.kode as kode_rig, r.nama_rig')
             ->join('kontrak k', 'k.id = kr.kontrak_id', 'inner')
             ->join('rigs r', 'r.id = kr.rig_id', 'inner')
-            ->where('kr.rig_id', $rigId)
             ->groupStart()
                 ->where('kr.status', 'Aktif')
                 ->orWhere('kr.status', '')
@@ -405,9 +407,31 @@ class KontrakModel extends Model
             ->where('k.status !=', 'Ditutup')
             ->where('k.is_archived', 0)
             ->where('k.tanggal_mulai <=', $tanggal)
-            ->where('k.tanggal_selesai >=', $tanggal)
-            ->orderBy('k.id', 'DESC')
-            ->get()->getRowArray();
+            ->where('k.tanggal_selesai >=', $tanggal);
+
+        if ($rigId !== null) {
+            $builder->where('kr.rig_id', $rigId);
+        }
+
+        return $builder->orderBy('k.id', 'DESC');
+    }
+
+    public function getKontrakSahByRigAndDate(int $rigId, string $tanggal): ?array
+    {
+        return $this->kontrakSahQuery($tanggal, $rigId)->get()->getRowArray();
+    }
+
+    /**
+     * Versi batch: satu query untuk semua rig. Hasil: [rig_id => row kontrak sah].
+     */
+    public function getKontrakSahByRigAndDateAll(string $tanggal): array
+    {
+        $map = [];
+        foreach ($this->kontrakSahQuery($tanggal, null)->get()->getResultArray() as $row) {
+            // orderBy k.id DESC: baris pertama per rig = kontrak terbaru, sama seperti getRowArray().
+            $map[(int)$row['rig_id']] ??= $row;
+        }
+        return $map;
     }
 
     /**

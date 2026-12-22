@@ -214,8 +214,12 @@ class Npt extends BaseController
         }
 
         // Mode Tampilan: 'summary' (Summary Month All Rig persis Excel) atau 'rig' (Lembar Kerja Rincian Rig)
-        $activeView = $this->request->getGet('view') 
-            ?: ($this->request->getGet('tab') === 'bulanan' ? 'summary' : ($this->request->getGet('tab') === 'rig' ? 'rig' : 'summary'));
+        // tab=harian → langsung lembar rincian harian rig (mini chart + tabel kejadian).
+        $activeView = $this->request->getGet('view')
+            ?: match ($this->request->getGet('tab')) {
+                'harian', 'rig' => 'rig',
+                default         => 'summary',
+            };
         if (!in_array($activeView, ['summary', 'rig'])) {
             $activeView = 'summary';
         }

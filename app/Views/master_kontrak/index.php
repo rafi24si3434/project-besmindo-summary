@@ -345,131 +345,133 @@ html[data-theme="light"] {
     <div id="sectionTabKontrak" class="space-y-6 <?= ($activeTab !== 'kontrak' && !empty($activeTab)) ? 'hidden' : '' ?>">
 
         <!-- 01. RINGKASAN ATAS KONTRAK: 3 SUMMARY CARDS -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <!-- 1. Kontrak Aktif -->
-            <div class="mk-surface-card p-5 border-l-4 !border-l-emerald-500 relative overflow-hidden group">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-[11px] font-mono mk-muted uppercase tracking-wider font-semibold block">01 // Kontrak Aktif</span>
-                        <div class="mt-1.5 flex items-baseline gap-2">
-                            <span class="text-3xl font-extrabold text-emerald-500 font-mono tabular-nums"><?= (int)$kpiSummary['aktif'] ?></span>
-                            <span class="text-xs mk-muted font-medium">Paket Berjalan</span>
+            <div class="mk-surface-card p-4 sm:p-5 rounded-2xl border-l-4 !border-l-emerald-500 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-mono mk-muted uppercase tracking-wider font-semibold block">01 // Kontrak Aktif</span>
+                        <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+                            <span class="text-2xl sm:text-3xl font-extrabold text-emerald-500 font-mono tabular-nums leading-none"><?= (int)$kpiSummary['aktif'] ?></span>
+                            <span class="text-[11px] mk-muted font-medium whitespace-nowrap">Paket</span>
                         </div>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl mk-badge-emerald flex items-center justify-center text-xl shrink-0">
+                    <div class="w-10 h-10 rounded-xl mk-badge-emerald flex items-center justify-center text-base shrink-0">
                         <i class="fa-solid fa-file-contract"></i>
                     </div>
                 </div>
-                <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
-                    <span class="mk-sec font-semibold flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <?= (int)$kpiSummary['rig_terkontrak'] ?> Rig Beroperasi
+                <div class="pt-3 border-t mk-divider flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span class="mk-sec font-semibold flex items-center gap-1.5 min-w-0">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                        <span class="truncate"><?= (int)$kpiSummary['rig_terkontrak'] ?> Rig</span>
                     </span>
-                    <span class="mk-muted text-[11px]"><?= $kpiSummary['persen_terkontrak'] ?>% Terpasang</span>
+                    <span class="mk-muted shrink-0 tabular-nums"><?= $kpiSummary['persen_terkontrak'] ?>%</span>
                 </div>
             </div>
 
             <!-- 2. Kontrak Akan Habis (<= 30 Hari) -->
-            <div class="mk-surface-card p-5 border-l-4 !border-l-amber-500 relative overflow-hidden group">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-[11px] font-mono text-amber-500 uppercase tracking-wider font-semibold block">02 // Akan Habis (<= 30 Hari)</span>
-                        <div class="mt-1.5 flex items-baseline gap-2">
-                            <span class="text-3xl font-extrabold text-amber-500 font-mono tabular-nums"><?= (int)$kpiSummary['akan_habis'] ?></span>
-                            <span class="text-xs text-amber-500/80 font-medium">Paket Kritis</span>
+            <div class="mk-surface-card p-4 sm:p-5 rounded-2xl border-l-4 !border-l-amber-500 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-mono text-amber-500 uppercase tracking-wider font-semibold block">02 // Akan Habis</span>
+                        <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+                            <span class="text-2xl sm:text-3xl font-extrabold text-amber-500 font-mono tabular-nums leading-none"><?= (int)$kpiSummary['akan_habis'] ?></span>
+                            <span class="text-[11px] text-amber-500/80 font-medium whitespace-nowrap">Kritis</span>
                         </div>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl mk-badge-amber flex items-center justify-center text-xl shrink-0">
+                    <div class="w-10 h-10 rounded-xl mk-badge-amber flex items-center justify-center text-base shrink-0">
                         <i class="fa-solid fa-hourglass-half"></i>
                     </div>
                 </div>
-                <div class="mt-3.5 pt-3 border-t mk-divider flex items-center justify-between text-xs font-mono">
-                    <span class="text-amber-500 font-medium flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                        Perlu Renewal Segera
+                <div class="pt-3 border-t mk-divider flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span class="text-amber-500 font-medium flex items-center gap-1.5 min-w-0">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                        <span class="truncate">Perlu Renewal</span>
                     </span>
-                    <span class="mk-muted text-[11px]">Sisa <= 30 Hari</span>
+                    <span class="mk-muted shrink-0">&le; 30 hari</span>
                 </div>
             </div>
 
             <!-- 3. Rig Belum Berkontrak / Berakhir -->
-            <div class="mk-surface-card p-5 border-l-4 !border-l-rose-500 relative overflow-hidden group">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-[11px] font-mono text-rose-500 uppercase tracking-wider font-semibold block">03 // Rig Belum Berkontrak</span>
-                        <div class="mt-1.5 flex items-baseline gap-2">
-                            <span class="text-3xl font-extrabold text-rose-500 font-mono tabular-nums"><?= (int)$kpiSummary['rig_belum_berkontrak'] ?></span>
-                            <span class="text-xs text-rose-500/80 font-medium">/ <?= (int)$kpiSummary['total_rig'] ?> Rig Aktif</span>
+            <div class="mk-surface-card p-4 sm:p-5 rounded-2xl border-l-4 !border-l-rose-500 flex flex-col justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-mono text-rose-500 uppercase tracking-wider font-semibold block">03 // Rig Belum Berkontrak</span>
+                        <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+                            <span class="text-2xl sm:text-3xl font-extrabold text-rose-500 font-mono tabular-nums leading-none"><?= (int)$kpiSummary['rig_belum_berkontrak'] ?></span>
+                            <span class="text-[11px] text-rose-500/80 font-medium whitespace-nowrap">/ <?= (int)$kpiSummary['total_rig'] ?> Rig</span>
                         </div>
                     </div>
-                    <div class="w-12 h-12 rounded-2xl mk-badge-rose flex items-center justify-center text-xl shrink-0">
+                    <div class="w-10 h-10 rounded-xl mk-badge-rose flex items-center justify-center text-base shrink-0">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                     </div>
                 </div>
-                <div class="mt-3.5 pt-3 border-t mk-divider flex items-center gap-1.5 flex-wrap text-xs">
+                <div class="pt-3 border-t mk-divider flex items-center gap-1.5 flex-wrap text-[11px]">
                     <?php if (empty($kpiSummary['rig_belum_berkontrak_list'])): ?>
-                        <span class="text-emerald-500 font-mono text-[11px] font-semibold flex items-center gap-1">
-                            <i class="fa-solid fa-circle-check"></i> Seluruh armada rig telah terikat kontrak aktif!
+                        <span class="text-emerald-500 font-mono font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> Semua rig terikat kontrak
                         </span>
                     <?php else: ?>
-                        <span class="mk-muted text-[11px] font-mono shrink-0">Rig Unassigned:</span>
-                        <?php foreach (array_slice($kpiSummary['rig_belum_berkontrak_list'], 0, 4) as $ub): ?>
+                        <span class="mk-muted font-mono shrink-0">Unassigned:</span>
+                        <?php foreach (array_slice($kpiSummary['rig_belum_berkontrak_list'], 0, 3) as $ub): ?>
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold mk-badge-rose">
                                 <?= esc($ub['kode']) ?>
                             </span>
                         <?php endforeach; ?>
-                        <?php if (count($kpiSummary['rig_belum_berkontrak_list']) > 4): ?>
-                            <span class="text-[10px] font-mono mk-muted">+<?= count($kpiSummary['rig_belum_berkontrak_list']) - 4 ?> lainnya</span>
+                        <?php if (count($kpiSummary['rig_belum_berkontrak_list']) > 3): ?>
+                            <span class="text-[10px] font-mono mk-muted">+<?= count($kpiSummary['rig_belum_berkontrak_list']) - 3 ?></span>
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
         </div>
 
-        <!-- 02. BAR FILTER & PENCARIAN SEDERHANA + TOMBOL TAMBAH KONTRAK -->
-        <div class="mk-surface-card p-3 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
-                <!-- Search Box -->
-                <div class="relative flex-1 min-w-[200px] sm:min-w-[260px]">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 mk-muted text-xs"></i>
-                    <input type="text" id="searchInputKontrak" oninput="applyFilters()"
-                           placeholder="Cari nomor, nama kontrak, atau klien..."
-                           class="mk-input w-full h-11 pl-9 pr-4 text-xs font-medium">
+        <!-- 02. BAR FILTER & PENCARIAN + TOMBOL TAMBAH KONTRAK -->
+        <div class="mk-surface-card p-3 sm:p-4 rounded-2xl">
+            <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
+                <!-- Grup Filter: search + rig + pill status -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+                    <!-- Search Box -->
+                    <div class="relative flex-1 min-w-0 sm:min-w-[200px]">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 mk-muted text-[11px] pointer-events-none"></i>
+                        <input type="search" id="searchInputKontrak" oninput="applyFilters()"
+                               placeholder="Cari nomor, nama kontrak, atau klien…"
+                               class="mk-input w-full h-10 pl-9 pr-3 text-xs font-medium">
+                    </div>
+
+                    <!-- Dropdown Filter Rig -->
+                    <div class="relative shrink-0 sm:w-44">
+                        <select id="filterRigSelect" onchange="applyFilters()" aria-label="Filter rig"
+                                class="mk-input w-full h-10 px-3 text-xs font-semibold cursor-pointer">
+                            <option value="all">Semua Rig</option>
+                            <?php foreach ($rigs as $r): ?>
+                                <option value="<?= esc($r['kode']) ?>"><?= esc($r['kode']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <!-- Status Filter Pills -->
+                    <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                        <button type="button" onclick="setStatusFilter('all')" id="btnFilterAll"
+                                class="mk-filter-pill is-active h-10 px-3 rounded-lg text-[11px] font-semibold font-mono whitespace-nowrap">
+                            Semua <span class="opacity-70"><?= count($kontrakList) ?></span>
+                        </button>
+                        <button type="button" onclick="setStatusFilter('Aktif')" id="btnFilterAktif"
+                                class="mk-filter-pill h-10 px-3 rounded-lg text-[11px] font-semibold font-mono whitespace-nowrap">
+                            Normal <span class="opacity-70"><?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Aktif')) ?></span>
+                        </button>
+                        <button type="button" onclick="setStatusFilter('Akan Habis')" id="btnFilterAkanHabis"
+                                class="mk-filter-pill h-10 px-3 rounded-lg text-[11px] font-semibold font-mono whitespace-nowrap">
+                            Akan Habis <span class="opacity-70"><?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Akan Habis')) ?></span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Dropdown Filter Rig (BMS 01 s/d BMS 21) -->
-                <div class="relative min-w-[190px]">
-                    <select id="filterRigSelect" onchange="applyFilters()" class="mk-input w-full h-11 px-3 text-xs font-semibold cursor-pointer">
-                        <option value="all">Semua Rig (BMS 01 s/d BMS 21)</option>
-                        <?php foreach ($rigs as $r): ?>
-                            <option value="<?= esc($r['kode']) ?>"><?= esc($r['kode']) ?> - <?= esc($r['nama_rig']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <!-- Status Filter Pills (Hanya Status Aktif) -->
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <button type="button" onclick="setStatusFilter('all')" id="btnFilterAll"
-                            class="mk-filter-pill is-active h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                        Semua Aktif (<?= count($kontrakList) ?>)
-                    </button>
-                    <button type="button" onclick="setStatusFilter('Aktif')" id="btnFilterAktif"
-                            class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                        Normal (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Aktif')) ?>)
-                    </button>
-                    <button type="button" onclick="setStatusFilter('Akan Habis')" id="btnFilterAkanHabis"
-                            class="mk-filter-pill h-11 px-3.5 rounded-xl text-xs font-semibold font-mono">
-                        Akan Habis (<?= count(array_filter($kontrakList, fn($x) => $x['status_dinamis'] === 'Akan Habis')) ?>)
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tombol Tambah Kontrak Baru -->
-            <div class="flex items-center gap-2.5">
-                <button type="button" onclick="openModalTambahKontrak()" 
-                        class="h-10 sm:h-11 px-4 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shadow-blue-950/20 shrink-0 cursor-pointer">
-                    <i class="fa-solid fa-plus text-xs"></i>
-                    <span>+ Tambah Kontrak Baru</span>
+                <!-- Tombol Tambah Kontrak Baru -->
+                <button type="button" onclick="openModalTambahKontrak()"
+                        class="h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition shrink-0 whitespace-nowrap cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-plus text-[11px]"></i>
+                    <span>Kontrak Baru</span>
                 </button>
             </div>
         </div>
@@ -1203,7 +1205,7 @@ async function openModalEditKontrak(kontrakId) {
         const res = await fetch(`<?= base_url('master-kontrak/detail') ?>/${kontrakId}`);
         const json = await res.json();
         if (json.status !== 'success') {
-            alert('Gagal mengambil detail kontrak: ' + (json.message || ''));
+            simorAlert('Gagal mengambil detail kontrak: ' + (json.message || ''));
             return;
         }
 

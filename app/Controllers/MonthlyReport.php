@@ -104,9 +104,10 @@ class MonthlyReport extends BaseController
         // ══════════════════════════════════════════════════════════════════════
         $woModel  = new \App\Models\ContractWorkOrderModel();
         $totRevWo = 0.0;
+        $woRevenueByRig = $woModel->getMonthlyRevenueByRigBatch($bulan, $tahun);
         foreach ($summaries as &$s) {
             $rId   = (int)$s['rig_id'];
-            $woRev = $woModel->getMonthlyRevenueByRig($rId, $bulan, $tahun);
+            $woRev = $woRevenueByRig[$rId] ?? 0.0;
             $s['revenue_odr']       = (float)($s['revenue_actual'] ?? 0);
             $s['revenue_wo']        = $woRev;
             $s['revenue_total_est'] = $s['revenue_odr'] + $woRev;

@@ -1107,14 +1107,27 @@ class DailyReport extends BaseController
         $repId   = (int)$this->request->getPost('daily_report_id');
         $tanggal = $this->request->getPost('tanggal');
 
+        // Alur AJAX (modal upload otomatis): error dikirim sebagai JSON, bukan redirect.
+        $isAjax = $this->request->isAJAX();
+        $fail = static function (string $msg) use ($isAjax) {
+            if ($isAjax) {
+                return service('response')->setJSON([
+                    'status'    => 'error',
+                    'message'   => $msg,
+                    'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+                ]);
+            }
+            return redirect()->back()->withInput()->with('error', $msg);
+        };
+
         if (!$repId || empty($tanggal)) {
-            return redirect()->back()->with('error', 'Silakan pilih sumur dan tanggal operasi.');
+            return $fail('Silakan pilih sumur dan tanggal operasi.');
         }
 
         // Validasi Tanggal Laporan terhadap Rentang Tanggal Sumur (tanggal_mulai s/d tanggal_selesai)
         $well = $this->dailyReportModel->find($repId);
         if (!$well) {
-            return redirect()->back()->with('error', 'Sumur tidak ditemukan.');
+            return $fail('Sumur tidak ditemukan.');
         }
 
         $wellStart = !empty($well['tanggal_mulai']) ? $well['tanggal_mulai'] : null;
@@ -1123,7 +1136,7 @@ class DailyReport extends BaseController
         if ($wellStart && $tanggal < $wellStart) {
             $fmtStart = date('d/m/Y', strtotime($wellStart));
             $fmtInput = date('d/m/Y', strtotime($tanggal));
-            return redirect()->back()->withInput()->with('error', "Gagal menyimpan: Tanggal {$fmtInput} mendahului tanggal mulai Sumur #{$well['no_well']} ({$fmtStart}).");
+            return $fail("Gagal menyimpan: Tanggal {$fmtInput} mendahului tanggal mulai Sumur #{$well['no_well']} ({$fmtStart}).");
         }
 
         // Kaidah Operasional Lapangan:
@@ -1253,13 +1266,13 @@ class DailyReport extends BaseController
         $otherWellsHrs = (float)($otherWellsRow['other_hrs'] ?? 0.0);
 
         if ($totalHrs > 24.001) {
-            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan: Total jam harian (' . number_format($totalHrs, 2) . ' Jam) tidak boleh melebihi 24.00 Jam!');
+            return $fail('Gagal menyimpan: Total jam harian (' . number_format($totalHrs, 2) . ' Jam) tidak boleh melebihi 24.00 Jam!');
         }
 
         if (($otherWellsHrs + $totalHrs) > 24.001) {
             $sisaMaks = max(0, 24.0 - $otherWellsHrs);
             $fmtTgl   = date('d/m/Y', strtotime($tanggal));
-            return redirect()->back()->withInput()->with('error', "Gagal menyimpan: Pada tanggal {$fmtTgl} sudah tercatat {$otherWellsRow['info_wells']}. Sisa waktu maksimal untuk Sumur #{$well['no_well']} di tanggal ini adalah " . number_format($sisaMaks, 2) . " Jam (Total gabungan hari ini tidak boleh lewat 24.00 Jam)!");
+            return $fail("Gagal menyimpan: Pada tanggal {$fmtTgl} sudah tercatat {$otherWellsRow['info_wells']}. Sisa waktu maksimal untuk Sumur #{$well['no_well']} di tanggal ini adalah " . number_format($sisaMaks, 2) . " Jam (Total gabungan hari ini tidak boleh lewat 24.00 Jam)!");
         }
 
         $remarkNpt    = trim((string)$this->request->getPost('remark_npt'));
@@ -1399,19 +1412,11 @@ class DailyReport extends BaseController
             ->where('tanggal', $tanggal)
             ->get()->getRowArray();
 
-        // ═════════════════════════════════════════════════════════════════════
-        // PENGELOLAAN LAMPIRAN FILE LAPORAN HARIAN (WAJIB PER TANGGAL)
-        // ═════════════════════════════════════════════════════════════════════
+        // Lampiran bersifat OPSIONAL: log tetap bisa disimpan tanpa file laporan.
+        // Jika file dipilih, file terikat pada baris log (daily_report_log.id) milik
+        // tanggal yang sedang diisi — sehingga laporan tidak tertukar antar tanggal.
         $fileReport      = $this->request->getFile('file_report');
-        $hasExistingFile = !empty($existing['file_report']);
         $hasNewFile      = ($fileReport && $fileReport->isValid() && !$fileReport->hasMoved());
-
-        // Validasi Wajib Upload:
-        // Jika tanggal ini belum memiliki file laporan di database, operator WAJIB mengunggah file!
-        if (!$hasExistingFile && !$hasNewFile) {
-            $fmtTgl = date('d/m/Y', strtotime($tanggal));
-            return redirect()->back()->withInput()->with('error', "Wajib mengunggah file Laporan Harian untuk tanggal {$fmtTgl} sebelum menyimpan / menambah hari kerja.");
-        }
 
         $savedFileName = $existing['file_report'] ?? null;
         $savedOrigName = $existing['file_report_name'] ?? null;
@@ -1421,10 +1426,10 @@ class DailyReport extends BaseController
             $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
             $ext = strtolower($fileReport->getClientExtension());
             if (!in_array($ext, $allowedExts, true)) {
-                return redirect()->back()->withInput()->with('error', 'Format file tidak didukung. Harap unggah file dokumen atau gambar (PDF, XLS, XLSX, DOC, DOCX, JPG, PNG).');
+                return $fail('Format file tidak didukung. Harap unggah file dokumen atau gambar (PDF, XLS, XLSX, DOC, DOCX, JPG, PNG).');
             }
             if ($fileReport->getSize() > 20 * 1024 * 1024) {
-                return redirect()->back()->withInput()->with('error', 'Ukuran file terlalu besar. Maksimal ukuran file laporan adalah 20MB.');
+                return $fail('Ukuran file terlalu besar. Maksimal ukuran file laporan adalah 20MB.');
             }
 
             $uploadDir = WRITEPATH . 'uploads/report_well';
@@ -1524,16 +1529,42 @@ class DailyReport extends BaseController
             }
         }
 
+        $extraSuccessNote = !empty($isOverScheduleYearly)
+            ? " ⚠️ PERINGATAN: Tanggal " . date('d/m/Y', strtotime($tanggal)) . " telah MELEWATI alokasi kuota Yearly Maintenance ({$yearlyOverdueDays} hari lewat batas). Seluruh jam operasi dialihkan ke pos UNPAID (0%) sesuai ketentuan kontrak!"
+            : "";
+        $successMsg = "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " untuk Sumur #{$well['no_well']} ({$totalHrs} Jam) berhasil disimpan!" . $extraSuccessNote;
+
+        // ─── Alur AJAX: sukses → JSON (modal upload laporan muncul otomatis di klien) ───
+        if ($isAjax) {
+            $db2 = \Config\Database::connect('default');
+            $savedLog = $db2->table('daily_report_log')
+                ->where('daily_report_id', $repId)
+                ->where('tanggal', $tanggal)
+                ->get()->getRowArray();
+
+            return service('response')->setJSON([
+                'status'             => 'success',
+                'message'            => $successMsg,
+                'daily_report_id'    => $repId,
+                'tanggal'            => $tanggal,
+                'no_well'            => $well['no_well'],
+                'log_id'             => $savedLog['id'] ?? null,
+                'has_file'           => !empty($savedLog['file_report']),
+                'file_report_name'   => $savedLog['file_report_name'] ?? null,
+                'file_report_size'   => isset($savedLog['file_report_size']) ? (int)$savedLog['file_report_size'] : null,
+                'well_completed'     => (!empty($wellEnd) && $tanggal >= $wellEnd),
+                'over_schedule'      => !empty($isOverScheduleYearly),
+                'csrf_hash'          => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        }
+
         $queryExtra = '';
         if (!empty($wellEnd) && $tanggal >= $wellEnd) {
             $queryExtra = '&well_completed_prompt=1';
         }
 
-        $extraSuccessNote = !empty($isOverScheduleYearly)
-            ? " ⚠️ PERINGATAN: Tanggal " . date('d/m/Y', strtotime($tanggal)) . " telah MELEWATI alokasi kuota Yearly Maintenance ({$yearlyOverdueDays} hari lewat batas). Seluruh jam operasi dialihkan ke pos UNPAID (0%) sesuai ketentuan kontrak!"
-            : "";
         return redirect()->to(base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$repId}{$queryExtra}"))
-            ->with('success', "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " untuk Sumur #{$well['no_well']} ({$totalHrs} Jam) berhasil disimpan!" . $extraSuccessNote);
+            ->with('success', $successMsg);
     }
 
     /**
@@ -2286,6 +2317,193 @@ class DailyReport extends BaseController
     }
 
     /**
+     * UPLOAD LAMPIRAN UNTUK TANGGAL TERTENTU (fleksibel, tanpa syarat).
+     * Bila baris log untuk (well, tanggal) belum ada, dibuatkan baris kosong agar
+     * file punya rumah tanggal yang benar. Data log lain tidak disentuh.
+     */
+    public function uploadLampiranTanggal()
+    {
+        $wellId = (int)$this->request->getPost('daily_report_id');
+        $tanggal = trim((string)$this->request->getPost('tanggal'));
+
+        $jsonErr = static fn(string $msg, int $code = 422) => service('response')
+            ->setStatusCode($code)->setJSON([
+                'status'    => 'error',
+                'message'   => $msg,
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+
+        if (!$wellId || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+            return $jsonErr('Sumur dan tanggal laporan wajib dipilih.');
+        }
+
+        $well = $this->dailyReportModel->find($wellId);
+        if (!$well) {
+            return $jsonErr('Pekerjaan sumur tidak ditemukan.', 404);
+        }
+
+        $file = $this->request->getFile('file_report');
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return $jsonErr('Berkas tidak diterima server. Silakan pilih ulang file laporan.');
+        }
+
+        $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+        $ext = strtolower($file->getClientExtension());
+        if (!in_array($ext, $allowedExts, true)) {
+            return $jsonErr('Format file tidak didukung. Harap unggah file dokumen atau gambar (PDF, XLS, XLSX, DOC, DOCX, JPG, PNG).');
+        }
+        if ($file->getSize() > 20 * 1024 * 1024) {
+            return $jsonErr('Ukuran file terlalu besar. Maksimal ukuran file laporan adalah 20MB.');
+        }
+
+        $db = \Config\Database::connect('default');
+        $log = $db->table('daily_report_log')
+            ->where('daily_report_id', $wellId)
+            ->where('tanggal', $tanggal)
+            ->get()->getRowArray();
+
+        $uploadDir = WRITEPATH . 'uploads/report_well';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+        if (!empty($log['file_report']) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $log['file_report'])) {
+            @unlink($uploadDir . DIRECTORY_SEPARATOR . $log['file_report']);
+        }
+
+        $savedFileName = $file->getRandomName();
+        $file->move($uploadDir, $savedFileName);
+        $fileFields = [
+            'file_report'      => $savedFileName,
+            'file_report_name' => $file->getClientName(),
+            'file_report_size' => $file->getSize(),
+        ];
+
+        if ($log) {
+            // Update baris log tanggal tsb — angka operasional TIDAK diubah.
+            $db->table('daily_report_log')->where('id', $log['id'])->update($fileFields);
+            $logId = (int)$log['id'];
+        } else {
+            // Belum ada log tanggal ini: buat baris kosong agar relasi tanggal benar.
+            $db->table('daily_report_log')->insert($fileFields + [
+                'daily_report_id' => $wellId,
+                'tanggal'         => $tanggal,
+            ]);
+            $logId = (int)$db->insertID();
+        }
+
+        if (empty($well['file_report'])) {
+            $this->dailyReportModel->update($wellId, $fileFields);
+        }
+
+        ActivityLogModel::record(
+            'DAILY_REPORT',
+            'UPLOAD_LAMPIRAN_LOG',
+            'Mengunggah lampiran file laporan tanggal ' . date('d/m/Y', strtotime($tanggal))
+                . " pada Well #{$well['no_well']} ({$file->getClientName()}).",
+            (int)$well['rig_id']
+        );
+
+        return service('response')->setJSON([
+            'status'           => 'success',
+            'message'          => 'Laporan berhasil diupload',
+            'log_id'           => $logId,
+            'daily_report_id'  => $wellId,
+            'tanggal'          => $tanggal,
+            'file_report'      => $savedFileName,
+            'file_report_name' => $file->getClientName(),
+            'file_report_size' => $file->getSize(),
+            'view_url'         => base_url('daily-report/view-lampiran-log/' . $logId),
+            'download_url'     => base_url('daily-report/download-lampiran-log/' . $logId),
+            'csrf_hash'        => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+        ]);
+    }
+
+    /**
+     * UPLOAD / GANTI LAMPIRAN LOG HARIAN VIA AJAX (modal upload otomatis pasca simpan).
+     * Dipakai oleh modal di /daily-report/log-harian dengan progress bar XHR.
+     */
+    public function uploadLampiranLogAjax(int $logId)
+    {
+        $db = \Config\Database::connect('default');
+        $log = $db->table('daily_report_log drl')
+            ->select('drl.*, dr.no_well, dr.rig_id, dr.file_report as parent_file')
+            ->join('daily_report dr', 'dr.id = drl.daily_report_id')
+            ->where('drl.id', $logId)
+            ->get()->getRowArray();
+
+        $jsonErr = static function (string $msg) {
+            return service('response')->setStatusCode(422)->setJSON([
+                'status'    => 'error',
+                'message'   => $msg,
+                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+            ]);
+        };
+
+        if (!$log) {
+            return $jsonErr('Catatan log harian tidak ditemukan. Muat ulang halaman lalu simpan ulang log.');
+        }
+
+        $file = $this->request->getFile('file_report');
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return $jsonErr('Berkas tidak diterima server. Silakan pilih ulang file laporan.');
+        }
+
+        $allowedExts = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+        $ext = strtolower($file->getClientExtension());
+        if (!in_array($ext, $allowedExts, true)) {
+            return $jsonErr('Format file tidak didukung. Harap unggah file dokumen atau gambar (PDF, XLS, XLSX, DOC, DOCX, JPG, PNG).');
+        }
+        if ($file->getSize() > 20 * 1024 * 1024) {
+            return $jsonErr('Ukuran file terlalu besar. Maksimal ukuran file laporan adalah 20MB.');
+        }
+
+        $uploadDir = WRITEPATH . 'uploads/report_well';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+        // Ganti file fisik lama bila ada
+        if (!empty($log['file_report']) && file_exists($uploadDir . DIRECTORY_SEPARATOR . $log['file_report'])) {
+            @unlink($uploadDir . DIRECTORY_SEPARATOR . $log['file_report']);
+        }
+
+        $savedFileName = $file->getRandomName();
+        $file->move($uploadDir, $savedFileName);
+
+        $db->table('daily_report_log')->where('id', $logId)->update([
+            'file_report'      => $savedFileName,
+            'file_report_name' => $file->getClientName(),
+            'file_report_size' => $file->getSize(),
+        ]);
+
+        // Sinkronkan ke parent bila parent belum ber-file (kaidah single source of truth)
+        if (empty($log['parent_file'])) {
+            $db->table('daily_report')->where('id', (int)$log['daily_report_id'])->update([
+                'file_report'      => $savedFileName,
+                'file_report_name' => $file->getClientName(),
+                'file_report_size' => $file->getSize(),
+            ]);
+        }
+
+        ActivityLogModel::record(
+            'DAILY_REPORT',
+            'UPLOAD_LAMPIRAN_LOG',
+            'Mengunggah lampiran file laporan tanggal ' . date('d/m/Y', strtotime($log['tanggal'])) . " pada Well #{$log['no_well']} ({$file->getClientName()}).",
+            (int)$log['rig_id']
+        );
+
+        return service('response')->setJSON([
+            'status'           => 'success',
+            'message'          => 'Laporan berhasil diupload',
+            'log_id'           => $logId,
+            'file_report_name' => $file->getClientName(),
+            'file_report_size' => $file->getSize(),
+            'view_url'         => base_url('daily-report/view-lampiran-log/' . $logId),
+            'download_url'     => base_url('daily-report/download-lampiran-log/' . $logId),
+            'csrf_hash'        => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
+        ]);
+    }
+
+    /**
      * TAMBAH HARI (+ Hari) PADA JADWAL WELL JOB AKTIF
      */
     public function tambahHari(int $wellId)
@@ -2318,21 +2536,9 @@ class DailyReport extends BaseController
             ]);
         }
 
-        // Validasi Wajib Upload: Hari aktif sebelumnya wajib memiliki file laporan yang terunggah
-        $db = \Config\Database::connect();
-        $existingLog = $db->table('daily_report_log')
-            ->where('daily_report_id', $wellId)
-            ->where('tanggal', $currentEnd)
-            ->get()->getRowArray();
-        if ($existingLog && empty($existingLog['file_report'])) {
-            return ($this->response ?? service('response'))->setJSON([
-                'status'    => 'error',
-                'message'   => "Wajib mengunggah File Laporan Harian untuk tanggal " . date('d/m/Y', strtotime($currentEnd)) . " sebelum menambah hari kerja!",
-                'csrf_hash' => (PHP_SAPI !== 'cli') ? csrf_hash() : 'cli_test_hash',
-            ]);
-        }
-
-        // Simpan tanggal selesai baru ke database
+        // Simpan tanggal selesai baru ke database.
+        // Lampiran laporan TIDAK menjadi syarat: pengguna bebas menambah hari kerja
+        // lalu mengunggah laporan tanggal mana pun kapan saja.
         $this->dailyReportModel->update($wellId, [
             'tanggal_selesai' => $newEnd,
         ]);

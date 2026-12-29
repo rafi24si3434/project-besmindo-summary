@@ -157,6 +157,8 @@ $routes->group('', ['filter' => 'auth'], function ($routes) {
         $routes->get('download-lampiran-log/(:num)', 'DailyReport::downloadLampiranLog/$1');
         $routes->get('view-lampiran-log/(:num)', 'DailyReport::viewLampiranLog/$1');
         $routes->post('hapus-lampiran-log/(:num)', 'DailyReport::hapusLampiranLog/$1');
+        $routes->post('upload-lampiran-log-ajax/(:num)', 'DailyReport::uploadLampiranLogAjax/$1');
+        $routes->post('upload-lampiran-tanggal', 'DailyReport::uploadLampiranTanggal');
         $routes->post('tambah-hari/(:num)', 'DailyReport::tambahHari/$1');
         $routes->post('kurang-hari/(:num)', 'DailyReport::kurangHari/$1');
     });

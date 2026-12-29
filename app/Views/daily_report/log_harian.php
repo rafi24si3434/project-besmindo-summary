@@ -814,8 +814,8 @@ $nextNoWellAuto = $maxWellNo + 1;
                                         <span class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">
                                             Upload Laporan Harian
                                         </span>
-                                        <span id="badgeUploadRequired" class="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse">
-                                            <i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Wajib
+                                        <span id="badgeUploadRequired" class="px-1.5 py-0.2 rounded text-[8.5px] font-bold uppercase bg-slate-500/20 text-slate-400 border border-slate-500/30">
+                                            Opsional
                                         </span>
                                     </div>
                                     <span class="text-[9.5px] text-slate-400 group-hover:text-slate-300">
@@ -895,12 +895,12 @@ $nextNoWellAuto = $maxWellNo + 1;
                         </div>
                     </div>
 
-                    <!-- Alert Banner Jika Validasi File Gagal (Diletakkan tepat di bawah header) -->
+                    <!-- Banner informasi format berkas (bukan paksaan upload) -->
                     <div id="fileUploadErrorBanner" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
                         <i class="fa-solid fa-circle-exclamation text-rose-400 text-sm shrink-0"></i>
                         <div class="flex-1 min-w-0">
-                            <strong class="font-bold text-rose-200">Lampiran Laporan Harian Wajib Disertakan:</strong>
-                            <span id="fileUploadErrorMessage" class="text-[11px] ml-1">Silakan pilih berkas dokumen laporan harian untuk tanggal operasi ini.</span>
+                            <strong class="font-bold text-rose-200">Berkas Tidak Valid:</strong>
+                            <span id="fileUploadErrorMessage" class="text-[11px] ml-1">Format atau ukuran berkas tidak sesuai.</span>
                         </div>
                     </div>
 
@@ -1643,6 +1643,110 @@ $nextNoWellAuto = $maxWellNo + 1;
         </div>
     </div>
 </div>
+
+<!-- ═════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL UPLOAD LAPORAN HARIAN (OTOMATIS MUNCUL SETELAH SIMPAN LOG)     -->
+<!-- ═════════════════════════════════════════════════════════════════════ -->
+<div id="modalUploadLaporan" class="simor-modal-backdrop hidden" style="display: none !important;">
+    <div class="simor-modal-dialog relative w-full max-w-lg rounded-3xl bg-slate-900 border-2 border-slate-700 shadow-2xl p-5 sm:p-6 flex flex-col max-h-[92vh] overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="uploadModalIcon" class="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg shrink-0 transition-colors">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 id="uploadModalTitle" class="text-base font-extrabold text-white truncate">Upload Laporan Harian</h3>
+                    <p id="uploadModalSubtitle" class="text-xs text-slate-400 mt-0.5 truncate">Daily Report tersimpan — lengkapi lampiran laporan</p>
+                </div>
+            </div>
+            <button type="button" id="uploadModalCloseBtn" onclick="closeUploadLaporanModal()"
+                class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Banner sukses simpan log -->
+        <div class="mt-3 px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-sky-200 flex items-start gap-2 shrink-0">
+            <i class="fa-solid fa-circle-check text-sky-400 mt-0.5"></i>
+            <span id="uploadModalSaveMsg" class="leading-snug">Log harian berhasil disimpan.</span>
+        </div>
+
+        <!-- Body -->
+        <div class="py-4 flex-1 overflow-auto flex flex-col gap-3">
+            <!-- Dropzone -->
+            <div id="uploadDropzone"
+                class="border-2 border-dashed border-slate-600 hover:border-sky-400 bg-slate-800/40 hover:bg-slate-800/70 rounded-2xl px-4 py-7 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition group">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <p class="text-sm font-bold text-white">Tarik &amp; lepas file laporan di sini</p>
+                <p class="text-[11px] text-slate-400">atau <span class="text-sky-400 font-bold underline decoration-dotted">klik untuk memilih file</span></p>
+                <p class="text-[10px] font-mono text-slate-500">PDF, DOCX, XLSX, JPG, PNG &middot; Maks 20MB</p>
+            </div>
+            <input type="file" id="uploadModalFileInput" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" class="hidden">
+
+            <!-- Error banner -->
+            <div id="uploadModalError" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-300 flex items-start gap-2">
+                <i class="fa-solid fa-circle-exclamation text-rose-400 mt-0.5 shrink-0"></i>
+                <span id="uploadModalErrorMsg" class="leading-snug"></span>
+            </div>
+
+            <!-- Kartu file terpilih + progress -->
+            <div id="uploadModalFileCard" class="hidden rounded-2xl border border-slate-700 bg-slate-800/60 p-3.5 flex-col gap-3" style="display: none;">
+                <div class="flex items-center gap-3">
+                    <div id="uploadFileIcon" class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center text-base shrink-0 transition-colors">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p id="uploadFileName" class="text-sm font-bold text-white truncate">file.pdf</p>
+                        <p id="uploadFileSize" class="text-[11px] font-mono text-slate-400 mt-0.5">0 KB</p>
+                    </div>
+                    <span id="uploadFileStatusIcon" class="shrink-0"></span>
+                </div>
+
+                <!-- Progress bar -->
+                <div id="uploadProgressWrap" class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between">
+                        <span id="uploadProgressLabel" class="text-[11px] font-bold text-slate-300">Mengunggah... 0%</span>
+                        <span id="uploadProgressPct" class="text-[11px] font-mono font-bold text-slate-300">0%</span>
+                    </div>
+                    <div class="h-2.5 rounded-full bg-slate-700/80 overflow-hidden">
+                        <div id="uploadProgressBar" class="h-full w-0 rounded-full bg-sky-500 transition-all duration-200 ease-out"></div>
+                    </div>
+                </div>
+
+                <!-- Status text -->
+                <p id="uploadStatusText" class="hidden text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i>
+                    Laporan berhasil diupload
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="pt-3 border-t border-slate-800 shrink-0 flex items-center justify-between gap-2">
+            <button type="button" id="uploadModalLaterBtn" onclick="closeUploadLaporanModal(true)"
+                class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer transition">
+                Upload Nanti
+            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" id="uploadModalRetryBtn" onclick="retryUploadLaporan()" class="hidden px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs cursor-pointer transition">
+                    <i class="fa-solid fa-rotate-right text-xs mr-1"></i>Coba Lagi
+                </button>
+                <button type="button" id="uploadModalUploadBtn" onclick="startUploadLaporan()" disabled
+                    class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs cursor-pointer transition shadow-md disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
+                    <span>Upload Sekarang</span>
+                </button>
+                <button type="button" id="uploadModalDoneBtn" onclick="finishUploadLaporan()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer transition shadow-md flex items-center gap-2">
+                    <i class="fa-solid fa-check text-xs"></i>
+                    <span>Selesai</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -1873,8 +1977,8 @@ $nextNoWellAuto = $maxWellNo + 1;
                 dropzoneArea.classList.remove('hidden');
             }
             if (badgeRequired) {
-                badgeRequired.className = 'px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse';
-                badgeRequired.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Wajib';
+                badgeRequired.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-500/20 text-slate-400 border border-slate-500/30';
+                badgeRequired.innerHTML = 'Belum Upload';
             }
         }
     }
@@ -1893,26 +1997,111 @@ $nextNoWellAuto = $maxWellNo + 1;
         const nameEl  = document.getElementById('selectedFileName');
         const sizeEl  = document.getElementById('selectedFileSize');
         const errBanner = document.getElementById('fileUploadErrorBanner');
+        const errMsg = document.getElementById('fileUploadErrorMessage');
         if (errBanner) errBanner.classList.add('hidden');
 
         const sectionUpload = document.getElementById('sectionFileUpload');
         if (sectionUpload) sectionUpload.classList.remove('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
 
-        if (input.files && input.files[0]) {
-            const file = input.files[0];
-            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-            if (file.size > 20 * 1024 * 1024) {
-                simorAlert('Ukuran file melebihi batas 20MB. Harap pilih file yang lebih kecil.');
-                input.value = '';
-                if (preview) preview.classList.add('hidden');
-                return;
-            }
-            if (nameEl) nameEl.textContent = file.name;
-            if (sizeEl) sizeEl.textContent = `Ukuran: ${sizeMb} MB · Siap diunggah`;
-            if (preview) preview.classList.remove('hidden');
-        } else {
+        if (!input.files || !input.files[0]) {
             if (preview) preview.classList.add('hidden');
+            return;
         }
+
+        const file = input.files[0];
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const allowed = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+        const showErr = (msg) => {
+            if (errBanner) errBanner.classList.remove('hidden');
+            if (errMsg) errMsg.textContent = msg;
+            input.value = '';
+            if (preview) preview.classList.add('hidden');
+        };
+
+        if (!allowed.includes(ext)) {
+            showErr('Format berkas tidak didukung. Gunakan PDF, XLS, XLSX, DOC, DOCX, JPG, atau PNG.');
+            return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+            showErr('Ukuran berkas melebihi 20MB. Pilih berkas yang lebih kecil.');
+            return;
+        }
+
+        if (nameEl) nameEl.textContent = file.name;
+        if (sizeEl) sizeEl.textContent = `Mengunggah... 0%`;
+        if (preview) preview.classList.remove('hidden');
+
+        uploadLaporanTanggal(file, input);
+    }
+
+    /**
+     * Upload laporan LANGSUNG untuk sumur + tanggal yang sedang dipilih.
+     * Tidak terikat tanggal hari ini, tidak wajib, dan tidak menyentuh angka log.
+     */
+    function uploadLaporanTanggal(file, input) {
+        const sel = document.getElementById('selectWell');
+        const tgl = document.getElementById('inputTanggal');
+        const sizeEl = document.getElementById('selectedFileSize');
+        const errBanner = document.getElementById('fileUploadErrorBanner');
+        const errMsg = document.getElementById('fileUploadErrorMessage');
+
+        if (!sel || !sel.value || !tgl || !tgl.value) {
+            if (sizeEl) sizeEl.textContent = 'Pilih sumur & tanggal dulu';
+            return;
+        }
+
+        const wellId  = sel.value;
+        const tanggal = tgl.value;
+        const csrfInput = document.querySelector('input[name="csrf_simor_token"]');
+        const formData = new FormData();
+        formData.append('daily_report_id', wellId);
+        formData.append('tanggal', tanggal);
+        formData.append('file_report', file);
+        if (csrfInput) formData.append(csrfInput.name, csrfInput.value);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '<?= base_url('daily-report/upload-lampiran-tanggal') ?>', true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.setRequestHeader('Accept', 'application/json');
+
+        xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable || !sizeEl) return;
+            sizeEl.textContent = `Mengunggah... ${Math.min(100, Math.round(e.loaded / e.total * 100))}%`;
+        };
+
+        xhr.onload = () => {
+            let data = null;
+            try { data = JSON.parse(xhr.responseText); } catch (e) {}
+            if (data && data.csrf_hash) updateCsrfTokensOnPage(data.csrf_hash);
+
+            if (xhr.status >= 200 && xhr.status < 300 && data && data.status === 'success') {
+                if (input) input.value = ''; // sudah tersimpan; jangan dobel saat simpan log
+                const key = `${wellId}_${tanggal}`;
+                logsByWellDateMap[key] = Object.assign(logsByWellDateMap[key] || {}, {
+                    daily_report_id: Number(wellId),
+                    tanggal: tanggal,
+                    id: data.log_id,
+                    file_report: data.file_report,
+                    file_report_name: data.file_report_name,
+                    file_report_size: data.file_report_size,
+                    total_hrs: (logsByWellDateMap[key] && logsByWellDateMap[key].total_hrs) || 0,
+                });
+                updateFileAttachmentUI(logsByWellDateMap[key]);
+                showQuickWellToast('Laporan Terupload', `Tanggal ${formatShortIndoDate(tanggal)} — ${data.file_report_name}`);
+            } else {
+                if (errBanner) errBanner.classList.remove('hidden');
+                if (errMsg) errMsg.textContent = (data && data.message) || 'Upload gagal. Periksa koneksi lalu pilih berkas kembali.';
+                if (sizeEl) sizeEl.textContent = 'Gagal diunggah';
+            }
+        };
+
+        xhr.onerror = () => {
+            if (errBanner) errBanner.classList.remove('hidden');
+            if (errMsg) errMsg.textContent = 'Koneksi terputus saat upload. Data log tetap aman — silakan pilih berkas kembali.';
+            if (sizeEl) sizeEl.textContent = 'Gagal diunggah';
+        };
+
+        xhr.send(formData);
     }
 
     function cancelSelectedFile() {
@@ -1925,66 +2114,6 @@ $nextNoWellAuto = $maxWellNo + 1;
         const tgl = document.getElementById('inputTanggal');
         const wellKey = (sel && tgl) ? `${sel.value}_${tgl.value}` : '';
         updateFileAttachmentUI(logsByWellDateMap[wellKey] || null);
-    }
-
-    function validateDailyAttachment(targetDate = null) {
-        const sel = document.getElementById('selectWell');
-        if (!sel || !sel.value) return true;
-
-        const tglInput = document.getElementById('inputTanggal');
-        const curDate = targetDate || (tglInput ? tglInput.value : '');
-        if (!curDate) return true;
-
-        const wellKey = `${sel.value}_${curDate}`;
-        const existingLog = logsByWellDateMap[wellKey];
-        const hasExistingFile = Boolean(existingLog && existingLog.file_report);
-
-        const inputFile = document.getElementById('inputFileReport');
-        const hasNewFile = Boolean(inputFile && inputFile.files && inputFile.files.length > 0);
-
-        if (!hasExistingFile && !hasNewFile) {
-
-            const dateFmt = formatShortIndoDate(curDate);
-            const alertMsg = `Wajib mengunggah File Laporan Harian untuk tanggal ini (${dateFmt}) sebelum menyimpan atau melanjutkan ke hari berikutnya!`;
-
-            const errBanner = document.getElementById('fileUploadErrorBanner');
-            const errMsg = document.getElementById('fileUploadErrorMessage');
-            if (errBanner) errBanner.classList.remove('hidden');
-            if (errMsg) errMsg.textContent = alertMsg;
-
-            const sectionUpload = document.getElementById('sectionFileUpload');
-            if (sectionUpload) {
-                sectionUpload.classList.add('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
-                sectionUpload.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-            if (inputFile) {
-                setTimeout(() => inputFile.focus(), 300);
-            }
-
-            if (window.Swal) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Wajib Upload File Laporan',
-                    text: alertMsg,
-                    confirmButtonColor: '#0284c7',
-                    confirmButtonText: 'Unggah Sekarang'
-                });
-            } else {
-                simorAlert(`⚠️ PERINGATAN:
-${alertMsg}`);
-            }
-
-            return false;
-        }
-
-        const errBanner = document.getElementById('fileUploadErrorBanner');
-        if (errBanner) errBanner.classList.add('hidden');
-        const sectionUpload = document.getElementById('sectionFileUpload');
-        if (sectionUpload) {
-            sectionUpload.classList.remove('border-rose-500', 'bg-rose-500/10', 'ring-2', 'ring-rose-500/30');
-        }
-
-        return true;
     }
 
     function validateDailyLogForm() {
@@ -2007,10 +2136,6 @@ Sistem membatalkan pengiriman formulir.`;
                 simorAlert(`⚠️ PERINGATAN:
 ${msg}`);
             }
-            return false;
-        }
-
-        if (!validateDailyAttachment(curDate)) {
             return false;
         }
 
@@ -3272,14 +3397,6 @@ ${msg}`);
             return;
         }
 
-        const tglInput = document.getElementById('inputTanggal');
-        const curDate = tglInput ? tglInput.value : '';
-
-        // Validasi Wajib Upload Lampiran File Laporan Harian untuk hari aktif sebelum tambah hari
-        if (!validateDailyAttachment(curDate)) {
-            return;
-        }
-
         const opt = sel.options[sel.selectedIndex];
         const wellId = sel.value;
         const wNo = opt.getAttribute('data-nowell') || '';
@@ -3834,8 +3951,362 @@ ${msg}`);
                     }
                     return false;
                 }
+                // ─── ALUR SIMPAN AJAX: data tersimpan dulu, lalu modal upload otomatis ───
+                if (!submitDailyLogAjax(formMain)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                }
             });
         }
     });
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SIMPAN LOG HARIAN VIA AJAX (XMLHttpRequest) — pasca sukses buka modal upload
+    // ═══════════════════════════════════════════════════════════════════
+    let uploadModalCtx = null; // konteks modal: {logId, tanggal, noWell, hasFile, fileName, fileSize, wellCompleted}
+
+    function submitDailyLogAjax(form) {
+        const btn = document.getElementById('btnSubmitDaily');
+        const originalHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-xs"></i> <span>MENYIMPAN...</span>`;
+        }
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', form.action, true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.setRequestHeader('Accept', 'application/json');
+
+        xhr.onload = () => {
+            if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; }
+            let data = null;
+            try { data = JSON.parse(xhr.responseText); } catch (e) { /* redirect HTML — fallback */ }
+
+            if (!data) {
+                // Respons bukan JSON (mis. session habis / force redirect): kirim ulang sebagai POST klasik.
+                simorAlert('Sesi berubah. Mengirim ulang formulir...');
+                form.submit();
+                return;
+            }
+            if (data.csrf_hash) updateCsrfTokensOnPage(data.csrf_hash);
+
+            if (xhr.status >= 200 && xhr.status < 300 && data.status === 'success') {
+                // Buang draf isian yang sudah tersimpan
+                try {
+                    const k = 'simor_draft_' + (form.dataset.draft || form.id) + '_' +
+                        document.getElementById('selectWell').value + '_' + document.getElementById('inputTanggal').value;
+                    localStorage.removeItem(k);
+                } catch (e) {}
+                if (window.SimorDraft) window.SimorDraft.dirty = false;
+
+                uploadModalCtx = {
+                    logId:     data.log_id,
+                    tanggal:   data.tanggal,
+                    noWell:    data.no_well,
+                    hasFile:   Boolean(data.has_file),
+                    fileName:  data.file_report_name || null,
+                    fileSize:  data.file_report_size || null,
+                    wellCompleted: Boolean(data.well_completed),
+                    overSchedule:   Boolean(data.over_schedule),
+                };
+                openUploadLaporanModal(data.message);
+            } else {
+                if (window.Swal) {
+                    Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: data.message || 'Terjadi kesalahan saat menyimpan log harian.', confirmButtonColor: '#ef4444' });
+                } else {
+                    simorAlert(data.message || 'Gagal menyimpan log harian.');
+                }
+            }
+        };
+
+        xhr.onerror = () => {
+            if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; }
+            simorAlert('Koneksi jaringan terputus saat menyimpan. Periksa koneksi lalu coba simpan kembali.');
+        };
+
+        xhr.send(new FormData(form));
+        return false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // MODAL UPLOAD LAPORAN HARIAN — dropzone, progress XHR asli, state hijau/merah
+    // ═══════════════════════════════════════════════════════════════════
+    const uploadModalFileInput = document.getElementById('uploadModalFileInput');
+    const uploadDropzone = document.getElementById('uploadDropzone');
+    let uploadModalSelectedFile = null;
+    let uploadXhr = null;
+    let uploadUploading = false;
+
+    uploadDropzone.addEventListener('click', () => uploadModalFileInput.click());
+    ['dragenter', 'dragover'].forEach(ev => uploadDropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        uploadDropzone.classList.add('border-sky-400', 'bg-sky-500/10');
+    }));
+    ['dragleave', 'drop'].forEach(ev => uploadDropzone.addEventListener(ev, e => {
+        e.preventDefault();
+        uploadDropzone.classList.remove('border-sky-400', 'bg-sky-500/10');
+    }));
+    uploadDropzone.addEventListener('drop', e => {
+        if (uploadUploading) return;
+        const f = e.dataTransfer?.files?.[0];
+        if (f) setUploadModalFile(f);
+    });
+    uploadModalFileInput.addEventListener('change', () => {
+        if (uploadUploading) return;
+        if (uploadModalFileInput.files && uploadModalFileInput.files[0]) {
+            setUploadModalFile(uploadModalFileInput.files[0]);
+        }
+    });
+
+    function formatBytes(bytes) {
+        if (!bytes && bytes !== 0) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function setUploadModalFile(file) {
+        const errBox = document.getElementById('uploadModalError');
+        const errMsg  = document.getElementById('uploadModalErrorMsg');
+        errBox.classList.add('hidden');
+
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const allowed = ['pdf', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+        if (!allowed.includes(ext)) {
+            showUploadError('Format file tidak didukung. Gunakan PDF, DOCX, XLSX, JPG, atau PNG.');
+            return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+            showUploadError('Ukuran file melebihi batas 20MB. Pilih file yang lebih kecil.');
+            return;
+        }
+
+        uploadModalSelectedFile = file;
+
+        document.getElementById('uploadFileName').textContent = file.name;
+        document.getElementById('uploadFileSize').textContent = formatBytes(file.size);
+
+        const card = document.getElementById('uploadModalFileCard');
+        card.style.setProperty('display', 'flex', 'important');
+        card.classList.remove('hidden');
+        resetUploadCardNeutral();
+
+        document.getElementById('uploadModalUploadBtn').classList.remove('hidden');
+        document.getElementById('uploadModalUploadBtn').disabled = false;
+        document.getElementById('uploadModalRetryBtn').classList.add('hidden');
+    }
+
+    function resetUploadCardNeutral() {
+        const card = document.getElementById('uploadModalFileCard');
+        const icon = document.getElementById('uploadFileIcon');
+        card.className = 'rounded-2xl border border-slate-700 bg-slate-800/60 p-3.5 flex flex-col gap-3';
+        icon.className = 'w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center text-base shrink-0 transition-colors';
+        document.getElementById('uploadFileStatusIcon').innerHTML = '';
+        document.getElementById('uploadProgressWrap').classList.remove('hidden');
+        document.getElementById('uploadStatusText').classList.add('hidden');
+        const bar = document.getElementById('uploadProgressBar');
+        bar.className = 'h-full w-0 rounded-full bg-sky-500 transition-all duration-200 ease-out';
+        bar.style.width = '0%';
+        document.getElementById('uploadProgressLabel').textContent = 'Mengunggah... 0%';
+        document.getElementById('uploadProgressLabel').className = 'text-[11px] font-bold text-slate-300';
+        document.getElementById('uploadProgressPct').textContent = '0%';
+        document.getElementById('uploadProgressPct').className = 'text-[11px] font-mono font-bold text-slate-300';
+    }
+
+    function showUploadError(msg) {
+        const errBox = document.getElementById('uploadModalError');
+        document.getElementById('uploadModalErrorMsg').textContent = msg;
+        errBox.classList.remove('hidden');
+
+        // Kartu file → aksen merah
+        const card = document.getElementById('uploadModalFileCard');
+        const icon = document.getElementById('uploadFileIcon');
+        card.className = 'rounded-2xl border border-rose-500/50 bg-rose-500/10 p-3.5 flex flex-col gap-3';
+        icon.className = 'w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center text-base shrink-0';
+        document.getElementById('uploadFileStatusIcon').innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-400"></i>';
+
+        const bar = document.getElementById('uploadProgressBar');
+        bar.className = 'h-full rounded-full bg-rose-500 transition-all duration-200 ease-out';
+
+        document.getElementById('uploadModalUploadBtn').classList.add('hidden');
+        document.getElementById('uploadModalRetryBtn').classList.remove('hidden');
+    }
+
+    function openUploadLaporanModal(saveMsg) {
+        const modal = document.getElementById('modalUploadLaporan');
+        document.getElementById('uploadModalSaveMsg').textContent = saveMsg || 'Log harian berhasil disimpan.';
+
+        // Konteks tanggal & sumur
+        const ctx = uploadModalCtx || {};
+        document.getElementById('uploadModalSubtitle').textContent =
+            `Well #${ctx.noWell || '-'} · ${formatShortIndoDate(ctx.tanggal || '')} — lengkapi lampiran laporan`;
+
+        // Reset state modal
+        uploadModalSelectedFile = null;
+        uploadModalFileInput.value = '';
+        document.getElementById('uploadModalError').classList.add('hidden');
+        document.getElementById('uploadModalFileCard').style.setProperty('display', 'none', 'important');
+        document.getElementById('uploadModalFileCard').classList.add('hidden');
+        document.getElementById('uploadModalUploadBtn').disabled = true;
+        document.getElementById('uploadModalRetryBtn').classList.add('hidden');
+        document.getElementById('uploadModalDoneBtn').classList.add('hidden');
+        document.getElementById('uploadModalLaterBtn').classList.remove('hidden');
+
+        // Sudah ada file (tersimpan saat simpan log) → langsung tampilkan state hijau
+        if (ctx.hasFile && ctx.logId) {
+            uploadModalSelectedFile = { name: ctx.fileName || 'laporan.pdf', size: ctx.fileSize || 0, __existing: true };
+            document.getElementById('uploadFileName').textContent = ctx.fileName || 'laporan.pdf';
+            document.getElementById('uploadFileSize').textContent = formatBytes(ctx.fileSize);
+            const card = document.getElementById('uploadModalFileCard');
+            card.style.setProperty('display', 'flex', 'important');
+            card.classList.remove('hidden');
+            markUploadSuccess();
+        }
+
+        modal.style.setProperty('display', 'flex', 'important');
+        modal.classList.remove('hidden');
+        if (typeof lockModalScroll === 'function') lockModalScroll();
+    }
+
+    function startUploadLaporan() {
+        if (!uploadModalSelectedFile || uploadUploading) return;
+        const ctx = uploadModalCtx || {};
+        if (!ctx.logId) {
+            showUploadError('Referensi log tidak ditemukan. Muat ulang halaman dan simpan ulang log.');
+            return;
+        }
+
+        uploadUploading = true;
+        document.getElementById('uploadModalError').classList.add('hidden');
+        resetUploadCardNeutral();
+
+        // Kunci aksi saat upload berjalan (anti double-submit & modal tertutup)
+        ['uploadModalUploadBtn', 'uploadModalDoneBtn', 'uploadModalRetryBtn', 'uploadModalLaterBtn'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = true;
+        });
+        document.getElementById('uploadModalCloseBtn').style.pointerEvents = 'none';
+        document.getElementById('uploadModalCloseBtn').style.opacity = '0.4';
+        document.getElementById('modalUploadLaporan').onclick = (e) => { if (e.target === e.currentTarget) e.stopPropagation(); };
+
+        const csrfInput = document.querySelector('input[name="csrf_simor_token"]');
+        const formData = new FormData();
+        formData.append('csrf_simor_token', csrfInput ? csrfInput.value : '');
+        formData.append('file_report', uploadModalSelectedFile);
+
+        const bar      = document.getElementById('uploadProgressBar');
+        const label    = document.getElementById('uploadProgressLabel');
+        const pctEl    = document.getElementById('uploadProgressPct');
+
+        uploadXhr = new XMLHttpRequest();
+        uploadXhr.open('POST', `<?= base_url('daily-report/upload-lampiran-log-ajax') ?>/${ctx.logId}`, true);
+        uploadXhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        uploadXhr.setRequestHeader('Accept', 'application/json');
+
+        // Progress upload ASLI dari event XHR (bukan simulasi)
+        uploadXhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable) return;
+            const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+            bar.style.width = pct + '%';
+            label.textContent = `Mengunggah... ${pct}%`;
+            pctEl.textContent = pct + '%';
+        };
+
+        uploadXhr.onload = () => {
+            uploadUploading = false;
+            unlockUploadModalActions();
+
+            let data = null;
+            try { data = JSON.parse(uploadXhr.responseText); } catch (err) {}
+            if (data && data.csrf_hash) updateCsrfTokensOnPage(data.csrf_hash);
+
+            const ok = uploadXhr.status >= 200 && uploadXhr.status < 300 && data && data.status === 'success';
+            if (ok) {
+                label.textContent = 'Mengunggah... 100%';
+                pctEl.textContent = '100%';
+                bar.style.width = '100%';
+                markUploadSuccess();
+            } else {
+                showUploadError((data && data.message) || 'Upload gagal. Periksa koneksi jaringan lalu coba lagi.');
+            }
+        };
+
+        uploadXhr.onerror = () => {
+            uploadUploading = false;
+            unlockUploadModalActions();
+            showUploadError('Koneksi jaringan terputus saat upload. Data log Anda tetap tersimpan — klik Coba Lagi.');
+        };
+
+        uploadXhr.send(formData);
+    }
+
+    function markUploadSuccess() {
+        const card = document.getElementById('uploadModalFileCard');
+        const icon = document.getElementById('uploadFileIcon');
+        const bar  = document.getElementById('uploadProgressBar');
+
+        // Progress bar → hijau penuh
+        bar.className = 'h-full w-full rounded-full bg-emerald-500 transition-all duration-300 ease-out';
+        bar.style.width = '100%';
+        document.getElementById('uploadProgressLabel').textContent = 'Selesai';
+        document.getElementById('uploadProgressLabel').className = 'text-[11px] font-bold text-emerald-400';
+        document.getElementById('uploadProgressPct').textContent = '100%';
+        document.getElementById('uploadProgressPct').className = 'text-[11px] font-mono font-bold text-emerald-400';
+
+        // Kartu file → aksen hijau lembut
+        card.className = 'rounded-2xl border border-emerald-500/50 bg-emerald-500/10 p-3.5 flex flex-col gap-3';
+        icon.className = 'w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-base shrink-0';
+        document.getElementById('uploadFileStatusIcon').innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>';
+
+        const status = document.getElementById('uploadStatusText');
+        status.classList.remove('hidden');
+        status.classList.add('flex');
+
+        // Tombol: Sembunyikan Upload, tampilkan Selesai (hijau)
+        document.getElementById('uploadModalUploadBtn').classList.add('hidden');
+        document.getElementById('uploadModalRetryBtn').classList.add('hidden');
+        const doneBtn = document.getElementById('uploadModalDoneBtn');
+        doneBtn.classList.remove('hidden');
+        doneBtn.disabled = false;
+        // Upload sudah dipenuhi → tidak perlu opsi "Upload Nanti"
+        document.getElementById('uploadModalLaterBtn').classList.add('hidden');
+    }
+
+    function unlockUploadModalActions() {
+        ['uploadModalUploadBtn', 'uploadModalDoneBtn', 'uploadModalRetryBtn', 'uploadModalLaterBtn'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = false;
+        });
+        const closeBtn = document.getElementById('uploadModalCloseBtn');
+        closeBtn.style.pointerEvents = '';
+        closeBtn.style.opacity = '';
+        document.getElementById('modalUploadLaporan').onclick = null;
+    }
+
+    function retryUploadLaporan() {
+        document.getElementById('uploadModalError').classList.add('hidden');
+        document.getElementById('uploadModalRetryBtn').classList.add('hidden');
+        document.getElementById('uploadModalUploadBtn').classList.remove('hidden');
+        document.getElementById('uploadModalUploadBtn').disabled = false;
+        resetUploadCardNeutral();
+    }
+
+    function closeUploadLaporanModal(isLater) {
+        // Saat upload berjalan, modal tidak boleh tertutup tak sengaja.
+        if (uploadUploading) return;
+        // Lampiran bersifat opsional — menutup tanpa upload tidak memberi peringatan apa pun.
+        const modal = document.getElementById('modalUploadLaporan');
+        modal.style.setProperty('display', 'none', 'important');
+        modal.classList.add('hidden');
+        if (typeof unlockModalScroll === 'function') unlockModalScroll();
+        uploadModalCtx = null;
+    }
+
+    function finishUploadLaporan() {
+        closeUploadLaporanModal(false);
+        // Refresh daftar log harian + state lampiran agar konsisten dengan server
+        window.location.reload();
+    }
 </script>
 <?= $this->endSection() ?>

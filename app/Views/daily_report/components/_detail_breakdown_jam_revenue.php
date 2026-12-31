@@ -12,6 +12,8 @@ $sbwc75Pct   = $pctFn($sbwc75Jam);
 $sbwc65Pct   = $pctFn($sbwc65Jam);
 $unpaidPct   = $pctFn($unpaidJam);
 $shutdownPct = $pctFn($shutdownJam);
+$yearlyJam   = (float)($yearlyJam ?? 0);
+$yearlyPct   = $pctFn($yearlyJam);
 
 // Aturan warna ketat: Hitam/Netral jika 0.00, Merah jika > 0.00 untuk Downtime & Unpaid
 $sbwc75Color   = $sbwc75Jam > 0 ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-700 dark:text-slate-300';
@@ -47,6 +49,7 @@ $revBarColor = $revPass ? 'bg-emerald-500' : 'bg-rose-500';
             <div class="bg-amber-400 h-full transition-all" style="width: <?= $sbwc75Pct ?>%" title="SBWC 75%: <?= number_format($sbwc75Jam, 2) ?>h (<?= $sbwc75Pct ?>%)"></div>
             <div class="bg-orange-400 h-full transition-all" style="width: <?= $sbwc65Pct ?>%" title="SBWC 65%: <?= number_format($sbwc65Jam, 2) ?>h (<?= $sbwc65Pct ?>%)"></div>
             <div class="bg-rose-500 h-full transition-all" style="width: <?= $unpaidPct ?>%" title="UNPAID: <?= number_format($unpaidJam, 2) ?>h (<?= $unpaidPct ?>%)"></div>
+            <div class="bg-purple-500 h-full transition-all" style="width: <?= $yearlyPct ?>%" title="YEARLY MTC: <?= number_format($yearlyJam, 2) ?>h (<?= $yearlyPct ?>%)"></div>
             <div class="bg-slate-500 h-full transition-all" style="width: <?= $shutdownPct ?>%" title="SHUTDOWN: <?= number_format($shutdownJam, 2) ?>h (<?= $shutdownPct ?>%)"></div>
         </div>
         <div class="flex flex-wrap items-center gap-3 text-[10.5px] text-slate-500 dark:text-slate-400 pt-0.5">
@@ -55,6 +58,9 @@ $revBarColor = $revPass ? 'bg-emerald-500' : 'bg-rose-500';
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>SBWC 75% (<?= $sbwc75Pct ?>%)</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-400"></span>SBWC 65% (<?= $sbwc65Pct ?>%)</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>UNPAID (<?= $unpaidPct ?>%)</span>
+            <?php if ($yearlyJam > 0): ?>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>YEARLY MTC (<?= $yearlyPct ?>%)</span>
+            <?php endif; ?>
             <?php if ($shutdownJam > 0): ?>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span>SHUTDOWN (<?= $shutdownPct ?>%)</span>
             <?php endif; ?>
@@ -129,6 +135,18 @@ $revBarColor = $revPass ? 'bg-emerald-500' : 'bg-rose-500';
                     <div class="flex items-center gap-2 tabular-nums">
                         <span class="<?= $unpaidColor ?>"><?= number_format($unpaidJam, 2) ?>j</span>
                         <span class="text-[11px] font-mono text-rose-500 font-bold"><?= $unpaidPct ?>%</span>
+                    </div>
+                </div>
+
+                <!-- YEARLY MTC (NON-BILLABLE) -->
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/80 bg-purple-500/5 rounded px-1.5 -mx-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                        <span class="font-bold text-purple-600 dark:text-purple-400">Yearly MTC (Non-Billable)</span>
+                    </div>
+                    <div class="flex items-center gap-2 tabular-nums">
+                        <span class="<?= $yearlyJam > 0 ? 'text-purple-600 dark:text-purple-400 font-extrabold' : 'text-slate-700 dark:text-slate-300' ?>"><?= number_format($yearlyJam, 2) ?>j</span>
+                        <span class="text-[11px] font-mono text-purple-500 font-bold"><?= $yearlyPct ?>%</span>
                     </div>
                 </div>
 

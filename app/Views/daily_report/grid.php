@@ -71,7 +71,7 @@
         $miruShare = $totalHoursAll > 0 ? round(((float)$totalMiru / $totalHoursAll) * 100) : 0;
         $dtShare = $totalHoursAll > 0 ? round(((float)$grandTotalDt / $totalHoursAll) * 100) : 0;
     ?>
-    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3">
         <!-- Card 1: Total Sumur & Progress (Kaidah SIMOR Besmindo) -->
         <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between">
             <div class="flex items-center justify-between">
@@ -150,7 +150,25 @@
             </div>
         </div>
 
-        <!-- Card 5: Nilai Kontrak ODR -->
+        <!-- Card 5: Total Jam Yearly MTC (Non-Billable, bukan UNPAID) -->
+        <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between border-l-4 !border-l-purple-500" title="Yearly Maintenance (MTC) — jam kerja non-billable, tidak masuk TOTAL PAID / ESTIMASI BILLING, bukan UNPAID">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Total Jam Yearly MTC</span>
+                <div class="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center text-[11px]">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                </div>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-1.5">
+                <span class="text-xl sm:text-2xl font-extrabold font-num <?= ($totalYearly ?? 0) > 0.001 ? 'text-purple-400' : 'text-white' ?>"><?= number_format($totalYearly ?? 0, 2) ?></span>
+                <span class="text-[11px] text-slate-400 font-semibold">Jam</span>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Non-billable</span>
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-purple-500/10 border border-purple-500/20 text-purple-400">Rp 0</span>
+            </div>
+        </div>
+
+        <!-- Card 6: Nilai Kontrak ODR -->
         <div class="dr-surface-card p-3 sm:p-3.5 rounded-xl flex flex-col justify-between col-span-2 sm:col-span-1">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tarif ODR Kontrak</span>
@@ -458,6 +476,12 @@
                     }
                 }
                 $wDt = ($wSbwc + $wUnpaid) > 0 ? ($wSbwc + $wUnpaid) : (float)($rep['total_dt'] ?? 0);
+                $wYearly = (float)($rep['yearly_jam'] ?? 0);
+                if ($wYearly <= 0) {
+                    foreach ($logs as $lgRow) {
+                        $wYearly += (float)($lgRow['yearly_jam'] ?? 0);
+                    }
+                }
                 $wTotal = (float)($rep['total_jam'] ?? 0) > 0 ? (float)$rep['total_jam'] : ($wOps + $wMiru + $wDt);
                 $wOpsPct = $wTotal > 0 ? round(($wOps / $wTotal) * 100) : 0;
 
@@ -467,7 +491,7 @@
                 $rauPass = ($rauPct >= 90.0);
                 $targetLogUrl = base_url("daily-report/log-harian/{$rigId}/{$bulan}/{$tahun}?well_id={$rep['id']}");
             ?>
-            <div class="dr-surface-card p-4 sm:p-5 rounded-2xl space-y-3.5 hover:border-blue-500/50 hover:shadow-lg transition-all duration-200 well-card-item cursor-pointer"
+            <div class="dr-surface-card p-4 sm:p-5 rounded-2xl space-y-3.5 hover:border-blue-500/50 hover:shadow-lg transition-all duration-200 well-card-item cursor-pointer <?= $isYearlyCard ? 'border-l-4 !border-l-purple-500 shadow-purple-500/10' : '' ?>"
                  data-status="<?= $cardStatusKey ?>"
                  data-wellname="<?= strtolower(esc($rep['nama_lokasi'] ?? '')) ?> <?= strtolower(esc($rep['job_well'] ?? '')) ?>"
                  onclick="handleWellCardClick(event, '<?= $targetLogUrl ?>')">
@@ -557,7 +581,7 @@
                             <span class="text-[10px] text-slate-400 font-semibold">Jam</span>
                         </div>
                         <span class="text-[9.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                            SBWC: <?= number_format($wSbwc, 1) ?>h · UNP: <?= number_format($wUnpaid, 1) ?>h
+                            SBWC: <?= number_format($wSbwc, 1) ?>h · UNP: <?= number_format($wUnpaid, 1) ?>h<?= $wYearly > 0 ? ' · MTC: ' . number_format($wYearly, 1) . 'h' : '' ?>
                         </span>
                     </div>
 
@@ -579,6 +603,9 @@
                     <div class="bg-emerald-500 h-full" style="width: <?= $wOpsPct ?>%" title="OPS: <?= number_format($wOps, 2) ?>h"></div>
                     <div class="bg-amber-500 h-full" style="width: <?= $wTotal > 0 ? round(($wSbwc / $wTotal)*100) : 0 ?>%" title="SBWC: <?= number_format($wSbwc, 2) ?>h"></div>
                     <div class="bg-rose-500 h-full" style="width: <?= $wTotal > 0 ? round(($wUnpaid / $wTotal)*100) : 0 ?>%" title="UNPAID: <?= number_format($wUnpaid, 2) ?>h"></div>
+                    <?php if ($wYearly > 0): ?>
+                        <div class="bg-purple-500 h-full" style="width: <?= $wTotal > 0 ? round(($wYearly / $wTotal)*100) : 0 ?>%" title="YEARLY MTC: <?= number_format($wYearly, 2) ?>h"></div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- 4. BARIS BAWAH CARD: DERETAN PILL TANGGAL OPERASI & FILE REPORT -->

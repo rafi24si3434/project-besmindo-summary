@@ -37,7 +37,8 @@
                 $lgOps = (float)($lg['ops_jam'] ?? 0);
                 $lgMiru = (float)($lg['miru_jam'] ?? 0);
                 $lgDt = (float)($lg['total_dt'] ?? 0);
-                $lgTotalHrs = (float)($lg['total_hrs'] ?? ($lgOps + $lgMiru + $lgDt));
+                $lgYearly = (float)($lg['yearly_jam'] ?? 0);
+                $lgTotalHrs = (float)($lg['total_hrs'] ?? ($lgOps + $lgMiru + $lgDt + $lgYearly));
                 $hasFile = !empty($lg['file_report']);
                 $fileName = $lg['file_report_name'] ?? $lg['file_report'];
                 $fileUrl = base_url("daily-report/view-lampiran-log/{$lg['id']}");
@@ -71,6 +72,11 @@
                         <span class="px-2 py-0.5 rounded-lg font-bold border <?= $lgDt > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700' ?>" title="Total Downtime (NPT)">
                             DT: <?= number_format($lgDt, 2) ?>j
                         </span>
+                        <?php if ($lgYearly > 0): ?>
+                        <span class="px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold border border-purple-500/30" title="Yearly Maintenance (MTC) — non-billable, bukan UNPAID">
+                            <i class="fa-solid fa-screwdriver-wrench text-[9px] mr-0.5"></i>MTC: <?= number_format($lgYearly, 2) ?>j
+                        </span>
+                        <?php endif; ?>
                         <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-extrabold border border-slate-200 dark:border-slate-700">
                             Total: <?= number_format($lgTotalHrs, 2) ?>j
                         </span>

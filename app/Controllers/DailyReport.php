@@ -122,8 +122,10 @@ class DailyReport extends BaseController
         // Hitung total per pos downtime di footer
         $footerKatTotals = [];
         $grandTotalDt = 0;
+        $totalYearlyGrid = 0.0;
         foreach ($reports as $rep) {
             $grandTotalDt += (float)$rep['total_dt'];
+            $totalYearlyGrid += (float)($rep['yearly_jam'] ?? 0);
             foreach ($kategoriList as $k) {
                 $val = $dtDetails[$rep['id']][$k['id']] ?? 0;
                 $footerKatTotals[$k['id']] = ($footerKatTotals[$k['id']] ?? 0) + $val;
@@ -168,6 +170,7 @@ class DailyReport extends BaseController
             'totalMiru'        => $totalMiru,
             'totalOps'         => $totalOps,
             'totalJam'         => $totalJam,
+            'totalYearly'      => $totalYearlyGrid,
             'totalWellJob'     => $totalWellJob,
             'rawWellCount'     => $rawWellCount,
             'wellJobCount'     => $wellJobCount,
@@ -571,6 +574,7 @@ class DailyReport extends BaseController
         $sbwc65Jam   = 0.0;
         $unpaidJam   = 0.0;
         $shutdownJam = 0.0;
+        $yearlyJam   = (float)($report['yearly_jam'] ?? 0);
 
         foreach ($dtRows as $dtr) {
             $tipe = strtoupper((string)($dtr['tipe'] ?? ''));
@@ -592,6 +596,9 @@ class DailyReport extends BaseController
         // Hitung shutdown dari log harian jika ada
         foreach ($logs as $lg) {
             $shutdownJam += (float)($lg['dt_shutdown'] ?? 0);
+            if ($yearlyJam <= 0) {
+                $yearlyJam += (float)($lg['yearly_jam'] ?? 0);
+            }
         }
 
         // Fallback dari log jika dtRows kosong
@@ -689,6 +696,7 @@ class DailyReport extends BaseController
             'sbwcJam'         => $sbwcJam,
             'unpaidJam'       => $unpaidJam,
             'shutdownJam'     => $shutdownJam,
+            'yearlyJam'       => $yearlyJam,
             'totalDt'         => $totalDt,
             'totalJam'        => $totalJam,
             'scheduleMtc'     => $scheduleMtc,
@@ -1173,6 +1181,9 @@ class DailyReport extends BaseController
         $dtRig      = $toDec($this->request->getPost('dt_rig'));
         $dtTool     = $toDec($this->request->getPost('dt_tool'));
 
+        // Pos YEARLY MAINTENANCE (MTC): non-billable, bukan UNPAID, hanya memakai kuota 24 jam.
+        $yearlyJam  = $toDec($this->request->getPost('yearly_jam'));
+
         // DETEKSI LOGIKA YEARLY MAINTENANCE & PENALTI OVER-SCHEDULE (0% RATE UNPAID)
         $postedStatus = strtoupper(trim((string)$this->request->getPost('status_job')));
         $isYearlyJob = ($postedStatus === 'YEARLY MAINTENANCE' || ($well['status_job'] ?? '') === 'YEARLY MAINTENANCE');
@@ -1210,15 +1221,10 @@ class DailyReport extends BaseController
                 }
             }
 
-            // KETENTUAN KONTRAK MIGAS: Jika lewat dari hari yearly yang ditentukan, MAKA MENDAPATKAN UNPAID (0%)
-            if ($isOverScheduleYearly) {
-                $routedHours = $miruJam + $opsJam;
-                if ($routedHours > 0) {
-                    $dtRig += $routedHours;
-                    $miruJam = 0.0;
-                    $opsJam  = 0.0;
-                }
-            }
+            // KETENTUAN SIMOR: Jam Yearly MTC bersifat NETRAL (non-billable, bukan UNPAID).
+            // Lewat jadwal TIDAK dialihkan ke pos UNPAID — jam operasi tetap di pos aslinya,
+            // MTC hanya menyerap kuota 24 jam harian. Over-schedule sekadar penanda catatan.
+
         }
 
         // Shutdown
@@ -1250,7 +1256,7 @@ class DailyReport extends BaseController
         }
 
         $totalDt  = $dtRain + $dtDryRoad + $dtDryPad + $dtPhrOp + $dtTrans + $dtCePe + $dt3rdParty + $dtDaylight + $dtPhrWell + $dtFoam + $dtRig + $dtTool + $dtShutdown;
-        $totalHrs = $miruJam + $opsJam + $totalDt;
+        $totalHrs = $miruJam + $opsJam + $totalDt + $yearlyJam;
 
         $db = \Config\Database::connect('default');
 
@@ -1331,6 +1337,9 @@ class DailyReport extends BaseController
             $autoNptParts[] = $p;
             $autoUnpaidParts[] = $p;
         }
+        if ($yearlyJam > 0) {
+            $autoNptParts[] = $fmtHr($yearlyJam) . ' HR Yearly Maintenance (MTC).';
+        }
 
         $autoNptStr    = implode(' ', $autoNptParts);
         $autoUnpaidStr = implode(' ', $autoUnpaidParts);
@@ -1363,16 +1372,11 @@ class DailyReport extends BaseController
 
         if (!empty($isOverScheduleYearly)) {
             $targetDays = (int)($well['target_hari_yearly'] ?? 0);
-            $overNote = "Over-Schedule Yearly Maintenance (+{$yearlyOverdueDays} Hari lewat alokasi " . ($targetDays > 0 ? "{$targetDays} Hari" : "jadwal") . ") - Penalti UNPAID 0% ODR.";
-            if (empty($remarkUnpaid)) {
-                $remarkUnpaid = $overNote;
-            } elseif (!str_contains($remarkUnpaid, 'Over-Schedule Yearly')) {
-                $remarkUnpaid = $overNote . ' ' . $remarkUnpaid;
-            }
+            $overNote = "Over-Schedule Yearly Maintenance (+{$yearlyOverdueDays} Hari lewat alokasi " . ($targetDays > 0 ? "{$targetDays} Hari" : "jadwal") . ") - Jam MTC non-billable.";
             if (empty($remarkNpt)) {
-                $remarkNpt = $remarkUnpaid;
+                $remarkNpt = $overNote;
             } elseif (!str_contains($remarkNpt, 'Over-Schedule Yearly')) {
-                $remarkNpt = $remarkUnpaid . ' ' . $remarkNpt;
+                $remarkNpt = $overNote . ' ' . $remarkNpt;
             }
         }
 
@@ -1395,6 +1399,7 @@ class DailyReport extends BaseController
             'dt_rig'          => $dtRig,
             'dt_tool'         => $dtTool,
             'dt_shutdown'     => $dtShutdown,
+            'yearly_jam'      => $yearlyJam,
             'total_dt'        => $totalDt,
             'total_hrs'       => $totalHrs,
             'remark_npt'      => $remarkNpt,
@@ -1530,7 +1535,7 @@ class DailyReport extends BaseController
         }
 
         $extraSuccessNote = !empty($isOverScheduleYearly)
-            ? " ⚠️ PERINGATAN: Tanggal " . date('d/m/Y', strtotime($tanggal)) . " telah MELEWATI alokasi kuota Yearly Maintenance ({$yearlyOverdueDays} hari lewat batas). Seluruh jam operasi dialihkan ke pos UNPAID (0%) sesuai ketentuan kontrak!"
+            ? " ⓘ Catatan: Tanggal " . date('d/m/Y', strtotime($tanggal)) . " melewati alokasi kuota Yearly Maintenance ({$yearlyOverdueDays} hari). Jam MTC tetap non-billable dan tidak dihitung sebagai UNPAID."
             : "";
         $successMsg = "Log tanggal " . date('d/m/Y', strtotime($tanggal)) . " untuk Sumur #{$well['no_well']} ({$totalHrs} Jam) berhasil disimpan!" . $extraSuccessNote;
 
@@ -1595,6 +1600,7 @@ class DailyReport extends BaseController
             'dt_rig'        => 0.0,
             'dt_tool'       => 0.0,
             'dt_shutdown'   => 0.0,
+            'yearly_jam'    => 0.0,
             'remark_npt'    => null,
             'remark_unpaid' => null,
             'tp_jam'        => $latestTpJam,
@@ -1616,6 +1622,7 @@ class DailyReport extends BaseController
             $aggLog['dt_rig']       += (float)$r['dt_rig'];
             $aggLog['dt_tool']      += (float)$r['dt_tool'];
             $aggLog['dt_shutdown']  += (float)$r['dt_shutdown'];
+            $aggLog['yearly_jam']   += (float)($r['yearly_jam'] ?? 0);
             if (!empty($r['remark_npt'])) {
                 $remarksNpt[] = $r['remark_npt'];
             }
@@ -1654,6 +1661,7 @@ class DailyReport extends BaseController
         $sumMiru = 0.0;
         $sumOps  = 0.0;
         $sumDt   = 0.0;
+        $sumYearly = 0.0;
         $maxJarak = 0.0;
 
         // Akumulasi per kategori_id untuk daily_report_dt
@@ -1681,6 +1689,7 @@ class DailyReport extends BaseController
             $sumMiru  += (float)$al['miru_jam'];
             $sumOps   += (float)$al['ops_jam'];
             $sumDt    += (float)$al['total_dt'];
+            $sumYearly += (float)($al['yearly_jam'] ?? 0);
             if ((float)$al['jarak'] > $maxJarak) {
                 $maxJarak = (float)$al['jarak'];
             }
@@ -1701,10 +1710,13 @@ class DailyReport extends BaseController
         }
 
         $updateParent = [
-            'miru_jam'  => $sumMiru,
-            'ops_jam'   => $sumOps,
-            'total_dt'  => $sumDt,
-            'total_jam' => $sumMiru + $sumOps + $sumDt,
+            'miru_jam'   => $sumMiru,
+            'ops_jam'    => $sumOps,
+            'total_dt'   => $sumDt,
+            'yearly_jam' => $sumYearly,
+            // MTC tidak masuk total_jam: Kuota 24 jam dipakai, tetapi non-billable,
+            // sehingga target/revenue/RAU tetap bersih dari jam MTC.
+            'total_jam'  => $sumMiru + $sumOps + $sumDt,
         ];
         if ($maxJarak > 0) {
             $updateParent['jarak'] = $maxJarak;

@@ -60,6 +60,7 @@ class MonthlyReport extends BaseController
         $totWell = 0;
         $totSbwc = 0;
         $totUnpaid = 0;
+        $totYearly = 0;
         $totRevTarget = 0;
         $totRevActual = 0;
         $totJam = 0;
@@ -78,6 +79,7 @@ class MonthlyReport extends BaseController
             $totWell += (int)($s['total_well_job'] ?? 0);
             $totSbwc += (float)($s['sbwc_jam'] ?? 0);
             $totUnpaid += (float)($s['unpaid_jam'] ?? 0);
+            $totYearly += (float)($s['yearly_jam'] ?? 0);
             $totRevTarget += (float)($s['revenue_target'] ?? 0);
             $totRevActual += (float)($s['revenue_actual'] ?? 0);
             $totJam += $rJam;
@@ -135,6 +137,7 @@ class MonthlyReport extends BaseController
             'totWell'          => $totWell,
             'totSbwc'          => $totSbwc,
             'totUnpaid'        => $totUnpaid,
+            'totYearly'        => $totYearly,
             'totRevTarget'     => $totRevTarget,
             'totRevActual'     => $totRevActual,
             'totRevOdr'        => $totRevOdr,

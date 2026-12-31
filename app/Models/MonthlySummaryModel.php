@@ -13,7 +13,7 @@ class MonthlySummaryModel extends Model
     protected $allowedFields = [
         'rig_id', 'bulan', 'tahun', 'reliability', 'availability', 'utilization',
         'total_miru', 'total_ops', 'avg_miru', 'avg_cycle_time', 'total_well_job',
-        'sbwc_jam', 'unpaid_jam', 'revenue_target', 'revenue_actual', 'total_jam', 'remark'
+        'sbwc_jam', 'unpaid_jam', 'yearly_jam', 'revenue_target', 'revenue_actual', 'total_jam', 'remark'
     ];
 
     public function getByBulanTahun(int $bulan, int $tahun): array
@@ -98,6 +98,7 @@ class MonthlySummaryModel extends Model
 
         $unpaid_jam = $nptModel->getTotalUnpaid($rig_id, $bulan, $tahun);
         $sbwc_jam = $nptModel->getTotalSBWC($rig_id, $bulan, $tahun);
+        $yearly_jam = $nptModel->getTotalYearly($rig_id, $bulan, $tahun);
         $total_miru = $dailyReportModel->getTotalMIRU($rig_id, $bulan, $tahun);
         $total_ops = $dailyReportModel->getTotalOPS($rig_id, $bulan, $tahun);
         $total_well_job = $dailyReportModel->getTotalWellJob($rig_id, $bulan, $tahun);
@@ -241,6 +242,7 @@ class MonthlySummaryModel extends Model
             'total_well_job' => $total_well_job,
             'sbwc_jam'       => $sbwc_jam,
             'unpaid_jam'     => $unpaid_jam,
+            'yearly_jam'     => $yearly_jam,
             'revenue_target' => $revenue_target,
             'revenue_actual' => $revenue_actual,
             'total_jam'      => $total_jam,

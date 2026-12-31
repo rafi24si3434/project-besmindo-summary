@@ -297,7 +297,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
     </div>
 
     <!-- ═══ 2. EMPAT KARTU RINGKASAN EKSEKUTIF (COMPACT 3-BARIS) ═══ -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
 
         <?php
         // Evaluasi status vs target sekali, dipakai semua card (tanpa query tambahan).
@@ -393,6 +393,27 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                 <span>SBWC: <strong class="<?= $totSbwc > 0.001 ? 'text-red-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totSbwc, 2) ?>j</strong></span>
                 <span class="opacity-40">&bull;</span>
                 <span>UNPAID: <strong class="<?= $totUnpaid > 0.001 ? 'text-red-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' ?>"><?= number_format($totUnpaid, 2) ?>j</strong></span>
+            </div>
+        </div>
+
+        <!-- Card 5: Total Jam Yearly MTC (Non-Billable) -->
+        <div class="dr-stat-card px-4 py-3.5 flex flex-col h-full min-h-[138px] border-l-4 !border-l-purple-500">
+            <div class="flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-screwdriver-wrench text-[10px] text-purple-500"></i>
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-400">
+                    Total Jam Yearly MTC
+                </span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold tabular-nums <?= ($totYearly ?? 0) > 0.001 ? 'text-purple-600 dark:text-purple-400' : 'text-slate-400 dark:text-slate-500' ?>">
+                    <?= number_format($totYearly ?? 0, 2) ?>
+                </span>
+                <span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Jam</span>
+            </div>
+            <div class="flex flex-wrap items-center content-start gap-x-1.5 gap-y-0.5 text-[11px] tabular-nums text-[var(--muted-foreground)] mt-auto pt-2 border-t border-[var(--border)]">
+                <span class="text-purple-600 dark:text-purple-400 font-semibold">
+                    <i class="fa-solid fa-circle-info text-[9px]"></i> Non-billable &middot; bukan UNPAID
+                </span>
             </div>
         </div>
     </div>
@@ -664,6 +685,13 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                                 </button>
                             </div>
                         </div>
+                        <?php $yrVal = (float)($s['yearly_jam'] ?? 0); ?>
+                        <div class="flex items-center justify-between">
+                            <span class="text-purple-600 dark:text-purple-400 text-[11px] font-semibold">YEARLY MTC:</span>
+                            <span class="font-bold tabular-nums <?= $yrVal > 0.001 ? 'text-purple-600 dark:text-purple-400 font-extrabold' : 'text-slate-400 font-medium' ?>" title="Jam Yearly Maintenance — non-billable, bukan UNPAID">
+                                <?= $yrVal > 0.001 ? number_format($yrVal, 1) . ' Jam' : '—' ?>
+                            </span>
+                        </div>
                     </div>
 
                     <!-- Segmen 5: Revenue (Actual vs Target: ODR Utama + WO Tambahan) (xl:col-span-2) -->
@@ -810,6 +838,7 @@ $decodeRemarkDisplay = static function (?string $raw): string {
                     <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Downtime</span>
                     <span class="text-sm font-extrabold <?= $totSbwc > 0.001 ? 'text-rose-400' : 'text-slate-400' ?> tabular-nums block">SBWC: <?= number_format($totSbwc, 1) ?>j</span>
                     <span class="text-[10px] <?= $totUnpaid > 0.001 ? 'text-rose-400 font-bold' : 'text-slate-400' ?> tabular-nums block">UNPAID: <?= number_format($totUnpaid, 1) ?>j</span>
+                    <span class="text-[10px] <?= $totYearly > 0.001 ? 'text-purple-400 font-bold' : 'text-slate-400' ?> tabular-nums block">YEARLY MTC: <?= number_format($totYearly ?? 0, 1) ?>j</span>
                 </div>
 
                 <!-- Target Revenue -->

@@ -134,6 +134,24 @@ class NptModel extends Model
     }
 
     /**
+     * Total jam YEARLY MAINTENANCE (MTC) untuk satu rig satu bulan.
+     * Bersumber dari daily_report_log.yearly_jam — bukan NPT, karena MTC
+     * non-billable dan TIDAK boleh masuk hitungan UNPAID/SBWC/revenue.
+     */
+    public function getTotalYearly(int $rig_id, int $bulan, int $tahun): float
+    {
+        $row = $this->db->table('daily_report_log drl')
+            ->select('SUM(drl.yearly_jam) as total')
+            ->join('daily_report dr', 'dr.id = drl.daily_report_id')
+            ->where('dr.rig_id', $rig_id)
+            ->where('dr.bulan', $bulan)
+            ->where('dr.tahun', $tahun)
+            ->get()->getRowArray();
+
+        return (float) ($row['total'] ?? 0);
+    }
+
+    /**
      * Total downtime (UNPAID + SBWC) untuk satu rig satu bulan
      */
     public function getTotalDowntime(int $rig_id, int $bulan, int $tahun): float
@@ -420,12 +438,12 @@ class NptModel extends Model
             $ops  = (float)($logRow['ops_jam'] ?? 0);
 
             // Jika total jam sebelumnya bernilai 24, sesuaikan ops_jam agar total tetap 24 jam kalender
-            if (($miru + $ops + (float)($logRow['total_dt'] ?? 0)) >= 23.99 || ($ops == 0 && $miru == 0 && $totalDt > 0)) {
-                $ops = max(0.0, 24.0 - $miru - $totalDt);
+            if (($miru + $ops + (float)($logRow['total_dt'] ?? 0) + (float)($logRow['yearly_jam'] ?? 0)) >= 23.99 || ($ops == 0 && $miru == 0 && $totalDt > 0)) {
+                $ops = max(0.0, 24.0 - $miru - $totalDt - (float)($logRow['yearly_jam'] ?? 0));
                 $updateLog['ops_jam'] = $ops;
             }
 
-            $totalHrs = $miru + $ops + $totalDt;
+            $totalHrs = $miru + $ops + $totalDt + (float)($logRow['yearly_jam'] ?? 0);
             $updateLog['total_dt']  = $totalDt;
             $updateLog['total_hrs'] = $totalHrs;
 

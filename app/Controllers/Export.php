@@ -168,9 +168,10 @@ class Export extends BaseController
         $sheet->setCellValue('J5', 'AVERAGE CYCLE TIME (HRS)');
         $sheet->setCellValue('K5', 'TOTAL WELL JOB');
         $sheet->setCellValue('L5', 'DOWNTIME (HRS)');
-        $sheet->setCellValue('N5', 'REVENUE');
-        $sheet->setCellValue('P5', 'TOTAL HOURS');
-        $sheet->setCellValue('Q5', 'REMARK');
+        $sheet->setCellValue('N5', 'YEARLY MTC (HRS)');
+        $sheet->setCellValue('O5', 'REVENUE');
+        $sheet->setCellValue('Q5', 'TOTAL HOURS');
+        $sheet->setCellValue('R5', 'REMARK');
 
         // Sub-headers Baris 6
         $sheet->setCellValue('D6', 'RELIABILITY (%)');
@@ -178,8 +179,8 @@ class Export extends BaseController
         $sheet->setCellValue('F6', 'UTILIZATION (%)');
         $sheet->setCellValue('L6', 'SBWC (HRS)');
         $sheet->setCellValue('M6', 'UNPAID (HRS)');
-        $sheet->setCellValue('N6', 'TARGET (Rp)');
-        $sheet->setCellValue('O6', 'ACTUAL (Rp)');
+        $sheet->setCellValue('O6', 'TARGET (Rp)');
+        $sheet->setCellValue('P6', 'ACTUAL (Rp)');
 
         // Merge Vertikal & Horizontal
         $sheet->mergeCells('B5:B6');
@@ -191,11 +192,12 @@ class Export extends BaseController
         $sheet->mergeCells('J5:J6');
         $sheet->mergeCells('K5:K6');
         $sheet->mergeCells('L5:M5');
-        $sheet->mergeCells('N5:O5');
-        $sheet->mergeCells('P5:P6');
+        $sheet->mergeCells('N5:N6');
+        $sheet->mergeCells('O5:P5');
         $sheet->mergeCells('Q5:Q6');
+        $sheet->mergeCells('R5:R6');
 
-        $this->applyHeaderStyle($sheet, 'B5:Q6');
+        $this->applyHeaderStyle($sheet, 'B5:R6');
         $sheet->getRowDimension(5)->setRowHeight(24);
         $sheet->getRowDimension(6)->setRowHeight(24);
 
@@ -218,9 +220,10 @@ class Export extends BaseController
             $sheet->setCellValue("K{$row}", (int)($s['total_well_job'] ?? 0));
             $sheet->setCellValue("L{$row}", (float)($s['sbwc_jam'] ?? 0));
             $sheet->setCellValue("M{$row}", (float)($s['unpaid_jam'] ?? 0));
-            $sheet->setCellValue("N{$row}", (float)($s['revenue_target'] ?? 0));
-            $sheet->setCellValue("O{$row}", (float)($s['revenue_actual'] ?? 0));
-            $sheet->setCellValue("P{$row}", (float)($s['total_jam'] ?? 0));
+            $sheet->setCellValue("N{$row}", (float)($s['yearly_jam'] ?? 0));
+            $sheet->setCellValue("O{$row}", (float)($s['revenue_target'] ?? 0));
+            $sheet->setCellValue("P{$row}", (float)($s['revenue_actual'] ?? 0));
+            $sheet->setCellValue("Q{$row}", (float)($s['total_jam'] ?? 0));
             $rawRem = trim((string)($s['remark'] ?? ''));
             $remDisplay = '-';
             if ($rawRem !== '') {
@@ -237,7 +240,7 @@ class Export extends BaseController
                     $remDisplay = $rawRem;
                 }
             }
-            $sheet->setCellValue("Q{$row}", $remDisplay);
+            $sheet->setCellValue("R{$row}", $remDisplay);
 
             // Alignment & Fonts
             $sheet->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
@@ -250,21 +253,25 @@ class Export extends BaseController
             $sheet->getStyle("G{$row}:J{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
             $sheet->getStyle("K{$row}")->getNumberFormat()->setFormatCode('#,##0');
             $sheet->getStyle("K{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("L{$row}:M{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
-            $sheet->getStyle("N{$row}:O{$row}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-            $sheet->getStyle("P{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle("L{$row}:N{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $sheet->getStyle("O{$row}:P{$row}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+            $sheet->getStyle("Q{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
 
             // Unpaid > 0 merah tebal
             if ((float)($s['unpaid_jam'] ?? 0) > 0) {
                 $sheet->getStyle("M{$row}")->getFont()->setBold(true)->getColor()->setRGB(self::COLOR_RED);
             }
+            // Yearly MTC > 0 ungu tebal (non-billable, bukan UNPAID)
+            if ((float)($s['yearly_jam'] ?? 0) > 0) {
+                $sheet->getStyle("N{$row}")->getFont()->setBold(true)->getColor()->setRGB('7030A0');
+            }
 
             // Actual revenue tebal
-            $sheet->getStyle("O{$row}")->getFont()->setBold(true);
+            $sheet->getStyle("P{$row}")->getFont()->setBold(true);
 
             // Zebra shading
             if ($no % 2 == 0) {
-                $sheet->getStyle("D{$row}:Q{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
+                $sheet->getStyle("D{$row}:R{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
             }
 
             $sheet->getRowDimension($row)->setRowHeight(20);
@@ -272,7 +279,7 @@ class Export extends BaseController
         }
 
         $endDataRow = $row - 1;
-        $this->applyGridBorders($sheet, "B{$startRow}:Q{$endDataRow}");
+        $this->applyGridBorders($sheet, "B{$startRow}:R{$endDataRow}");
 
         // ── Baris AVERAGE (Row Gold/Orange) ──────────────────────────
         $avgRow = $row;
@@ -295,16 +302,17 @@ class Export extends BaseController
         $sheet->setCellValue("N{$avgRow}", "=SUM(N{$startRow}:N{$endDataRow})");
         $sheet->setCellValue("O{$avgRow}", "=SUM(O{$startRow}:O{$endDataRow})");
         $sheet->setCellValue("P{$avgRow}", "=SUM(P{$startRow}:P{$endDataRow})");
-        $sheet->setCellValue("Q{$avgRow}", '-');
+        $sheet->setCellValue("Q{$avgRow}", "=SUM(Q{$startRow}:Q{$endDataRow})");
+        $sheet->setCellValue("R{$avgRow}", '-');
 
         $sheet->getStyle("G{$avgRow}:J{$avgRow}")->getNumberFormat()->setFormatCode('#,##0.00');
         $sheet->getStyle("K{$avgRow}")->getNumberFormat()->setFormatCode('#,##0');
-        $sheet->getStyle("L{$avgRow}:M{$avgRow}")->getNumberFormat()->setFormatCode('#,##0.00');
-        $sheet->getStyle("N{$avgRow}:O{$avgRow}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-        $sheet->getStyle("P{$avgRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("L{$avgRow}:N{$avgRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $sheet->getStyle("O{$avgRow}:P{$avgRow}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+        $sheet->getStyle("Q{$avgRow}")->getNumberFormat()->setFormatCode('#,##0.00');
 
         // Style Row Average
-        $sheet->getStyle("B{$avgRow}:Q{$avgRow}")->applyFromArray([
+        $sheet->getStyle("B{$avgRow}:R{$avgRow}")->applyFromArray([
             'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 11],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => self::COLOR_YELLOW]],
             'borders' => [
@@ -317,7 +325,7 @@ class Export extends BaseController
         $sheet->getStyle("M{$avgRow}")->getFont()->getColor()->setRGB(self::COLOR_RED);
         $sheet->getRowDimension($avgRow)->setRowHeight(24);
 
-        $this->autoFitColumns($sheet, 'B', 'Q');
+        $this->autoFitColumns($sheet, 'B', 'R');
         $sheet->freezePane('D7');
 
         // ─────────────────────────────────────────────────────────────
@@ -1113,6 +1121,7 @@ class Export extends BaseController
                     'dt_rig'        => (float)($dt[1] ?? 0),
                     'dt_tool'       => (float)($dt[2] ?? 0),
                     'dt_shutdown'   => (float)($dt[15] ?? 0),
+                    'yearly_jam'    => (float)($rep['yearly_jam'] ?? 0),
                     'total_dt'      => $fallbackDt,
                     'total_hrs'     => $fallbackHrs,
                     'remark_npt'    => $rep['remark'] ?? '',
@@ -1191,6 +1200,18 @@ class Export extends BaseController
                     if ($colValues['Q'] > 0 || $colValues['R'] > 0 || $rUnp !== '') {
                         $sheet->getStyle("V{$row}")->getFont()->setBold(true)->getColor()->setRGB('FF0000');
                     }
+                }
+
+                // YEARLY MTC tidak punya kolom sendiri di template kontrak (A–X).
+                // Jamnya dicatat di REMARK NPT + ditandai ungu agar tidak terhitung PAID/UNPAID.
+                // ponytail: kolom A–X adalah kontrak tetap ke klien — jangan digeser.
+                //           Tambah kolom YEARLY sungguhan hanya bila klien menyetujui revisi template.
+                $yearlyHrs = (float)($dRow['yearly_jam'] ?? 0);
+                if ($yearlyHrs > 0) {
+                    $yrText = rtrim(rtrim(number_format($yearlyHrs, 2, ',', '.'), '0'), ',') . ' HR Yearly Maintenance (MTC).';
+                    $merged = trim((string)$sheet->getCell("V{$row}")->getValue());
+                    $sheet->setCellValue("V{$row}", $merged === '' ? $yrText : $merged . ' | ' . $yrText);
+                    $sheet->getStyle("V{$row}")->getFont()->getColor()->setRGB('7030A0');
                 }
 
                 // ATTACHMENT / LINK DOKUMEN LAPORAN HARIAN (Col X)
@@ -1697,14 +1718,18 @@ class Export extends BaseController
             'MIRU (JAM)'             => Alignment::HORIZONTAL_RIGHT,
             'OPS (JAM)'              => Alignment::HORIZONTAL_RIGHT,
             'DOWNTIME (JAM)'         => Alignment::HORIZONTAL_RIGHT,
+            'YEARLY MTC (JAM)'       => Alignment::HORIZONTAL_RIGHT,
             'TOTAL JAM'              => Alignment::HORIZONTAL_RIGHT,
             'STATUS JOB'             => Alignment::HORIZONTAL_CENTER,
             'REMARK'                 => Alignment::HORIZONTAL_LEFT,
         ];
 
+        // Peta label → kolom huruf agar penambahan kolom tidak menggeser penulisan sel.
+        $colRek = [];
         $colIdx = 2; // Col B
         foreach ($headers as $h => $align) {
             $cL = Coordinate::stringFromColumnIndex($colIdx);
+            $colRek[$h] = $cL;
             $rekapSheet->setCellValue("{$cL}5", $h);
             $colIdx++;
         }
@@ -1721,38 +1746,45 @@ class Export extends BaseController
             if (empty($reports)) continue;
 
             foreach ($reports as $rep) {
-                $rekapSheet->setCellValue("B{$row}", $no++);
-                $rekapSheet->setCellValue("C{$row}", $rig['kode']);
-                $rekapSheet->setCellValue("D{$row}", $rep['nama_lokasi'] ?? '-');
-                $rekapSheet->setCellValue("E{$row}", $rep['tanggal_mulai'] ? date('d/m/Y', strtotime($rep['tanggal_mulai'])) : '-');
-                $rekapSheet->setCellValue("F{$row}", $rep['tanggal_selesai'] ? date('d/m/Y', strtotime($rep['tanggal_selesai'])) : '-');
-                $rekapSheet->setCellValue("G{$row}", (float)($rep['jarak'] ?? 0));
-                $rekapSheet->setCellValue("H{$row}", (float)($rep['miru_jam'] ?? 0));
-                $rekapSheet->setCellValue("I{$row}", (float)($rep['ops_jam'] ?? 0));
-                $rekapSheet->setCellValue("J{$row}", (float)($rep['total_dt'] ?? 0));
-                $rekapSheet->setCellValue("K{$row}", (float)($rep['total_jam'] ?? 0));
-                $rekapSheet->setCellValue("L{$row}", $rep['status_job'] ?? '-');
-                $rekapSheet->setCellValue("M{$row}", $rep['remark'] ?? '-');
+                $rekapSheet->setCellValue($colRek['NO'] . $row, $no++);
+                $rekapSheet->setCellValue($colRek['ARMADA RIG'] . $row, $rig['kode']);
+                $rekapSheet->setCellValue($colRek['SUMUR / TEMPAT LOKASI'] . $row, $rep['nama_lokasi'] ?? '-');
+                $rekapSheet->setCellValue($colRek['TGL MULAI'] . $row, $rep['tanggal_mulai'] ? date('d/m/Y', strtotime($rep['tanggal_mulai'])) : '-');
+                $rekapSheet->setCellValue($colRek['TGL SELESAI'] . $row, $rep['tanggal_selesai'] ? date('d/m/Y', strtotime($rep['tanggal_selesai'])) : '-');
+                $rekapSheet->setCellValue($colRek['DISTANCE (KM)'] . $row, (float)($rep['jarak'] ?? 0));
+                $rekapSheet->setCellValue($colRek['MIRU (JAM)'] . $row, (float)($rep['miru_jam'] ?? 0));
+                $rekapSheet->setCellValue($colRek['OPS (JAM)'] . $row, (float)($rep['ops_jam'] ?? 0));
+                $rekapSheet->setCellValue($colRek['DOWNTIME (JAM)'] . $row, (float)($rep['total_dt'] ?? 0));
+                $rekapSheet->setCellValue($colRek['YEARLY MTC (JAM)'] . $row, (float)($rep['yearly_jam'] ?? 0));
+                $rekapSheet->setCellValue($colRek['TOTAL JAM'] . $row, (float)($rep['total_jam'] ?? 0));
+                $rekapSheet->setCellValue($colRek['STATUS JOB'] . $row, $rep['status_job'] ?? '-');
+                $rekapSheet->setCellValue($colRek['REMARK'] . $row, $rep['remark'] ?? '-');
 
-                $rekapSheet->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $rekapSheet->getStyle("C{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $rekapSheet->getStyle("C{$row}")->getFont()->setBold(true);
-                $rekapSheet->getStyle("C{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
-                $rekapSheet->getStyle("D{$row}")->getFont()->setBold(true);
-                $rekapSheet->getStyle("E{$row}:F{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $rekapSheet->getStyle("G{$row}:K{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
-                $rekapSheet->getStyle("L{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $rekapSheet->getStyle("L{$row}")->getFont()->setBold(true);
+                $rekapSheet->getStyle($colRek['NO'] . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $rekapSheet->getStyle($colRek['ARMADA RIG'] . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $rekapSheet->getStyle($colRek['ARMADA RIG'] . $row)->getFont()->setBold(true);
+                $rekapSheet->getStyle($colRek['ARMADA RIG'] . $row)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
+                $rekapSheet->getStyle($colRek['SUMUR / TEMPAT LOKASI'] . $row)->getFont()->setBold(true);
+                $rekapSheet->getStyle("{$colRek['TGL MULAI']}{$row}:{$colRek['TGL SELESAI']}{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $rekapSheet->getStyle("{$colRek['DISTANCE (KM)']}{$row}:{$colRek['TOTAL JAM']}{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+                $rekapSheet->getStyle($colRek['STATUS JOB'] . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $rekapSheet->getStyle($colRek['STATUS JOB'] . $row)->getFont()->setBold(true);
+
+                if ((float)($rep['yearly_jam'] ?? 0) > 0) {
+                    $rekapSheet->getStyle($colRek['YEARLY MTC (JAM)'] . $row)->getFont()->setBold(true)->getColor()->setRGB('7030A0');
+                }
 
                 $status = strtoupper(trim((string)($rep['status_job'] ?? '')));
                 if ($status === 'COMPLETED' || $status === 'SELESAI' || $status === 'JOB COMPLETED') {
-                    $rekapSheet->getStyle("L{$row}")->getFont()->getColor()->setRGB('15803D');
+                    $rekapSheet->getStyle($colRek['STATUS JOB'] . $row)->getFont()->getColor()->setRGB('15803D');
+                } elseif ($status === 'YEARLY MAINTENANCE') {
+                    $rekapSheet->getStyle($colRek['STATUS JOB'] . $row)->getFont()->getColor()->setRGB('7030A0');
                 } elseif ($status === 'RUNNING' || $status === 'ON GOING' || $status === 'JOB PROGRESS') {
-                    $rekapSheet->getStyle("L{$row}")->getFont()->getColor()->setRGB('0284C7');
+                    $rekapSheet->getStyle($colRek['STATUS JOB'] . $row)->getFont()->getColor()->setRGB('0284C7');
                 }
 
                 if ($no % 2 == 0) {
-                    $rekapSheet->getStyle("B{$row}:M{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
+                    $rekapSheet->getStyle("B{$row}:{$endCol}{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
                 }
                 $rekapSheet->getRowDimension($row)->setRowHeight(20);
                 $row++;
@@ -1764,18 +1796,19 @@ class Export extends BaseController
             $this->applyGridBorders($rekapSheet, "B{$rowStart}:{$endCol}{$rowEnd}");
             $totRow = $row;
             $rekapSheet->setCellValue("B{$totRow}", 'TOTAL KESELURUHAN');
-            $rekapSheet->mergeCells("B{$totRow}:F{$totRow}");
+            $rekapSheet->mergeCells("B{$totRow}:{$colRek['TGL SELESAI']}{$totRow}");
             $rekapSheet->getStyle("B{$totRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            $rekapSheet->setCellValue("G{$totRow}", "=SUM(G{$rowStart}:G{$rowEnd})");
-            $rekapSheet->setCellValue("H{$totRow}", "=SUM(H{$rowStart}:H{$rowEnd})");
-            $rekapSheet->setCellValue("I{$totRow}", "=SUM(I{$rowStart}:I{$rowEnd})");
-            $rekapSheet->setCellValue("J{$totRow}", "=SUM(J{$rowStart}:J{$rowEnd})");
-            $rekapSheet->setCellValue("K{$totRow}", "=SUM(K{$rowStart}:K{$rowEnd})");
-            $rekapSheet->setCellValue("L{$totRow}", '-');
-            $rekapSheet->setCellValue("M{$totRow}", '-');
+            foreach (['DISTANCE (KM)', 'MIRU (JAM)', 'OPS (JAM)', 'DOWNTIME (JAM)', 'YEARLY MTC (JAM)', 'TOTAL JAM'] as $hSum) {
+                $rekapSheet->setCellValue(
+                    $colRek[$hSum] . $totRow,
+                    "=SUM({$colRek[$hSum]}{$rowStart}:{$colRek[$hSum]}{$rowEnd})"
+                );
+            }
+            $rekapSheet->setCellValue($colRek['STATUS JOB'] . $totRow, '-');
+            $rekapSheet->setCellValue($colRek['REMARK'] . $totRow, '-');
 
-            $rekapSheet->getStyle("G{$totRow}:K{$totRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $rekapSheet->getStyle("{$colRek['DISTANCE (KM)']}{$totRow}:{$colRek['TOTAL JAM']}{$totRow}")->getNumberFormat()->setFormatCode('#,##0.00');
 
             $rekapSheet->getStyle("B{$totRow}:{$endCol}{$totRow}")->applyFromArray([
                 'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 11],
@@ -1819,6 +1852,7 @@ class Export extends BaseController
             'SBWC 3RD PARTY (JAM)'     => Alignment::HORIZONTAL_RIGHT,
             'UNPAID RIG (JAM)'         => Alignment::HORIZONTAL_RIGHT,
             'UNPAID TOOL (JAM)'        => Alignment::HORIZONTAL_RIGHT,
+            'YEARLY MTC (JAM)'         => Alignment::HORIZONTAL_RIGHT,
             'TOTAL DOWNTIME (JAM)'     => Alignment::HORIZONTAL_RIGHT,
             'TOTAL JAM OPERASI (JAM)'  => Alignment::HORIZONTAL_RIGHT,
             'STATUS JOB'               => Alignment::HORIZONTAL_CENTER,
@@ -1826,10 +1860,14 @@ class Export extends BaseController
             'ATTACHMENT / DOKUMEN'     => Alignment::HORIZONTAL_CENTER,
         ];
 
+        // Peta label → kolom huruf supaya penambahan kolom (mis. YEARLY MTC)
+        // tidak menggeser penulisan sel satu per satu.
+        $colLog = [];
         $cLogIdx = 2; // Col B
         foreach ($headersAllLogs as $h => $align) {
-            $cL = Coordinate::stringFromColumnIndex($cLogIdx);
-            $allLogsSheet->setCellValue("{$cL}5", $h);
+            $L = Coordinate::stringFromColumnIndex($cLogIdx);
+            $colLog[$h] = $L;
+            $allLogsSheet->setCellValue("{$L}5", $h);
             $cLogIdx++;
         }
         $endColAllLogs = Coordinate::stringFromColumnIndex($cLogIdx - 1);
@@ -1860,53 +1898,57 @@ class Export extends BaseController
             $thirdParty   = (float)($lg['dt_3rd_party'] ?? 0) + (float)($lg['dt_phr_op'] ?? 0) + (float)($lg['dt_trans'] ?? 0) + (float)($lg['dt_ce_pe'] ?? 0) + (float)($lg['dt_phr_well'] ?? 0) + (float)($lg['dt_foam'] ?? 0);
             $remarkText   = !empty($lg['remark_npt']) ? $lg['remark_npt'] : (!empty($lg['remark_unpaid']) ? $lg['remark_unpaid'] : '-');
 
-            $allLogsSheet->setCellValue("B{$lRow}", $lNo++);
-            $allLogsSheet->setCellValue("C{$lRow}", $lg['kode_rig']);
-            $allLogsSheet->setCellValue("D{$lRow}", $tglFormatted);
-            $allLogsSheet->setCellValue("E{$lRow}", $lokasiNama);
-            $allLogsSheet->setCellValue("F{$lRow}", (float)($lg['jarak'] ?? 0));
-            $allLogsSheet->setCellValue("G{$lRow}", (float)($lg['miru_jam'] ?? 0));
-            $allLogsSheet->setCellValue("H{$lRow}", (float)($lg['ops_jam'] ?? 0));
-            $allLogsSheet->setCellValue("I{$lRow}", (float)($lg['dt_rain'] ?? 0));
-            $allLogsSheet->setCellValue("J{$lRow}", $roadPad);
-            $allLogsSheet->setCellValue("K{$lRow}", (float)($lg['dt_daylight'] ?? 0));
-            $allLogsSheet->setCellValue("L{$lRow}", $thirdParty);
-            $allLogsSheet->setCellValue("M{$lRow}", (float)($lg['dt_rig'] ?? 0));
-            $allLogsSheet->setCellValue("N{$lRow}", (float)($lg['dt_tool'] ?? 0));
-            $allLogsSheet->setCellValue("O{$lRow}", (float)($lg['total_dt'] ?? 0));
-            $allLogsSheet->setCellValue("P{$lRow}", (float)($lg['total_hrs'] ?? 0));
-            $allLogsSheet->setCellValue("Q{$lRow}", $lg['parent_status'] ?? '-');
-            $allLogsSheet->setCellValue("R{$lRow}", $remarkText);
+            $allLogsSheet->setCellValue($colLog['NO'] . $lRow, $lNo++);
+            $allLogsSheet->setCellValue($colLog['ARMADA RIG'] . $lRow, $lg['kode_rig']);
+            $allLogsSheet->setCellValue($colLog['TANGGAL OPERASI'] . $lRow, $tglFormatted);
+            $allLogsSheet->setCellValue($colLog['TEMPAT / LOKASI SUMUR'] . $lRow, $lokasiNama);
+            $allLogsSheet->setCellValue($colLog['JARAK (KM)'] . $lRow, (float)($lg['jarak'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['MIRU (JAM)'] . $lRow, (float)($lg['miru_jam'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['OPS (JAM)'] . $lRow, (float)($lg['ops_jam'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['SBWC RAIN (JAM)'] . $lRow, (float)($lg['dt_rain'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['SBWC ROAD/PAD (JAM)'] . $lRow, $roadPad);
+            $allLogsSheet->setCellValue($colLog['SBWC DAYLIGHT (JAM)'] . $lRow, (float)($lg['dt_daylight'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['SBWC 3RD PARTY (JAM)'] . $lRow, $thirdParty);
+            $allLogsSheet->setCellValue($colLog['UNPAID RIG (JAM)'] . $lRow, (float)($lg['dt_rig'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['UNPAID TOOL (JAM)'] . $lRow, (float)($lg['dt_tool'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['YEARLY MTC (JAM)'] . $lRow, (float)($lg['yearly_jam'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['TOTAL DOWNTIME (JAM)'] . $lRow, (float)($lg['total_dt'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['TOTAL JAM OPERASI (JAM)'] . $lRow, (float)($lg['total_hrs'] ?? 0));
+            $allLogsSheet->setCellValue($colLog['STATUS JOB'] . $lRow, $lg['parent_status'] ?? '-');
+            $allLogsSheet->setCellValue($colLog['REMARK / URAIAN PEKERJAAN'] . $lRow, $remarkText);
 
             if (!empty($lg['file_report'])) {
                 $fileUrl = base_url('daily-report/download-lampiran-log/' . $lg['id']);
                 $linkTitle = !empty($lg['file_report_name']) ? $lg['file_report_name'] : 'Lihat Laporan';
-                $allLogsSheet->setCellValue("S{$lRow}", $linkTitle);
-                $allLogsSheet->getCell("S{$lRow}")->getHyperlink()->setUrl($fileUrl);
-                $allLogsSheet->getStyle("S{$lRow}")->applyFromArray([
+                $allLogsSheet->setCellValue($colLog['ATTACHMENT / DOKUMEN'] . $lRow, $linkTitle);
+                $allLogsSheet->getCell($colLog['ATTACHMENT / DOKUMEN'] . $lRow)->getHyperlink()->setUrl($fileUrl);
+                $allLogsSheet->getStyle($colLog['ATTACHMENT / DOKUMEN'] . $lRow)->applyFromArray([
                     'font' => ['color' => ['rgb' => '0000FF'], 'underline' => true, 'name' => 'Calibri', 'size' => 10],
                     'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
                 ]);
             } else {
-                $allLogsSheet->setCellValue("S{$lRow}", '-');
-                $allLogsSheet->getStyle("S{$lRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $allLogsSheet->setCellValue($colLog['ATTACHMENT / DOKUMEN'] . $lRow, '-');
+                $allLogsSheet->getStyle($colLog['ATTACHMENT / DOKUMEN'] . $lRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
 
-            $allLogsSheet->getStyle("B{$lRow}:D{$lRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $allLogsSheet->getStyle("C{$lRow}")->getFont()->setBold(true);
-            $allLogsSheet->getStyle("C{$lRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
-            $allLogsSheet->getStyle("D{$lRow}")->getFont()->setBold(true);
-            $allLogsSheet->getStyle("E{$lRow}")->getFont()->setBold(true);
-            $allLogsSheet->getStyle("F{$lRow}:P{$lRow}")->getNumberFormat()->setFormatCode('#,##0.00');
-            $allLogsSheet->getStyle("Q{$lRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $allLogsSheet->getStyle("Q{$lRow}")->getFont()->setBold(true);
+            $allLogsSheet->getStyle("{$colLog['NO']}{$lRow}:{$colLog['TANGGAL OPERASI']}{$lRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $allLogsSheet->getStyle($colLog['ARMADA RIG'] . $lRow)->getFont()->setBold(true);
+            $allLogsSheet->getStyle($colLog['ARMADA RIG'] . $lRow)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
+            $allLogsSheet->getStyle($colLog['TANGGAL OPERASI'] . $lRow)->getFont()->setBold(true);
+            $allLogsSheet->getStyle($colLog['TEMPAT / LOKASI SUMUR'] . $lRow)->getFont()->setBold(true);
+            $allLogsSheet->getStyle("{$colLog['JARAK (KM)']}{$lRow}:{$colLog['TOTAL JAM OPERASI (JAM)']}{$lRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $allLogsSheet->getStyle($colLog['STATUS JOB'] . $lRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $allLogsSheet->getStyle($colLog['STATUS JOB'] . $lRow)->getFont()->setBold(true);
 
             if ((float)($lg['dt_rig'] ?? 0) > 0 || (float)($lg['dt_tool'] ?? 0) > 0) {
-                $allLogsSheet->getStyle("M{$lRow}:N{$lRow}")->getFont()->setBold(true)->getColor()->setRGB(self::COLOR_RED);
+                $allLogsSheet->getStyle("{$colLog['UNPAID RIG (JAM)']}{$lRow}:{$colLog['UNPAID TOOL (JAM)']}{$lRow}")->getFont()->setBold(true)->getColor()->setRGB(self::COLOR_RED);
+            }
+            if ((float)($lg['yearly_jam'] ?? 0) > 0) {
+                $allLogsSheet->getStyle($colLog['YEARLY MTC (JAM)'] . $lRow)->getFont()->setBold(true)->getColor()->setRGB('7030A0');
             }
 
             if ($lNo % 2 == 0) {
-                $allLogsSheet->getStyle("B{$lRow}:R{$lRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
+                $allLogsSheet->getStyle("B{$lRow}:{$colLog['REMARK / URAIAN PEKERJAAN']}{$lRow}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
             }
             $allLogsSheet->getRowDimension($lRow)->setRowHeight(21);
             $lRow++;
@@ -1918,24 +1960,22 @@ class Export extends BaseController
 
             $totLRow = $lRow;
             $allLogsSheet->setCellValue("B{$totLRow}", 'TOTAL AKUMULASI SELURUH RIG');
-            $allLogsSheet->mergeCells("B{$totLRow}:E{$totLRow}");
+            $allLogsSheet->mergeCells("B{$totLRow}:{$colLog['TEMPAT / LOKASI SUMUR']}{$totLRow}");
             $allLogsSheet->getStyle("B{$totLRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            $allLogsSheet->setCellValue("F{$totLRow}", "=SUM(F{$lRowStart}:F{$lRowEnd})");
-            $allLogsSheet->setCellValue("G{$totLRow}", "=SUM(G{$lRowStart}:G{$lRowEnd})");
-            $allLogsSheet->setCellValue("H{$totLRow}", "=SUM(H{$lRowStart}:H{$lRowEnd})");
-            $allLogsSheet->setCellValue("I{$totLRow}", "=SUM(I{$lRowStart}:I{$lRowEnd})");
-            $allLogsSheet->setCellValue("J{$totLRow}", "=SUM(J{$lRowStart}:J{$lRowEnd})");
-            $allLogsSheet->setCellValue("K{$totLRow}", "=SUM(K{$lRowStart}:K{$lRowEnd})");
-            $allLogsSheet->setCellValue("L{$totLRow}", "=SUM(L{$lRowStart}:L{$lRowEnd})");
-            $allLogsSheet->setCellValue("M{$totLRow}", "=SUM(M{$lRowStart}:M{$lRowEnd})");
-            $allLogsSheet->setCellValue("N{$totLRow}", "=SUM(N{$lRowStart}:N{$lRowEnd})");
-            $allLogsSheet->setCellValue("O{$totLRow}", "=SUM(O{$lRowStart}:O{$lRowEnd})");
-            $allLogsSheet->setCellValue("P{$totLRow}", "=SUM(P{$lRowStart}:P{$lRowEnd})");
-            $allLogsSheet->setCellValue("Q{$totLRow}", '-');
-            $allLogsSheet->setCellValue("R{$totLRow}", '-');
+            foreach (['JARAK (KM)', 'MIRU (JAM)', 'OPS (JAM)', 'SBWC RAIN (JAM)', 'SBWC ROAD/PAD (JAM)',
+                      'SBWC DAYLIGHT (JAM)', 'SBWC 3RD PARTY (JAM)', 'UNPAID RIG (JAM)', 'UNPAID TOOL (JAM)',
+                      'YEARLY MTC (JAM)', 'TOTAL DOWNTIME (JAM)', 'TOTAL JAM OPERASI (JAM)'] as $hSum) {
+                $allLogsSheet->setCellValue(
+                    $colLog[$hSum] . $totLRow,
+                    "=SUM({$colLog[$hSum]}{$lRowStart}:{$colLog[$hSum]}{$lRowEnd})"
+                );
+            }
+            $allLogsSheet->setCellValue($colLog['STATUS JOB'] . $totLRow, '-');
+            $allLogsSheet->setCellValue($colLog['REMARK / URAIAN PEKERJAAN'] . $totLRow, '-');
 
-            $allLogsSheet->getStyle("F{$totLRow}:P{$totLRow}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $allLogsSheet->getStyle("{$colLog['JARAK (KM)']}{$totLRow}:{$colLog['TOTAL JAM OPERASI (JAM)']}{$totLRow}")
+                ->getNumberFormat()->setFormatCode('#,##0.00');
 
             $allLogsSheet->getStyle("B{$totLRow}:{$endColAllLogs}{$totLRow}")->applyFromArray([
                 'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 11],
@@ -2005,17 +2045,18 @@ class Export extends BaseController
         $s1->setCellValue('J5', 'AVERAGE CYCLE TIME (HRS)');
         $s1->setCellValue('K5', 'TOTAL WELL JOB');
         $s1->setCellValue('L5', 'DOWNTIME (HRS)');
-        $s1->setCellValue('N5', 'REVENUE');
-        $s1->setCellValue('P5', 'TOTAL HOURS');
-        $s1->setCellValue('Q5', 'REMARK');
+        $s1->setCellValue('N5', 'YEARLY MTC (HRS)');
+        $s1->setCellValue('O5', 'REVENUE');
+        $s1->setCellValue('Q5', 'TOTAL HOURS');
+        $s1->setCellValue('R5', 'REMARK');
 
         $s1->setCellValue('D6', 'RELIABILITY (%)');
         $s1->setCellValue('E6', 'AVAILABILITY (%)');
         $s1->setCellValue('F6', 'UTILIZATION (%)');
         $s1->setCellValue('L6', 'SBWC (HRS)');
         $s1->setCellValue('M6', 'UNPAID (HRS)');
-        $s1->setCellValue('N6', 'TARGET (Rp)');
-        $s1->setCellValue('O6', 'ACTUAL (Rp)');
+        $s1->setCellValue('O6', 'TARGET (Rp)');
+        $s1->setCellValue('P6', 'ACTUAL (Rp)');
 
         $s1->mergeCells('B5:B6');
         $s1->mergeCells('C5:C6');
@@ -2026,11 +2067,12 @@ class Export extends BaseController
         $s1->mergeCells('J5:J6');
         $s1->mergeCells('K5:K6');
         $s1->mergeCells('L5:M5');
-        $s1->mergeCells('N5:O5');
-        $s1->mergeCells('P5:P6');
+        $s1->mergeCells('N5:N6');
+        $s1->mergeCells('O5:P5');
         $s1->mergeCells('Q5:Q6');
+        $s1->mergeCells('R5:R6');
 
-        $this->applyHeaderStyle($s1, 'B5:Q6');
+        $this->applyHeaderStyle($s1, 'B5:R6');
         $s1->getRowDimension(5)->setRowHeight(24);
         $s1->getRowDimension(6)->setRowHeight(24);
 
@@ -2049,10 +2091,11 @@ class Export extends BaseController
             $s1->setCellValue("K{$row}", (int)($s['total_well_job'] ?? 0));
             $s1->setCellValue("L{$row}", (float)($s['sbwc_jam'] ?? 0));
             $s1->setCellValue("M{$row}", (float)($s['unpaid_jam'] ?? 0));
-            $s1->setCellValue("N{$row}", (float)($s['revenue_target'] ?? 0));
-            $s1->setCellValue("O{$row}", (float)($s['revenue_actual'] ?? 0));
-            $s1->setCellValue("P{$row}", (float)($s['total_jam'] ?? 0));
-            $s1->setCellValue("Q{$row}", $s['remark'] ?? '-');
+            $s1->setCellValue("N{$row}", (float)($s['yearly_jam'] ?? 0));
+            $s1->setCellValue("O{$row}", (float)($s['revenue_target'] ?? 0));
+            $s1->setCellValue("P{$row}", (float)($s['revenue_actual'] ?? 0));
+            $s1->setCellValue("Q{$row}", (float)($s['total_jam'] ?? 0));
+            $s1->setCellValue("R{$row}", $s['remark'] ?? '-');
 
             $s1->getStyle("B{$row}:C{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $s1->getStyle("C{$row}")->getFont()->setBold(true);
@@ -2061,22 +2104,25 @@ class Export extends BaseController
             $s1->getStyle("G{$row}:J{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
             $s1->getStyle("K{$row}")->getNumberFormat()->setFormatCode('#,##0');
             $s1->getStyle("K{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $s1->getStyle("L{$row}:M{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
-            $s1->getStyle("N{$row}:O{$row}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-            $s1->getStyle("P{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s1->getStyle("L{$row}:N{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s1->getStyle("O{$row}:P{$row}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+            $s1->getStyle("Q{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
 
             if ((float)($s['unpaid_jam'] ?? 0) > 0) {
                 $s1->getStyle("M{$row}")->getFont()->setBold(true)->getColor()->setRGB(self::COLOR_RED);
             }
+            if ((float)($s['yearly_jam'] ?? 0) > 0) {
+                $s1->getStyle("N{$row}")->getFont()->setBold(true)->getColor()->setRGB('7030A0');
+            }
             if ($no % 2 == 0) {
-                $s1->getStyle("D{$row}:Q{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
+                $s1->getStyle("D{$row}:R{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
             }
             $s1->getRowDimension($row)->setRowHeight(20);
             $row++;
         }
         $endR = $row - 1;
         if ($endR >= 7) {
-            $this->applyGridBorders($s1, "B7:Q{$endR}");
+            $this->applyGridBorders($s1, "B7:R{$endR}");
             $s1->setCellValue("B{$row}", 'TOTAL');
             $s1->mergeCells("B{$row}:C{$row}");
             $s1->setCellValue("D{$row}", "=AVERAGE(D7:D{$endR})");
@@ -2092,23 +2138,24 @@ class Export extends BaseController
             $s1->setCellValue("N{$row}", "=SUM(N7:N{$endR})");
             $s1->setCellValue("O{$row}", "=SUM(O7:O{$endR})");
             $s1->setCellValue("P{$row}", "=SUM(P7:P{$endR})");
-            $s1->setCellValue("Q{$row}", '-');
+            $s1->setCellValue("Q{$row}", "=SUM(Q7:Q{$endR})");
+            $s1->setCellValue("R{$row}", '-');
 
             $s1->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $s1->getStyle("D{$row}:F{$row}")->getNumberFormat()->setFormatCode('0.00%');
             $s1->getStyle("G{$row}:J{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
             $s1->getStyle("K{$row}")->getNumberFormat()->setFormatCode('#,##0');
-            $s1->getStyle("L{$row}:M{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
-            $s1->getStyle("N{$row}:O{$row}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-            $s1->getStyle("P{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s1->getStyle("L{$row}:N{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s1->getStyle("O{$row}:P{$row}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+            $s1->getStyle("Q{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
 
-            $s1->getStyle("B{$row}:Q{$row}")->applyFromArray([
+            $s1->getStyle("B{$row}:R{$row}")->applyFromArray([
                 'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 11],
                 'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => self::COLOR_YELLOW]],
                 'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '000000']]],
             ]);
         }
-        $this->autoFitColumns($s1, 'B', 'Q');
+        $this->autoFitColumns($s1, 'B', 'R');
         $s1->freezePane('D7');
 
         // ─────────────────────────────────────────────────────────────
@@ -2207,13 +2254,16 @@ class Export extends BaseController
             'MIRU (JAM)'     => Alignment::HORIZONTAL_RIGHT,
             'OPS (JAM)'      => Alignment::HORIZONTAL_RIGHT,
             'DOWNTIME (JAM)' => Alignment::HORIZONTAL_RIGHT,
+            'YEARLY MTC (JAM)' => Alignment::HORIZONTAL_RIGHT,
             'TOTAL JAM'      => Alignment::HORIZONTAL_RIGHT,
             'STATUS JOB'     => Alignment::HORIZONTAL_CENTER,
             'REMARK'         => Alignment::HORIZONTAL_LEFT,
         ];
         $cIdx3 = 2;
+        $colS3 = [];
         foreach ($headersSumur as $h => $align) {
             $cL = Coordinate::stringFromColumnIndex($cIdx3);
+            $colS3[$h] = $cL;
             $s3->setCellValue("{$cL}5", $h);
             $cIdx3++;
         }
@@ -2228,32 +2278,40 @@ class Export extends BaseController
             if (empty($reports)) continue;
 
             foreach ($reports as $rep) {
-                $s3->setCellValue("B{$r3}", $n3++);
-                $s3->setCellValue("C{$r3}", $rig['kode']);
-                $s3->setCellValue("D{$r3}", $rep['nama_lokasi'] ?? '-');
-                $s3->setCellValue("E{$r3}", $rep['tanggal_mulai'] ?: '-');
-                $s3->setCellValue("F{$r3}", $rep['tanggal_selesai'] ?: '-');
-                $s3->setCellValue("G{$r3}", (float)($rep['jarak'] ?? 0));
-                $s3->setCellValue("H{$r3}", (float)($rep['miru_jam'] ?? 0));
-                $s3->setCellValue("I{$r3}", (float)($rep['ops_jam'] ?? 0));
-                $s3->setCellValue("J{$r3}", (float)($rep['total_dt'] ?? 0));
-                $s3->setCellValue("K{$r3}", (float)($rep['total_jam'] ?? 0));
-                $s3->setCellValue("L{$r3}", $rep['status_job'] ?? '-');
-                $s3->setCellValue("M{$r3}", $rep['remark'] ?? '-');
+                $s3->setCellValue($colS3['NO'] . $r3, $n3++);
+                $s3->setCellValue($colS3['ARMADA RIG'] . $r3, $rig['kode']);
+                $s3->setCellValue($colS3['SUMUR / LOKASI'] . $r3, $rep['nama_lokasi'] ?? '-');
+                $s3->setCellValue($colS3['TGL MULAI'] . $r3, $rep['tanggal_mulai'] ?: '-');
+                $s3->setCellValue($colS3['TGL SELESAI'] . $r3, $rep['tanggal_selesai'] ?: '-');
+                $s3->setCellValue($colS3['DISTANCE (Rp)'] . $r3, (float)($rep['jarak'] ?? 0));
+                $s3->setCellValue($colS3['MIRU (JAM)'] . $r3, (float)($rep['miru_jam'] ?? 0));
+                $s3->setCellValue($colS3['OPS (JAM)'] . $r3, (float)($rep['ops_jam'] ?? 0));
+                $s3->setCellValue($colS3['DOWNTIME (JAM)'] . $r3, (float)($rep['total_dt'] ?? 0));
+                $s3->setCellValue($colS3['YEARLY MTC (JAM)'] . $r3, (float)($rep['yearly_jam'] ?? 0));
+                $s3->setCellValue($colS3['TOTAL JAM'] . $r3, (float)($rep['total_jam'] ?? 0));
+                $s3->setCellValue($colS3['STATUS JOB'] . $r3, $rep['status_job'] ?? '-');
+                $s3->setCellValue($colS3['REMARK'] . $r3, $rep['remark'] ?? '-');
 
-                $s3->getStyle("B{$r3}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $s3->getStyle("C{$r3}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $s3->getStyle("C{$r3}")->getFont()->setBold(true);
-                $s3->getStyle("C{$r3}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
-                $s3->getStyle("D{$r3}")->getFont()->setBold(true);
-                $s3->getStyle("E{$r3}:F{$r3}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $s3->getStyle("G{$r3}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-                $s3->getStyle("H{$r3}:K{$r3}")->getNumberFormat()->setFormatCode('#,##0.00');
-                $s3->getStyle("L{$r3}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $s3->getStyle("L{$r3}")->getFont()->setBold(true);
+                $s3->getStyle($colS3['NO'] . $r3)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $s3->getStyle($colS3['ARMADA RIG'] . $r3)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $s3->getStyle($colS3['ARMADA RIG'] . $r3)->getFont()->setBold(true);
+                $s3->getStyle($colS3['ARMADA RIG'] . $r3)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
+                $s3->getStyle($colS3['SUMUR / LOKASI'] . $r3)->getFont()->setBold(true);
+                $s3->getStyle("{$colS3['TGL MULAI']}{$r3}:{$colS3['TGL SELESAI']}{$r3}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $s3->getStyle($colS3['DISTANCE (Rp)'] . $r3)->getNumberFormat()->setFormatCode('"Rp "#,##0');
+                $s3->getStyle("{$colS3['MIRU (JAM)']}{$r3}:{$colS3['TOTAL JAM']}{$r3}")->getNumberFormat()->setFormatCode('#,##0.00');
+                $s3->getStyle($colS3['STATUS JOB'] . $r3)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $s3->getStyle($colS3['STATUS JOB'] . $r3)->getFont()->setBold(true);
+
+                if ((float)($rep['yearly_jam'] ?? 0) > 0) {
+                    $s3->getStyle($colS3['YEARLY MTC (JAM)'] . $r3)->getFont()->setBold(true)->getColor()->setRGB('7030A0');
+                }
+                if (strtoupper(trim((string)($rep['status_job'] ?? ''))) === 'YEARLY MAINTENANCE') {
+                    $s3->getStyle($colS3['STATUS JOB'] . $r3)->getFont()->getColor()->setRGB('7030A0');
+                }
 
                 if ($n3 % 2 == 0) {
-                    $s3->getStyle("B{$r3}:M{$r3}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
+                    $s3->getStyle("B{$r3}:{$endColSumur}{$r3}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
                 }
                 $s3->getRowDimension($r3)->setRowHeight(20);
                 $r3++;
@@ -2263,19 +2321,17 @@ class Export extends BaseController
         if ($endR3 >= 6) {
             $this->applyGridBorders($s3, "B6:{$endColSumur}{$endR3}");
             $s3->setCellValue("B{$r3}", 'TOTAL KESELURUHAN');
-            $s3->mergeCells("B{$r3}:F{$r3}");
+            $s3->mergeCells("B{$r3}:{$colS3['TGL SELESAI']}{$r3}");
             $s3->getStyle("B{$r3}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            $s3->setCellValue("G{$r3}", "=SUM(G6:G{$endR3})");
-            $s3->setCellValue("H{$r3}", "=SUM(H6:H{$endR3})");
-            $s3->setCellValue("I{$r3}", "=SUM(I6:I{$endR3})");
-            $s3->setCellValue("J{$r3}", "=SUM(J6:J{$endR3})");
-            $s3->setCellValue("K{$r3}", "=SUM(K6:K{$endR3})");
-            $s3->setCellValue("L{$r3}", '-');
-            $s3->setCellValue("M{$r3}", '-');
+            foreach (['DISTANCE (Rp)', 'MIRU (JAM)', 'OPS (JAM)', 'DOWNTIME (JAM)', 'YEARLY MTC (JAM)', 'TOTAL JAM'] as $hSum3) {
+                $s3->setCellValue($colS3[$hSum3] . $r3, "=SUM({$colS3[$hSum3]}6:{$colS3[$hSum3]}{$endR3})");
+            }
+            $s3->setCellValue($colS3['STATUS JOB'] . $r3, '-');
+            $s3->setCellValue($colS3['REMARK'] . $r3, '-');
 
-            $s3->getStyle("G{$r3}")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-            $s3->getStyle("H{$r3}:K{$r3}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s3->getStyle($colS3['DISTANCE (Rp)'] . $r3)->getNumberFormat()->setFormatCode('"Rp "#,##0');
+            $s3->getStyle("{$colS3['MIRU (JAM)']}{$r3}:{$colS3['TOTAL JAM']}{$r3}")->getNumberFormat()->setFormatCode('#,##0.00');
 
             $s3->getStyle("B{$r3}:{$endColSumur}{$r3}")->applyFromArray([
                 'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 11],
@@ -2313,6 +2369,7 @@ class Export extends BaseController
             'SBWC 3RD PARTY (JAM)'     => Alignment::HORIZONTAL_RIGHT,
             'UNPAID RIG (JAM)'         => Alignment::HORIZONTAL_RIGHT,
             'UNPAID TOOL (JAM)'        => Alignment::HORIZONTAL_RIGHT,
+            'YEARLY MTC (JAM)'         => Alignment::HORIZONTAL_RIGHT,
             'TOTAL DOWNTIME (JAM)'     => Alignment::HORIZONTAL_RIGHT,
             'TOTAL JAM OPERASI (JAM)'  => Alignment::HORIZONTAL_RIGHT,
             'STATUS JOB'               => Alignment::HORIZONTAL_CENTER,
@@ -2321,8 +2378,10 @@ class Export extends BaseController
         ];
 
         $cIdx4 = 2;
+        $colS4 = [];
         foreach ($headersBundleLog as $h => $align) {
             $cL = Coordinate::stringFromColumnIndex($cIdx4);
+            $colS4[$h] = $cL;
             $s4->setCellValue("{$cL}5", $h);
             $cIdx4++;
         }
@@ -2351,39 +2410,44 @@ class Export extends BaseController
             $thirdParty   = (float)($lg['dt_3rd_party'] ?? 0) + (float)($lg['dt_phr_op'] ?? 0) + (float)($lg['dt_trans'] ?? 0) + (float)($lg['dt_ce_pe'] ?? 0) + (float)($lg['dt_phr_well'] ?? 0) + (float)($lg['dt_foam'] ?? 0);
             $remarkText   = !empty($lg['remark_npt']) ? $lg['remark_npt'] : (!empty($lg['remark_unpaid']) ? $lg['remark_unpaid'] : '-');
 
-            $s4->setCellValue("B{$r4}", $n4++);
-            $s4->setCellValue("C{$r4}", $lg['kode_rig']);
-            $s4->setCellValue("D{$r4}", $tglFormatted);
-            $s4->setCellValue("E{$r4}", $lokasiNama);
-            $s4->setCellValue("F{$r4}", (float)($lg['jarak'] ?? 0));
-            $s4->setCellValue("G{$r4}", (float)($lg['miru_jam'] ?? 0));
-            $s4->setCellValue("H{$r4}", (float)($lg['ops_jam'] ?? 0));
-            $s4->setCellValue("I{$r4}", (float)($lg['dt_rain'] ?? 0));
-            $s4->setCellValue("J{$r4}", $roadPad);
-            $s4->setCellValue("K{$r4}", (float)($lg['dt_daylight'] ?? 0));
-            $s4->setCellValue("L{$r4}", $thirdParty);
-            $s4->setCellValue("M{$r4}", (float)($lg['dt_rig'] ?? 0));
-            $s4->setCellValue("N{$r4}", (float)($lg['dt_tool'] ?? 0));
-            $s4->setCellValue("O{$r4}", (float)($lg['total_dt'] ?? 0));
-            $s4->setCellValue("P{$r4}", (float)($lg['total_hrs'] ?? 0));
-            $s4->setCellValue("Q{$r4}", $lg['parent_status'] ?? '-');
-            $s4->setCellValue("R{$r4}", $remarkText);
+            $s4->setCellValue($colS4['NO'] . $r4, $n4++);
+            $s4->setCellValue($colS4['ARMADA RIG'] . $r4, $lg['kode_rig']);
+            $s4->setCellValue($colS4['TANGGAL OPERASI'] . $r4, $tglFormatted);
+            $s4->setCellValue($colS4['TEMPAT / LOKASI SUMUR'] . $r4, $lokasiNama);
+            $s4->setCellValue($colS4['JARAK (KM)'] . $r4, (float)($lg['jarak'] ?? 0));
+            $s4->setCellValue($colS4['MIRU (JAM)'] . $r4, (float)($lg['miru_jam'] ?? 0));
+            $s4->setCellValue($colS4['OPS (JAM)'] . $r4, (float)($lg['ops_jam'] ?? 0));
+            $s4->setCellValue($colS4['SBWC RAIN (JAM)'] . $r4, (float)($lg['dt_rain'] ?? 0));
+            $s4->setCellValue($colS4['SBWC ROAD/PAD (JAM)'] . $r4, $roadPad);
+            $s4->setCellValue($colS4['SBWC DAYLIGHT (JAM)'] . $r4, (float)($lg['dt_daylight'] ?? 0));
+            $s4->setCellValue($colS4['SBWC 3RD PARTY (JAM)'] . $r4, $thirdParty);
+            $s4->setCellValue($colS4['UNPAID RIG (JAM)'] . $r4, (float)($lg['dt_rig'] ?? 0));
+            $s4->setCellValue($colS4['UNPAID TOOL (JAM)'] . $r4, (float)($lg['dt_tool'] ?? 0));
+            $s4->setCellValue($colS4['YEARLY MTC (JAM)'] . $r4, (float)($lg['yearly_jam'] ?? 0));
+            $s4->setCellValue($colS4['TOTAL DOWNTIME (JAM)'] . $r4, (float)($lg['total_dt'] ?? 0));
+            $s4->setCellValue($colS4['TOTAL JAM OPERASI (JAM)'] . $r4, (float)($lg['total_hrs'] ?? 0));
+            $s4->setCellValue($colS4['STATUS JOB'] . $r4, $lg['parent_status'] ?? '-');
+            $s4->setCellValue($colS4['REMARK / URAIAN PEKERJAAN'] . $r4, $remarkText);
+            $s4->setCellValue($colS4['ATTACHMENT / DOKUMEN'] . $r4, !empty($lg['file_report']) ? 'ADA' : '-');
 
-            $s4->getStyle("B{$r4}:D{$r4}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $s4->getStyle("C{$r4}")->getFont()->setBold(true);
-            $s4->getStyle("C{$r4}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
-            $s4->getStyle("D{$r4}")->getFont()->setBold(true);
-            $s4->getStyle("E{$r4}")->getFont()->setBold(true);
-            $s4->getStyle("F{$r4}:P{$r4}")->getNumberFormat()->setFormatCode('#,##0.00');
-            $s4->getStyle("Q{$r4}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $s4->getStyle("Q{$r4}")->getFont()->setBold(true);
+            $s4->getStyle("{$colS4['NO']}{$r4}:{$colS4['TANGGAL OPERASI']}{$r4}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $s4->getStyle($colS4['ARMADA RIG'] . $r4)->getFont()->setBold(true);
+            $s4->getStyle($colS4['ARMADA RIG'] . $r4)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_PEACH);
+            $s4->getStyle($colS4['TANGGAL OPERASI'] . $r4)->getFont()->setBold(true);
+            $s4->getStyle($colS4['TEMPAT / LOKASI SUMUR'] . $r4)->getFont()->setBold(true);
+            $s4->getStyle("{$colS4['JARAK (KM)']}{$r4}:{$colS4['TOTAL JAM OPERASI (JAM)']}{$r4}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s4->getStyle($colS4['STATUS JOB'] . $r4)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $s4->getStyle($colS4['STATUS JOB'] . $r4)->getFont()->setBold(true);
 
             if ((float)($lg['dt_rig'] ?? 0) > 0 || (float)($lg['dt_tool'] ?? 0) > 0) {
-                $s4->getStyle("M{$r4}:N{$r4}")->getFont()->setBold(true)->getColor()->setRGB(self::COLOR_RED);
+                $s4->getStyle("{$colS4['UNPAID RIG (JAM)']}{$r4}:{$colS4['UNPAID TOOL (JAM)']}{$r4}")->getFont()->setBold(true)->getColor()->setRGB(self::COLOR_RED);
+            }
+            if ((float)($lg['yearly_jam'] ?? 0) > 0) {
+                $s4->getStyle($colS4['YEARLY MTC (JAM)'] . $r4)->getFont()->setBold(true)->getColor()->setRGB('7030A0');
             }
 
             if ($n4 % 2 == 0) {
-                $s4->getStyle("B{$r4}:R{$r4}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
+                $s4->getStyle("B{$r4}:{$endColBundleLog}{$r4}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ZEBRA);
             }
             $s4->getRowDimension($r4)->setRowHeight(21);
             $r4++;
@@ -2394,24 +2458,17 @@ class Export extends BaseController
             $this->applyGridBorders($s4, "B6:{$endColBundleLog}{$endR4}");
             $totR4 = $r4;
             $s4->setCellValue("B{$totR4}", 'TOTAL KESELURUHAN LOG OPERASI');
-            $s4->mergeCells("B{$totR4}:E{$totR4}");
+            $s4->mergeCells("B{$totR4}:{$colS4['TEMPAT / LOKASI SUMUR']}{$totR4}");
             $s4->getStyle("B{$totR4}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-            $s4->setCellValue("F{$totR4}", "=SUM(F6:F{$endR4})");
-            $s4->setCellValue("G{$totR4}", "=SUM(G6:G{$endR4})");
-            $s4->setCellValue("H{$totR4}", "=SUM(H6:H{$endR4})");
-            $s4->setCellValue("I{$totR4}", "=SUM(I6:I{$endR4})");
-            $s4->setCellValue("J{$totR4}", "=SUM(J6:J{$endR4})");
-            $s4->setCellValue("K{$totR4}", "=SUM(K6:K{$endR4})");
-            $s4->setCellValue("L{$totR4}", "=SUM(L6:L{$endR4})");
-            $s4->setCellValue("M{$totR4}", "=SUM(M6:M{$endR4})");
-            $s4->setCellValue("N{$totR4}", "=SUM(N6:N{$endR4})");
-            $s4->setCellValue("O{$totR4}", "=SUM(O6:O{$endR4})");
-            $s4->setCellValue("P{$totR4}", "=SUM(P6:P{$endR4})");
-            $s4->setCellValue("Q{$totR4}", '-');
-            $s4->setCellValue("R{$totR4}", '-');
+            foreach (['JARAK (KM)', 'MIRU (JAM)', 'OPS (JAM)', 'SBWC RAIN (JAM)', 'SBWC ROAD/PAD (JAM)', 'SBWC DAYLIGHT (JAM)', 'SBWC 3RD PARTY (JAM)', 'UNPAID RIG (JAM)', 'UNPAID TOOL (JAM)', 'YEARLY MTC (JAM)', 'TOTAL DOWNTIME (JAM)', 'TOTAL JAM OPERASI (JAM)'] as $hSum4) {
+                $s4->setCellValue($colS4[$hSum4] . $totR4, "=SUM({$colS4[$hSum4]}6:{$colS4[$hSum4]}{$endR4})");
+            }
+            $s4->setCellValue($colS4['STATUS JOB'] . $totR4, '-');
+            $s4->setCellValue($colS4['REMARK / URAIAN PEKERJAAN'] . $totR4, '-');
+            $s4->setCellValue($colS4['ATTACHMENT / DOKUMEN'] . $totR4, '-');
 
-            $s4->getStyle("F{$totR4}:P{$totR4}")->getNumberFormat()->setFormatCode('#,##0.00');
+            $s4->getStyle("{$colS4['JARAK (KM)']}{$totR4}:{$colS4['TOTAL JAM OPERASI (JAM)']}{$totR4}")->getNumberFormat()->setFormatCode('#,##0.00');
 
             $s4->getStyle("B{$totR4}:{$endColBundleLog}{$totR4}")->applyFromArray([
                 'font' => ['bold' => true, 'name' => 'Calibri', 'size' => 11],

@@ -194,6 +194,21 @@
         background: var(--lh-dt-active-rose-bg);
         border-color: var(--lh-dt-active-rose-border);
     }
+    .lh-ledger-yearly.has-value-yearly {
+        background: rgba(168, 85, 247, 0.10);
+        border-color: rgba(168, 85, 247, 0.45);
+    }
+    .lh-ledger-yearly.has-value-yearly .lh-num-badge,
+    .lh-num-yearly {
+        background: rgba(168, 85, 247, 0.2);
+        border-color: rgba(168, 85, 247, 0.5);
+        color: #a855f7;
+    }
+    .lh-sisa-yearly:hover {
+        border-color: #a855f7;
+        color: #a855f7;
+        background: rgba(168, 85, 247, 0.08);
+    }
 
     .lh-num-badge {
         width: 26px;
@@ -317,6 +332,17 @@
         background: #ffe4e6;
         border-color: #fda4af;
         color: #be123c;
+    }
+
+    .lh-badge-yearly {
+        background: rgba(168, 85, 247, 0.12);
+        border: 1px solid rgba(168, 85, 247, 0.35);
+        color: #c084fc;
+    }
+    :root[data-theme="light"] .lh-badge-yearly {
+        background: #f3e8ff;
+        border-color: #d8b4fe;
+        color: #7e22ce;
     }
 
     /* ═══ PROMINENT TACTILE "+ SUMUR BARU" CTA BUTTON (SENIOR-PROOF) ═══ */
@@ -715,6 +741,14 @@ $nextNoWellAuto = $maxWellNo + 1;
             </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+            <?php if ($isYearlyWell): ?>
+            <button type="button" onclick="fillRemainingToField('yearly_jam')"
+                class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-md shadow-purple-600/30 transition flex items-center gap-1.5"
+                title="Isi sisa jam hari ini ke Yearly MTC">
+                <i class="fa-solid fa-screwdriver-wrench text-[10px]"></i>
+                <span>+ Yearly</span>
+            </button>
+            <?php endif; ?>
             <a href="<?= base_url("daily-report/{$rigId}/{$bulan}/{$tahun}") ?>" class="lh-preset-btn text-xs font-bold" title="Kembali ke Daftar Sumur">
                 <i class="fa-solid fa-list-check text-sky-400"></i>
                 <span>Ganti Well</span>
@@ -977,6 +1011,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                             <select name="status_job" id="selectStatusJob"
                                 class="lh-control-box w-full px-2 py-2 text-xs font-bold cursor-pointer">
                                 <option value="JOB PROGRESS">JOB PROGRESS</option>
+                                <option value="YEARLY MAINTENANCE">YEARLY MAINTENANCE (MTC)</option>
                                 <option value="JOB SUSPEND">JOB SUSPEND</option>
                             </select>
                         </div>
@@ -1354,6 +1389,39 @@ $nextNoWellAuto = $maxWellNo + 1;
                             </div>
                         </div>
                     </div>
+
+                    <!-- C. POS YEARLY MAINTENANCE (MTC) — NON-BILLABLE, BUKAN UNPAID -->
+                    <div class="space-y-2.5 pt-3 lh-divider-t">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                            C. Yearly Maintenance (MTC) — Non-Billable, Memakai Kuota 24 Jam
+                        </span>
+
+                        <div class="lh-ledger-item lh-ledger-yearly" id="card_yearly_jam">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="lh-num-badge lh-num-yearly">14</span>
+                                <div class="min-w-0">
+                                    <label for="yearly_jam" class="text-xs font-bold lh-text-title block truncate cursor-pointer">
+                                        Yearly MTC
+                                    </label>
+                                    <span class="text-[10px] lh-text-muted block truncate">Perawatan tahunan — Rp 0, bukan UNPAID</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="fillRemainingToField('yearly_jam')"
+                                    class="lh-sisa-mini-btn lh-sisa-yearly" title="Isi sisa jam hari ini ke Yearly MTC">
+                                    +Sisa
+                                </button>
+                                <div class="relative w-24 sm:w-28">
+                                    <input type="number" step="0.25" min="0" max="24"
+                                        name="yearly_jam" id="yearly_jam" value="0"
+                                        oninput="calcDailyTotal()"
+                                        class="dt-input dt-yearly lh-control-box w-full px-2.5 py-1.5 text-right font-mono tabular-nums text-xs sm:text-sm font-bold pr-7 min-h-[38px]">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono font-semibold lh-text-muted pointer-events-none">j</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- ─── BAGIAN 4: REMARK / KETERANGAN HARIAN ─── -->
@@ -1437,6 +1505,7 @@ $nextNoWellAuto = $maxWellNo + 1;
                             <div id="barMiru" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width:0%" title="MIRU"></div>
                             <div id="barOps" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width:0%" title="Operasi"></div>
                             <div id="barSbwc" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%" title="SBWC"></div>
+                            <div id="barYearly" class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width:0%" title="Yearly MTC"></div>
                             <div id="barUnpaid" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width:0%" title="Unpaid"></div>
                         </div>
 
@@ -1465,6 +1534,11 @@ $nextNoWellAuto = $maxWellNo + 1;
                         <div class="lh-sub-panel p-3 border border-slate-200 dark:border-white/5">
                             <span class="text-[10px] font-bold uppercase lh-text-muted block" title="Downtime di luar Unpaid (dibayar sesuai bobot kontrak)">SBWC</span>
                             <strong id="recapSbwc" class="font-mono tabular-nums text-sm sm:text-base font-black text-violet-500">0.00</strong>
+                            <span class="text-[10px] font-mono lh-text-muted">j</span>
+                        </div>
+                        <div class="lh-sub-panel p-3 border border-purple-500/30">
+                            <span class="text-[10px] font-bold uppercase text-purple-500 block" title="Yearly MTC: non-billable, bukan UNPAID">Yearly MTC</span>
+                            <strong id="recapYearly" class="font-mono tabular-nums text-sm sm:text-base font-black text-purple-500">0.00</strong>
                             <span class="text-[10px] font-mono lh-text-muted">j</span>
                         </div>
                     </div>
@@ -1525,6 +1599,8 @@ $nextNoWellAuto = $maxWellNo + 1;
                             $stBadge = 'lh-badge-amber';
                             if ($stJob === 'JOB COMPLETED') {
                                 $stBadge = 'lh-badge-emerald';
+                            } elseif ($stJob === 'YEARLY MAINTENANCE') {
+                                $stBadge = 'lh-badge-yearly';
                             } elseif ($stJob === 'JOB SUSPEND') {
                                 $stBadge = 'lh-badge-rose';
                             }
@@ -2169,7 +2245,7 @@ ${msg}`);
             'inputMiru', 'inputOps',
             'dt_rain', 'dt_dry_road', 'dt_dry_pad', 'dt_phr_op', 'dt_trans',
             'dt_ce_pe', 'dt_3rd_party', 'dt_daylight', 'dt_phr_well', 'dt_foam',
-            'dt_shutdown', 'dt_rig', 'dt_tool'
+            'dt_shutdown', 'dt_rig', 'dt_tool', 'yearly_jam'
         ];
         allIds.forEach(id => {
             if (id !== targetFieldId) {
@@ -2316,6 +2392,12 @@ ${msg}`);
             const p = `${formatHrIndo(toolDt)} HR WO BMS Tool.`;
             nptParts.push(p);
             unpaidParts.push(p);
+        }
+
+        // Pos Yearly MTC (non-billable, tidak pernah masuk Unpaid)
+        const yearlyDt = parseFloat(document.getElementById('yearly_jam')?.value) || 0;
+        if (yearlyDt > 0) {
+            nptParts.push(`${formatHrIndo(yearlyDt)} HR Yearly Maintenance (MTC).`);
         }
 
         return {
@@ -2676,10 +2758,15 @@ ${msg}`);
         });
 
         const totalDt = sbwcSum + unpaidSum;
-        const grandTotal = miru + ops + totalDt;
+        const yearlySum = parseFloat(document.getElementById('yearly_jam')?.value) || 0;
+        const grandTotal = miru + ops + totalDt + yearlySum;
 
         document.getElementById('labelSbwcTotal').textContent = sbwcSum.toFixed(2);
         document.getElementById('labelUnpaidTotal').textContent = unpaidSum.toFixed(2);
+        const yearlyCard = document.getElementById('card_yearly_jam');
+        if (yearlyCard) yearlyCard.classList.toggle('has-value-yearly', yearlySum > 0);
+        const recapYearlyEl = document.getElementById('recapYearly');
+        if (recapYearlyEl) recapYearlyEl.textContent = yearlySum.toFixed(2);
 
         document.getElementById('recapMiru').textContent = miru.toFixed(2);
         document.getElementById('recapOps').textContent = ops.toFixed(2);
@@ -2705,6 +2792,8 @@ ${msg}`);
         document.getElementById('barMiru').style.width = pct(miru);
         document.getElementById('barOps').style.width = pct(ops);
         document.getElementById('barSbwc').style.width = pct(sbwcSum);
+        const barYearly = document.getElementById('barYearly');
+        if (barYearly) barYearly.style.width = pct(yearlySum);
         document.getElementById('barUnpaid').style.width = pct(unpaidSum);
 
         grandEl.textContent = `${grandTotal.toFixed(2)} / ${maxAllowedForThisWell.toFixed(2)} Jam`;
@@ -2950,6 +3039,8 @@ ${msg}`);
         if (!statusSel) return;
         if (wStatus === 'JOB SUSPEND') {
             statusSel.value = 'JOB SUSPEND';
+        } else if (wStatus === 'YEARLY MAINTENANCE') {
+            statusSel.value = 'YEARLY MAINTENANCE';
         } else if (wStatus === 'JOB COMPLETED') {
             statusSel.value = 'JOB COMPLETED';
         } else {
@@ -3037,12 +3128,19 @@ ${msg}`);
             const dayLabel = formatShortIndoDate(dStr);
             if (isFilled) {
                 const hrs = parseFloat(existingLog.total_hrs || 0).toFixed(2);
+                const yrHrs = parseFloat(existingLog.yearly_jam || 0);
+                const isYearlyLog = yrHrs > 0;
                 btn.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-mono tabular-nums font-bold min-h-[34px] transition flex items-center gap-1.5 cursor-pointer ${
                     isActive
-                        ? 'bg-emerald-600 text-white ring-2 ring-emerald-400/50 shadow-sm'
-                        : 'lh-badge-emerald'
+                        ? (isYearlyLog ? 'bg-purple-600 text-white ring-2 ring-purple-400/50 shadow-sm' : 'bg-emerald-600 text-white ring-2 ring-emerald-400/50 shadow-sm')
+                        : (isYearlyLog ? 'lh-badge-yearly' : 'lh-badge-emerald')
                 }`;
-                btn.innerHTML = `<i class="fa-solid fa-circle-check text-[10px]"></i> <span>${dayLabel}</span> <span class="text-[10px] opacity-90">(${hrs}j)</span>`;
+                btn.innerHTML = isYearlyLog
+                    ? `<i class="fa-solid fa-screwdriver-wrench text-[10px]"></i> <span>${dayLabel}</span> <span class="text-[10px] opacity-90">(${hrs}j · MTC ${yrHrs.toFixed(2)}j)</span>`
+                    : `<i class="fa-solid fa-circle-check text-[10px]"></i> <span>${dayLabel}</span> <span class="text-[10px] opacity-90">(${hrs}j)</span>`;
+                btn.title = isYearlyLog
+                    ? `Yearly Maintenance (MTC) ${yrHrs.toFixed(2)} jam — non-billable, bukan UNPAID`
+                    : `Log harian tersimpan (${hrs} jam)`;
             } else {
                 const sisaJam = Math.max(0, 24.0 - otherInfo.hours).toFixed(0);
                 const subText = otherInfo.hours > 0 ? `Sisa ${sisaJam}j` : 'Kosong';
@@ -3816,7 +3914,7 @@ ${msg}`);
         const dtFields = [
             'dt_rain', 'dt_dry_road', 'dt_dry_pad', 'dt_phr_op', 'dt_trans',
             'dt_ce_pe', 'dt_daylight', 'dt_phr_well', 'dt_foam',
-            'dt_shutdown', 'dt_rig', 'dt_tool'
+            'dt_shutdown', 'dt_rig', 'dt_tool', 'yearly_jam'
         ];
 
         dtFields.forEach(field => {
